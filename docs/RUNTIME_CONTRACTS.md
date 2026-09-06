@@ -100,7 +100,7 @@ FDI 已实现 State-Gated + Band-Aware Order Recovery。只有正常 PERIODIC、
 
 ### FDI capacities
 
-当前实现有界保存：settlement history 默认 256、event history 默认 512、recorded event IDs 2048、FDI evaluation IDs 512、Crisis processed evaluation IDs 512、Director logs 默认 256。`IRecentEventHistory` 只是上游输入接口，不拥有内部存储。回合清理时全部清空；未结算事件不会因为淘汰历史而丢失。
+当前实现有界保存：settlement history 默认 256、event history 默认 512、recorded event IDs 2048、FDI evaluation IDs 512、Crisis processed evaluation IDs 512、Director logs 默认 256。FDI reconcile 和玩家人口防抖各自最多保留一个待执行回调；同一等待窗口内的后续生命周期事件只标记 dirty 并合并，FDI 的强请求标志按 OR 保留。回合清理、低人口暂停、管理员禁用和插件卸载会取消句柄并使旧 generation 回调失效。`IRecentEventHistory` 只是上游输入接口，不拥有内部存储。回合清理时全部清空；未结算事件不会因为淘汰历史而丢失。
 
 ## M05 Director contract
 

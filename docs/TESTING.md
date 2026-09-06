@@ -18,10 +18,10 @@
 - M02：25/25。
 - M03：43/43。
 - M04：37/37（其中包含 Balance Telemetry 运行观察、成熟波次、写入开关和 JSON 安全测试）。
-- FDI：34/34（包含首次存量去重、失败恢复、Recovery、资源边界和管理员禁用测试）。
+- FDI：35/35（包含首次存量去重、失败恢复、Recovery、资源边界、生命周期突发合并和管理员禁用测试）。
 - M05：49/49（包含 Professional Commit 最新 Context 和成本失败回归）。
 - M06：当前设计修正后 31/31，RuntimeHarness 另行验证。
-- Total：当前修正后 222/222 PASS。
+- Total：当前修正后 223/223 PASS。
 - Release Build：PASS，Warnings=0，Errors=0。
 - Isolated Runtime：PASS。
 - Live Player Validation：PENDING。
@@ -81,7 +81,7 @@ LocalAdmin 出现 `Command ee does not exist!` 通常表示命令发到了错误
 当前已存在：
 
 - `DIRECTOR_RUNTIME_PROBE`：验证 Scheduler/Context 解耦、显式周期、Event #2 DueAt、清理、低人口暂停、随机来源和生命周期边界。
-- `FDI_RUNTIME_PROBE`：验证事件生产、06:31 存量去重、30 秒增量、079/SYS、WAR/END 去重、无效评估恢复、长运行和清理。
+- `FDI_RUNTIME_PROBE`：验证事件生产、06:31 存量去重、30 秒增量、079/SYS、WAR/END 去重、无效评估恢复、生命周期突发合并、长运行和清理。
 - `o4_panel_runtime_probe`：验证已加载 M06 Hint adapter 的渲染字段、紧凑状态与零 Production Definitions。
 - `o4_selection_runtime_probe`：验证动态加入、离开失效、禁止改票、平票交回 M05、无 O4 跳过、单候选直选、stale 绑定与取消清理。
 

@@ -158,6 +158,7 @@ internal static class Program
             ("FDI Order Recovery 与普通负 Delta 不叠加", FdiOrderRecoveryDoesNotStackWithOrdinaryDelta),
             ("FDI Order Recovery Round cleanup 清除时间状态", FdiOrderRecoveryCleanupClearsState),
             ("FDI 管理员禁用在正常人口下也会停止回合状态", FdiDisableStopsAtNormalPopulation),
+            ("FDI 生命周期突发只保留一个待执行回调并保留强请求", FdiLifecycleBurstCoalescesIntoOnePendingWork),
             ("Balance Telemetry 只记录官方结果并输出 JSONL", BalanceTelemetryWritesOfficialEvaluation),
             ("Balance Telemetry 2000 次评估后保持有界", BalanceTelemetryRemainsBoundedAfterLongRun),
             ("Balance Telemetry 指标样本保持有界", BalanceTelemetryMetricSamplesRemainBounded),
@@ -1251,6 +1252,60 @@ internal static class Program
         AssertTrue(!service.State.IsInitialized, "管理员禁用必须清除 FDI 初始化状态");
         AssertEqual(0, service.Events.Count, "管理员禁用不得保留本回合 FDI 事件");
         AssertEqual(0, service.History.Count, "管理员禁用不得保留本回合 FDI 历史");
+    }
+
+    private static void FdiLifecycleBurstCoalescesIntoOnePendingWork()
+    {
+        CoalescedWorkState reconcileWork = new CoalescedWorkState();
+        string[] lifecycleSources = { "joined", "left", "died", "changing-role", "respawned-team" };
+        int scheduledCallbacks = 0;
+
+        foreach (string source in lifecycleSources)
+        {
+            bool recordChanges = source is "changing-role" or "respawned-team";
+            if (reconcileWork.Request(recordChanges))
+            {
+                scheduledCallbacks++;
+            }
+        }
+
+        for (int index = 0; index < 10000; index++)
+        {
+            if (reconcileWork.Request(index % 2 == 0))
+            {
+                scheduledCallbacks++;
+            }
+        }
+
+        AssertEqual(1, scheduledCallbacks, "玩家生命周期突发只能创建一个待执行回调");
+        AssertEqual(1, reconcileWork.PendingCount, "FDI 待执行工作上限必须为一个合并项");
+        AssertTrue(reconcileWork.IsDirty, "突发事件必须标记合并工作为 dirty");
+        AssertTrue(reconcileWork.TryTake(out bool recordChangesAfterBurst), "合并回调必须能够消费待执行工作");
+        AssertTrue(recordChangesAfterBurst, "049-2/RespawnedTeam 的强请求不能被普通生命周期事件覆盖");
+        AssertEqual(0, reconcileWork.PendingCount, "回调消费后不得残留待执行工作");
+        AssertTrue(reconcileWork.Request(), "消费后的下一个等待窗口必须允许重新排程");
+        AssertTrue(reconcileWork.TryTake(out bool nextWindowRecordChanges), "下一个等待窗口必须能够独立消费");
+        AssertTrue(!nextWindowRecordChanges, "上一个窗口的强请求不得泄漏到下一个窗口");
+
+        CoalescedWorkState populationWork = new CoalescedWorkState();
+        int populationCallbacks = 0;
+        for (int index = 0; index < 10000; index++)
+        {
+            if (populationWork.Request())
+            {
+                populationCallbacks++;
+            }
+        }
+
+        AssertEqual(1, populationCallbacks, "人口突发只能创建一个延迟评估回调");
+        AssertEqual(1, populationWork.PendingCount, "人口延迟评估必须保持有界");
+        AssertTrue(populationWork.TryTake(out bool populationRecordChanges), "人口评估回调必须能够消费合并项");
+        AssertTrue(!populationRecordChanges, "人口评估不应携带 FDI force change 标志");
+
+        AssertTrue(reconcileWork.Request(true), "消费后的新回合事件必须允许重新排程");
+        reconcileWork.Clear();
+        AssertEqual(0, reconcileWork.PendingCount, "清理必须取消合并项");
+        AssertTrue(!reconcileWork.TryTake(out _), "清理后不得执行已取消的合并回调");
     }
 
     private static void FdiCommandSyntaxRecognizesCommands()

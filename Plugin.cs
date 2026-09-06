@@ -34,6 +34,10 @@ public sealed partial class Plugin : Plugin<Config>
     private O4PanelRuntimeService? o4PanelService;
     private BalanceTelemetryService? balanceTelemetryService;
     private PluginRuntimeCoordinator? runtimeCoordinator;
+    private readonly CoalescedWorkState populationEvaluationWork = new CoalescedWorkState();
+    private CoroutineHandle populationEvaluationHandle;
+    private bool hasPopulationEvaluationHandle;
+    private long populationEvaluationGeneration;
     private readonly IFacilityStateProvider facilityStateProvider = new SnapshotFacilityStateProvider();
 
     public override string Name => "EmergencyEvents";
@@ -164,6 +168,7 @@ public sealed partial class Plugin : Plugin<Config>
         WarheadEvents.Stopping -= OnWarheadStopping;
         WarheadEvents.Detonated -= OnWarheadDetonated;
 
+        StopPopulationEvaluation();
         dlrcEvaluatorService?.CleanupRound("OnDisabled");
         CompleteBalanceTelemetryRound();
         facilityDisorderManager?.CleanupRound();
@@ -205,6 +210,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void OnWaitingForPlayers()
     {
+        StopPopulationEvaluation();
         CompleteBalanceTelemetryRound();
         dlrcEvaluatorService?.ResetForWaitingForPlayers();
         facilityDisorderManager?.CleanupRound();
@@ -218,6 +224,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void OnRestartingRound()
     {
+        StopPopulationEvaluation();
         CompleteBalanceTelemetryRound();
         RoundRestartResetter.Reset(
             reason => dlrcEvaluatorService?.CleanupRound(reason),
@@ -232,6 +239,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void OnRoundStarted()
     {
+        StopPopulationEvaluation();
         int openingPopulation = roundCoreManager?.GetCurrentOpeningPopulation() ?? 0;
         runtimeCoordinator?.BeginRound(openingPopulation);
         if (!IsEmergencyEventsActiveForRound())
@@ -257,6 +265,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void OnAllPlayersSpawned()
     {
+        StopPopulationEvaluation();
         EvaluateCurrentPopulation();
         if (!IsEmergencyEventsActiveForRound())
         {
@@ -274,6 +283,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void OnRoundEnded(RoundEndedEventArgs _)
     {
+        StopPopulationEvaluation();
         CompleteBalanceTelemetryRound();
         dlrcEvaluatorService?.CleanupRound("RoundEnded");
         facilityDisorderManager?.CleanupRound();
@@ -360,7 +370,67 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void SchedulePopulationEvaluation()
     {
-        Timing.CallDelayed(0.1f, EvaluateCurrentPopulation);
+        if (runtimeCoordinator?.IsEmergencyEventsActiveForRound != true
+            || !populationEvaluationWork.Request())
+        {
+            return;
+        }
+
+        long scheduledGeneration = ++populationEvaluationGeneration;
+        try
+        {
+            hasPopulationEvaluationHandle = true;
+            populationEvaluationHandle = Timing.CallDelayed(
+                0.1f,
+                () => RunPopulationEvaluation(scheduledGeneration));
+        }
+        catch (Exception exception)
+        {
+            hasPopulationEvaluationHandle = false;
+            populationEvaluationHandle = default(CoroutineHandle);
+            populationEvaluationWork.Clear();
+            Log.Warn($"[EmergencyEvents][Activation] PopulationEvaluationScheduleFailed; Reason={exception.GetType().Name}");
+        }
+    }
+
+    private void RunPopulationEvaluation(long scheduledGeneration)
+    {
+        if (scheduledGeneration != populationEvaluationGeneration)
+        {
+            return;
+        }
+
+        hasPopulationEvaluationHandle = false;
+        populationEvaluationHandle = default(CoroutineHandle);
+        if (populationEvaluationWork.TryTake(out _))
+        {
+            EvaluateCurrentPopulation();
+        }
+    }
+
+    private void StopPopulationEvaluation()
+    {
+        populationEvaluationGeneration++;
+        populationEvaluationWork.Clear();
+        if (!hasPopulationEvaluationHandle)
+        {
+            populationEvaluationHandle = default(CoroutineHandle);
+            return;
+        }
+
+        try
+        {
+            Timing.KillCoroutines(populationEvaluationHandle);
+        }
+        catch (Exception exception)
+        {
+            Log.Warn($"[EmergencyEvents][Activation] PopulationEvaluationCancelFailed; Reason={exception.GetType().Name}");
+        }
+        finally
+        {
+            hasPopulationEvaluationHandle = false;
+            populationEvaluationHandle = default(CoroutineHandle);
+        }
     }
 
     private void EvaluateCurrentPopulation()
@@ -386,6 +456,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void DisableEmergencyEventsForCurrentRound()
     {
+        StopPopulationEvaluation();
         CompleteBalanceTelemetryRound();
         dlrcEvaluatorService?.CleanupRound("AdminDisabled");
         eventDirectorManager?.CleanupRound();

@@ -138,6 +138,19 @@ public sealed class FdiRuntimeHarnessCommand : ICommand
         FacilityDisorderRuntimeManager manager = new FacilityDisorderRuntimeManager();
         manager.StartRound(start, 16, roundId);
 
+        for (int index = 0; index < 1000; index++)
+        {
+            manager.HandlePlayerJoined();
+            manager.HandlePlayerLeft();
+            InvokePrivate(manager, "ScheduleReconcile", index % 2 == 0, 0.2f);
+        }
+
+        Require(manager.PendingReconcileCount == 1, "lifecycle burst must keep exactly one pending reconcile");
+        evidence.Add($"BURST_COALESCED PendingReconcile={manager.PendingReconcileCount}");
+        manager.CleanupRound();
+        Require(manager.PendingReconcileCount == 0, "cleanup must clear the coalesced reconcile");
+        evidence.Add($"BURST_CLEANUP PendingReconcile={manager.PendingReconcileCount}");
+
         InvokePrivate(
             manager,
             "RecordForceDelta",

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EmergencyEvents.Crisis;
 using EmergencyEvents.Evaluation;
+using EmergencyEvents.Runtime;
 using Exiled.API.Features;
 using Exiled.Events.EventArgs.Player;
 using Exiled.Events.EventArgs.Server;
@@ -23,7 +24,10 @@ public sealed class FacilityDisorderRuntimeManager
     private readonly FacilityDisorderService service;
     private readonly HashSet<long> evaluationIds = new HashSet<long>();
     private readonly Queue<long> evaluationIdOrder = new Queue<long>();
-    private readonly List<CoroutineHandle> scheduledHandles = new List<CoroutineHandle>();
+    private readonly CoalescedWorkState reconcileWork = new CoalescedWorkState();
+    private CoroutineHandle reconcileHandle;
+    private bool hasReconcileHandle;
+    private long reconcileGeneration;
     private long highestEvaluationId;
     private ForceSnapshot? previousForces;
     private CrisisAssessment? previousAssessment;
@@ -66,6 +70,8 @@ public sealed class FacilityDisorderRuntimeManager
     public IReadOnlyList<DisorderEvent> Events => service.Events;
 
     public IReadOnlyList<FacilityDisorderSettlement> History => service.History;
+
+    public int PendingReconcileCount => reconcileWork.PendingCount;
 
     public void StartRound(DateTime roundStartedAt, int openingPopulation, long currentRoundId = 0L)
     {
@@ -238,57 +244,73 @@ public sealed class FacilityDisorderRuntimeManager
             return;
         }
 
+        if (!reconcileWork.Request(recordChanges))
+        {
+            return;
+        }
+
         long scheduledRoundId = roundId;
-        CoroutineHandle handle = default(CoroutineHandle);
+        long scheduledGeneration = ++reconcileGeneration;
         try
         {
-            handle = Timing.CallDelayed(
+            hasReconcileHandle = true;
+            reconcileHandle = Timing.CallDelayed(
                 delaySeconds,
-                () =>
-                {
-                    try
-                    {
-                        if (IsActiveRound(scheduledRoundId))
-                        {
-                            ReconcileForceSnapshot(recordChanges);
-                        }
-                    }
-                    finally
-                    {
-                        RemoveScheduledHandle(scheduledRoundId, handle);
-                    }
-                });
-            scheduledHandles.Add(handle);
+                () => RunScheduledReconcile(scheduledRoundId, scheduledGeneration));
         }
         catch (Exception exception)
         {
+            hasReconcileHandle = false;
+            reconcileHandle = default(CoroutineHandle);
+            reconcileWork.Clear();
             LogInfo($"ReconcileScheduleFailed; RoundId={scheduledRoundId}; RecordChanges={recordChanges}; Reason={exception.GetType().Name}");
         }
     }
 
-    private void RemoveScheduledHandle(long scheduledRoundId, CoroutineHandle handle)
+    private void RunScheduledReconcile(long scheduledRoundId, long scheduledGeneration)
     {
-        if (roundId == scheduledRoundId)
+        if (scheduledGeneration != reconcileGeneration)
         {
-            scheduledHandles.Remove(handle);
+            return;
+        }
+
+        hasReconcileHandle = false;
+        reconcileHandle = default(CoroutineHandle);
+        if (!IsActiveRound(scheduledRoundId))
+        {
+            reconcileWork.Clear();
+            return;
+        }
+
+        if (reconcileWork.TryTake(out bool recordChanges))
+        {
+            ReconcileForceSnapshot(recordChanges);
         }
     }
 
     private void StopScheduledCallbacks()
     {
-        foreach (CoroutineHandle handle in scheduledHandles)
+        reconcileGeneration++;
+        reconcileWork.Clear();
+        if (!hasReconcileHandle)
         {
-            try
-            {
-                Timing.KillCoroutines(handle);
-            }
-            catch (Exception exception)
-            {
-                LogInfo($"ReconcileCancelFailed; RoundId={roundId}; Reason={exception.GetType().Name}");
-            }
+            reconcileHandle = default(CoroutineHandle);
+            return;
         }
 
-        scheduledHandles.Clear();
+        try
+        {
+            Timing.KillCoroutines(reconcileHandle);
+        }
+        catch (Exception exception)
+        {
+            LogInfo($"ReconcileCancelFailed; RoundId={roundId}; Reason={exception.GetType().Name}");
+        }
+        finally
+        {
+            hasReconcileHandle = false;
+            reconcileHandle = default(CoroutineHandle);
+        }
     }
 
     private void RecordDeathFacts(DateTime timestamp, int playerId, RoleTypeId targetRole, RoleTypeId attackerRole)

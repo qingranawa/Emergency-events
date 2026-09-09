@@ -25,6 +25,7 @@ namespace EmergencyEvents;
 /// </summary>
 public sealed partial class Plugin : Plugin<Config>
 {
+    private const float OpeningCompositionFallbackDelaySeconds = 0.1f;
     private RoundCoreManager? roundCoreManager;
     private ReinforcementManager? reinforcementManager;
     private DlrcEvaluatorService? dlrcEvaluatorService;
@@ -39,6 +40,8 @@ public sealed partial class Plugin : Plugin<Config>
     private bool hasPopulationEvaluationHandle;
     private long populationEvaluationGeneration;
     private readonly IFacilityStateProvider facilityStateProvider = new SnapshotFacilityStateProvider();
+    private CoroutineHandle openingCompositionFallbackHandle;
+    private bool hasOpeningCompositionFallbackHandle;
 
     public override string Name => "EmergencyEvents";
 
@@ -118,7 +121,7 @@ public sealed partial class Plugin : Plugin<Config>
         dlrcEvaluatorService = new DlrcEvaluatorService(Config);
         if (Config.CrisisSystemEnabled)
         {
-            crisisManager = new CrisisManager(BuildCrisisOptions());
+            crisisManager = new CrisisManager(BuildCrisisOptions(), Config.CrisisWarEnabled);
             crisisManager.CrisisAssessmentUpdated += OnCrisisAssessmentUpdated;
             crisisManager.CrisisChanged += OnCrisisChanged;
         }
@@ -153,6 +156,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     public override void OnDisabled()
     {
+        CancelOpeningCompositionFallback();
         ServerEvents.WaitingForPlayers -= OnWaitingForPlayers;
         ServerEvents.RestartingRound -= OnRestartingRound;
         ServerEvents.RoundStarted -= OnRoundStarted;
@@ -211,6 +215,7 @@ public sealed partial class Plugin : Plugin<Config>
     private void OnWaitingForPlayers()
     {
         StopPopulationEvaluation();
+        CancelOpeningCompositionFallback();
         CompleteBalanceTelemetryRound();
         dlrcEvaluatorService?.ResetForWaitingForPlayers();
         facilityDisorderManager?.CleanupRound();
@@ -225,6 +230,7 @@ public sealed partial class Plugin : Plugin<Config>
     private void OnRestartingRound()
     {
         StopPopulationEvaluation();
+        CancelOpeningCompositionFallback();
         CompleteBalanceTelemetryRound();
         RoundRestartResetter.Reset(
             reason => dlrcEvaluatorService?.CleanupRound(reason),
@@ -257,10 +263,11 @@ public sealed partial class Plugin : Plugin<Config>
         dlrcEvaluatorService?.StartRound(roundCoreManager?.State, reinforcementManager);
         facilityDisorderManager?.StartRound(DateTime.UtcNow, openingPopulation, roundId);
         balanceTelemetryService?.StartRound(roundId, DateTime.UtcNow, openingPopulation);
-        o4PanelService?.StartRound(roundId);
+        o4PanelService?.StartRound(roundId, dlrcEvaluatorService?.NextScheduledEvaluationAt);
         eventDirectorManager?.StartRound(
             roundId,
             roundCoreManager?.State?.Resolution.Tier ?? PopulationTier.E);
+        ScheduleOpeningCompositionFallback(roundId);
     }
 
     private void OnAllPlayersSpawned()
@@ -277,13 +284,15 @@ public sealed partial class Plugin : Plugin<Config>
             roundCoreManager?.CaptureRoundStart();
         }
 
-        roundCoreManager?.ApplyOpeningComposition();
-        facilityDisorderManager?.ScheduleOpeningForceBaseline();
+        ApplyOpeningCompositionForRound(
+            roundCoreManager?.State?.RoundId ?? 0L,
+            "AllPlayersSpawned");
     }
 
     private void OnRoundEnded(RoundEndedEventArgs _)
     {
         StopPopulationEvaluation();
+        CancelOpeningCompositionFallback();
         CompleteBalanceTelemetryRound();
         dlrcEvaluatorService?.CleanupRound("RoundEnded");
         facilityDisorderManager?.CleanupRound();
@@ -445,6 +454,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void SuspendEmergencyEventsForRound(string reason)
     {
+        CancelOpeningCompositionFallback();
         reinforcementManager?.SuspendRound(reason);
         dlrcEvaluatorService?.SuspendRound(reason);
         facilityDisorderManager?.ObservePopulation(runtimeCoordinator?.CurrentPopulation ?? 0);
@@ -452,6 +462,59 @@ public sealed partial class Plugin : Plugin<Config>
         o4PanelService?.SuspendForRound(reason);
         Log.Info(
             $"[EmergencyEvents][Activation] RuntimeState={runtimeCoordinator?.State}; CurrentPlayers={runtimeCoordinator?.CurrentPopulation ?? 0}; MinimumPlayers={runtimeCoordinator?.MinimumPlayers ?? 0}; Decision={runtimeCoordinator?.State}; Reason={reason}");
+    }
+
+    private void ScheduleOpeningCompositionFallback(long currentRoundId)
+    {
+        CancelOpeningCompositionFallback();
+        if (currentRoundId <= 0L)
+        {
+            return;
+        }
+
+        hasOpeningCompositionFallbackHandle = true;
+        openingCompositionFallbackHandle = Timing.CallDelayed(
+            OpeningCompositionFallbackDelaySeconds,
+            () =>
+            {
+                hasOpeningCompositionFallbackHandle = false;
+                ApplyOpeningCompositionForRound(currentRoundId, "RoundStartedFallback");
+            });
+        Log.Info($"[EmergencyEvents][RoundCore][{DateTime.UtcNow:O}][RoundId={currentRoundId}][OpeningCompositionFallbackScheduled] DelaySeconds={OpeningCompositionFallbackDelaySeconds:0.0}");
+    }
+
+    private void ApplyOpeningCompositionForRound(long expectedRoundId, string source)
+    {
+        if (!IsEmergencyEventsActiveForRound()
+            || roundCoreManager?.State?.RoundId != expectedRoundId)
+        {
+            Log.Info($"[EmergencyEvents][RoundCore][{DateTime.UtcNow:O}][RoundId={expectedRoundId}][OpeningCompositionSkipped] Source={source}; Reason=InactiveOrStaleRound");
+            return;
+        }
+
+        CancelOpeningCompositionFallback();
+        roundCoreManager?.ApplyOpeningComposition();
+        facilityDisorderManager?.ScheduleOpeningForceBaseline();
+        Log.Info($"[EmergencyEvents][RoundCore][{DateTime.UtcNow:O}][RoundId={expectedRoundId}][OpeningCompositionDispatch] Source={source}");
+    }
+
+    private void CancelOpeningCompositionFallback()
+    {
+        if (!hasOpeningCompositionFallbackHandle)
+        {
+            return;
+        }
+
+        try
+        {
+            Timing.KillCoroutines(openingCompositionFallbackHandle);
+        }
+        catch (Exception exception)
+        {
+            Log.Warn($"[EmergencyEvents][RoundCore][{DateTime.UtcNow:O}][OpeningCompositionFallbackCancelFailed] Reason={exception.GetType().Name}");
+        }
+
+        hasOpeningCompositionFallbackHandle = false;
     }
 
     private void DisableEmergencyEventsForCurrentRound()

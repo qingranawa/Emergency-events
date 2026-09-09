@@ -67,7 +67,7 @@ internal static class Program
             ("异常数值不会污染 Response Score", InvalidHealthCannotPoisonScore),
             ("详细日志包含人工复算所需的分项和原始数据", EvaluationLogContainsEveryRecalculationComponent),
             ("死亡清除 Badge 后不再保留旧玩家映射", BadgeRegistryRemovesBadgeAfterDeath),
-            ("SCP-939 只是合法随机候选且 SCP 总数保持正确", ScpRolePolicyUsesRandom939Candidate),
+            ("SCP-939 最多两只且其他 SCP 不重复", ScpRolePolicyLimits939AndDeduplicatesOthers),
             ("强制重启按顺序清理全部回合状态", RoundRestartResetsAllRoundState),
             ("Primary Wave 五档人数上限符合规格", PrimaryWaveCapsMatchSpecification),
             ("Primary Wave 上限只能截断原版人数", PrimaryWaveCapsNeverExpandVanillaWave),
@@ -97,6 +97,7 @@ internal static class Program
             ("Module 04 发布危机公共契约", CrisisContractsArePublished),
             ("Module 04 发布四个无状态危机判定器", StatelessCrisisDetectorsArePublished),
             ("WAR 按可靠核弹事实判定生命周期", WarUsesReliableWarheadFacts),
+            ("WAR 默认不进入正式 Crisis 聚合", WarIsDisabledForRuntimeByDefault),
             ("BIO 使用各档默认僵尸阈值且不依赖 049 本体", BioUsesTierAwareZombieThresholds),
             ("SYS 与 SEC 只按其自身事实判定", StatelessDetectorsUseOwnFacts),
             ("SEC 覆盖全部人口档位且保留 E 档特殊 L3", SecurityUsesTierAwareThresholds),
@@ -240,11 +241,12 @@ internal static class Program
             ("M06 平票由 M05 在候选集合内裁决", M06M05ResolvesTieAmongCandidates),
             ("M06 M05 清理会取消未决选择", M06M05CleanupCancelsPendingSelection),
             ("M06 过期 Selector 结果不会污染当前周期", M06M05IgnoresStaleSelection),
-             ("M06 选择结果后 M05 仍执行最终重验证", M06M05RevalidatesAfterSelection),
+            ("M06 选择结果后 M05 仍执行最终重验证", M06M05RevalidatesAfterSelection),
              ("M06 Selector 不可用时跳过 O4 支援机会", M06M05SkipsSupportWhenUnavailable),
              ("M06 O4 取消不得隐式回退 Support", M06CancellationDoesNotFallbackSupport),
             ("M06 专业响应投票不提前消费", M06ProfessionalVoteDoesNotConsume),
             ("M06 长运行会话结果保持有界", M06LongRunHistoryRemainsBounded),
+            ("M06 首次评估前显示未评估和首次倒计时", M06PendingPanelShowsFirstEvaluationCountdown),
             ("M06 暂停和错误面板保持单块输出", M06SuspendedAndUnavailablePanelsAreCompact),
         };
 
@@ -646,6 +648,25 @@ internal static class Program
         AssertTrue(ReferenceEquals(assessment, retained), "上游无效评估不得覆盖上一份有效 CrisisAssessment");
         manager.CleanupRound();
         AssertTrue(manager.CurrentCrisisAssessment is null, "Round Cleanup 必须清空 CrisisAssessment");
+    }
+
+    private static void WarIsDisabledForRuntimeByDefault()
+    {
+        RoundSnapshot snapshot = CreateSnapshot(
+            roundId: 731,
+            warheadUnlocked: true,
+            warheadActive: false,
+            warheadDetonated: false);
+        CrisisManager manager = new CrisisManager(warEnabled: false);
+        CrisisAssessment assessment = manager.Evaluate(new DlrcEvaluationCompletedEvent(
+            731,
+            DlrcEvaluationTrigger.PERIODIC,
+            snapshot,
+            CreateResult(snapshot)))
+            ?? throw new InvalidOperationException("WAR 关闭时仍必须生成其他危机的 CrisisAssessment");
+
+        AssertTrue(!assessment.ActiveTags.Contains(CrisisTag.WAR), "WAR 默认关闭时不得进入正式危机标签");
+        AssertTrue(!manager.TryDiagnose(CrisisTag.WAR, snapshot, CreateResult(snapshot), out _), "WAR 默认关闭时不得从正式 Manager 提供诊断");
     }
 
     private static void CrisisManagerRejectsStaleRound()
@@ -3250,6 +3271,21 @@ internal static class Program
         AssertEqual("o4-long-999", service.RecentResults[255].SessionId, "有界历史必须保留最新结果");
     }
 
+    private static void M06PendingPanelShowsFirstEvaluationCountdown()
+    {
+        O4PanelRenderer renderer = new O4PanelRenderer();
+        DateTime firstEvaluationAt = Utc(6, 31);
+        string pending = renderer.RenderPendingEvaluation(
+            firstEvaluationAt,
+            firstEvaluationAt.AddSeconds(-91));
+        string due = renderer.RenderPendingEvaluation(firstEvaluationAt, firstEvaluationAt);
+
+        AssertTrue(pending.Contains("未评估", StringComparison.Ordinal), "首次评估前面板必须明确显示未评估");
+        AssertTrue(pending.Contains("距离首次评估 01:31", StringComparison.Ordinal), "首次评估前面板必须显示准确倒计时");
+        AssertTrue(due.Contains("距离首次评估 00:00", StringComparison.Ordinal), "首次评估到期时倒计时必须归零");
+        AssertTrue(!pending.Contains("SYSTEM UNAVAILABLE", StringComparison.Ordinal), "正常等待首次评估不得显示系统不可用");
+    }
+
     private static void M06SuspendedAndUnavailablePanelsAreCompact()
     {
         O4PanelRenderer renderer = new O4PanelRenderer();
@@ -3429,7 +3465,7 @@ internal static class Program
         AssertTrue(!registry.TryGet(12, out _), "死亡恢复后不应继续保留玩家 Badge 映射");
     }
 
-    private static void ScpRolePolicyUsesRandom939Candidate()
+    private static void ScpRolePolicyLimits939AndDeduplicatesOthers()
     {
         string[] pool =
         {
@@ -3444,9 +3480,10 @@ internal static class Program
         Random random = new Random(939);
         for (int round = 0; round < totalRounds; round++)
         {
-            List<string> roles = ScpRolePolicy.BuildRoles(3, pool, random);
+            List<string> roles = ScpRolePolicy.BuildRoles(3, pool, "Scp939", 2, random);
             AssertEqual(3, roles.Count, "每轮 SCP 角色数量必须等于请求数量");
             int scp939Count = 0;
+            HashSet<string> non939Roles = new HashSet<string>();
             foreach (string role in roles)
             {
                 AssertTrue(Array.IndexOf(pool, role) >= 0, "每个角色都必须来自合法 SCP 候选池");
@@ -3454,8 +3491,13 @@ internal static class Program
                 {
                     scp939Count++;
                 }
+                else
+                {
+                    AssertTrue(non939Roles.Add(role), $"非 939 SCP 不得重复: {role}");
+                }
             }
 
+            AssertTrue(scp939Count <= 2, "SCP-939 每轮最多允许两只");
             if (scp939Count >= 2)
             {
                 double939Count++;
@@ -3464,7 +3506,7 @@ internal static class Program
 
         AssertTrue(double939Count > 0, "固定随机模拟必须出现双 939 回合");
         AssertTrue(double939Count < totalRounds, "固定随机模拟不得保证每轮都是双 939");
-        Console.WriteLine($"[INFO][M01] Scp939Simulation TotalRounds={totalRounds}; Double939Count={double939Count}; TotalScpPerRound=3");
+        Console.WriteLine($"[INFO][M01] ScpRoleSimulation TotalRounds={totalRounds}; Double939Count={double939Count}; Max939PerRound=2; Non939Duplicates=0; TotalScpPerRound=3");
     }
 
     private static void PrimaryWaveCapsMatchSpecification()

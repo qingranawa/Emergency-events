@@ -19,6 +19,8 @@
 
 当前阈值服务于逻辑和接口验证，不应视为最终平衡。后续需要独立验证人口档位可达性、L3/L4/L5 分布、小波波动和 Foundation=0 的 Collapse 语义。
 
+当前开放记录 [BALANCE-001](../analysis/OPEN_BALANCE_ISSUES.md) 追踪“4 只主要 SCP 对约 6 名人类仍可能停留 L2”的实服观察。该记录只表示评分语义待复核，不代表已确认存在计算错误；在规则决定前不得为了触发事件临时修改阈值。
+
 ### FDI Order Recovery
 
 当前 FDI 保持增量结算模型，并增加可配置的 MODEL D 被动恢复；Recovery 参数仍需真人数据校准，不能据此修改 D-LRC 阈值或评分公式。

@@ -14,6 +14,8 @@ namespace EmergencyEvents.RoundCore;
 /// </summary>
 public sealed class RoundCoreManager
 {
+    private const int MaximumScp939Count = 2;
+
     private static readonly RoleTypeId[] ScpRolePool =
     {
         RoleTypeId.Scp049,
@@ -279,7 +281,7 @@ public sealed class RoundCoreManager
 
     private List<RoleTypeId> BuildScpRoles(int count)
     {
-        return ScpRolePolicy.BuildRoles(count, ScpRolePool, random);
+        return ScpRolePolicy.BuildRoles(count, ScpRolePool, RoleTypeId.Scp939, MaximumScp939Count, random);
     }
 
     private static void AddAssignments(

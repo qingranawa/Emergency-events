@@ -28,6 +28,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
     private bool isRoundActive;
     private bool isSuspended;
     private bool isUnavailable;
+    private DateTime? firstEvaluationAt;
     private int nextRoundLocalO4Number = 1;
     private long roundId;
     private O4PanelViewModel? currentModel;
@@ -72,7 +73,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         }
     }
 
-    public void StartRound(long currentRoundId)
+    public void StartRound(long currentRoundId, DateTime? scheduledFirstEvaluationAt = null)
     {
         CleanupRound("Restart");
         if (currentRoundId <= 0L)
@@ -84,6 +85,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         isRoundActive = true;
         isSuspended = false;
         isUnavailable = false;
+        firstEvaluationAt = scheduledFirstEvaluationAt;
         LogInfo("O4_PANEL_STARTED", $"RoundId={roundId};Enabled={config.Enabled};SelectionEnabled={config.EnableEventSelection}");
         if (config.Enabled)
         {
@@ -123,6 +125,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
             fdiBand,
             completedEvent.Snapshot.Timestamp,
             nextEvaluationAt);
+        firstEvaluationAt = null;
     }
 
     public bool TryCastVote(Player player, int candidateIndex, out string response)
@@ -251,6 +254,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         isRoundActive = false;
         isSuspended = false;
         isUnavailable = false;
+        firstEvaluationAt = null;
         roundId = 0L;
         currentModel = null;
         activeRequest = null;
@@ -283,9 +287,13 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         }
 
         IReadOnlyList<O4PlayerSnapshot> currentO4 = GetCurrentO4Snapshots();
-        if (isUnavailable || currentModel is null)
+        if (isUnavailable)
         {
             ShowToEligible(renderer.RenderUnavailable());
+        }
+        else if (currentModel is null)
+        {
+            ShowToEligible(renderer.RenderPendingEvaluation(firstEvaluationAt, DateTime.UtcNow));
         }
         else if (voteService.ActiveSession is not null && activeRequest is not null)
         {

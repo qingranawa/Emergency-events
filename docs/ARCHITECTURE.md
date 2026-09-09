@@ -23,13 +23,15 @@ Round Start
 
 **Inputs**：当前在线人数、配置启用状态、回合生命周期事件。
 
-**Outputs**：`PluginRuntimeState`、回合开始人口、`PopulationTier`、可供后续模块使用的生命周期边界。
+**Outputs**：`PluginRuntimeState`、回合开始人口、`PopulationTier`、开局角色编制、可供后续模块使用的生命周期边界。
 
 **State owner**：`Runtime.PluginRuntimeCoordinator` 和 Round Core 管理器。
 
 **Lifecycle**：回合开始时少于 `MinimumPlayers`（默认 16）时保持 STANDBY；活动回合中降到最低人数以下后进入 `LOW_POPULATION_SUSPENDED`，本回合不可逆恢复。下一局重新判断。
 
 **Must not do**：不选择事件来源，不实现危机，不修改原版 Primary Wave 的职业、装备或阵营决定。
+
+开局 SCP 角色从合法候选池抽取时，`SCP-939` 最多允许两只；其他 SCP 物种每局最多一只。双 939 是合法随机结果，不代表每局强制出现两只；该规则只约束 M01 开局编制，不影响 M02 原版 Primary Wave。
 
 ## M02 — Reinforcement Integration
 

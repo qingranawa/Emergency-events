@@ -10,6 +10,10 @@
 
 回合结束或进入 WaitingForPlayers 时，Round Core、Reinforcement、Crisis、FDI、Director 和 O4 Panel 都应清理自己的回合状态。管理员执行 `ee disable` 时，会立即清理当前回合的 EE 状态并停止后续 EE 事件处理；插件仍保持加载，但本回合后续按原版处理，下一回合也保持禁用。已经实际应用到当前玩家的开局角色、物品或传送不会在回合中被强制反向改写。
 
+## M01 opening composition contract
+
+当 M01 接管受支持人口的开局编制时，SCP 角色从固定合法候选池有限随机抽取：`SCP-939` 最多 2 只，其他 SCP 物种最多各 1 只。双 939 仍是随机候选，不是每局保证；SCP 总数只服从锁定人口档位的编制表。该规则不改变 M02 对 Primary Wave 的原版阵营、选择、职业或装备所有权。
+
 ## M02 wave contract
 
 原版 Primary Respawn Wave 是唯一的原版波次来源。Emergency Events 保留原版：
@@ -55,7 +59,7 @@ Inactive -> Active（再次发生）
 
 Crisis 没有独立 Severity。`BIO_L4_RESPONSE` 这类未来事件命名中的 L4 如果存在，只能表示 `EventResponseLevel.L4`，不能表示 BIO 的危机等级。
 
-WAR 的 Active 条件是核弹已解锁且未爆炸；爆炸后 WAR inactive。END 需要可靠的 `WarheadDetonatedAt`、核弹已爆炸和持续地表敌对僵持，当前默认激活窗口为 300 秒。
+WAR 当前正式运行默认关闭，等待 GOC 开启核弹的可靠事实接入；不得因为原版 Warhead 处于可启动状态就激活。未来启用后才消费核弹 Active/Inactive 事实，爆炸后 WAR inactive。END 仍需要可靠的 `WarheadDetonatedAt`、核弹已爆炸和持续地表敌对僵持，当前默认激活窗口为 300 秒。
 
 CON 只接受 Foundation/MTF Primary Wave 作为 containment checkpoint。Chaos Wave 可以出现在 M02 历史中，但不能建立 CON baseline、推进 Foundation response count 或成为 Foundation containment failure。
 
@@ -152,6 +156,8 @@ M06 的 O4 electorate 是动态的：在线 Spectator、Overwatch 和当前 API 
 ## M06 O4 Panel contract
 
 M06 的展示和选择只消费已完成的上游事实。普通 Hint 只向当前在线 Spectator/Overwatch 发送，使用 EXILED `Player.ShowHint(string, float)`；目标 API 没有可靠的 Hint anchor/offset，因此不伪造位置契约。
+
+首次 D-LRC 评估完成前，O4 面板显示 `未评估`，并使用 M03 已排程的首次评估时间显示倒计时；首次有效评估后才显示正常 D-LRC/FDI/Crisis 字段和下一次 30 秒周期倒计时。`SYSTEM UNAVAILABLE` 只表示上游评估无效，不表示正常等待首次评估。
 
 客户端当前使用 `o4vote <1|2>`（别名 `eevote`）投票。它通过 `ClientCommandHandler` 处理，不是 RA 命令；`ee o4 status` 只读。该输入通道仍为 `PROVISIONAL / TBD`。投票时与结算时都读取当前 O4 资格，每个 O4 每个 Session 只能投一次，不能改票。
 

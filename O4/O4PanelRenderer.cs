@@ -86,6 +86,14 @@ public sealed class O4PanelRenderer
         return "O4 COMMAND\n系统已暂停 · 人数低于运行阈值";
     }
 
+    public string RenderPendingEvaluation(DateTime? firstEvaluationAt, DateTime now)
+    {
+        string countdown = config.ShowNextEvaluation
+            ? $"距离首次评估 {FormatCountdown(firstEvaluationAt, now)}"
+            : "距离首次评估 已隐藏";
+        return $"O4 COMMAND\n未评估 · {countdown}";
+    }
+
     public string RenderUnavailable()
     {
         return "O4 COMMAND\nSYSTEM UNAVAILABLE";

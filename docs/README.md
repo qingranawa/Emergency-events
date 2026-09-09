@@ -6,11 +6,11 @@
 
 | 模块 | 当前状态 | 说明 |
 | --- | --- | --- |
-| M01 — Round Core | READY | 回合资格、人口锁定和生命周期边界。 |
+| M01 — Round Core | READY | 回合资格、人口锁定、生命周期边界和开局 SCP 物种抽取规则。 |
 | M02 — Reinforcement Integration | READY | 保留原版 Primary Wave，补充人数上限、Mini-Wave 策略和波次事实。 |
-| M03 — D-LRC Evaluator | LOGIC READY / BALANCE PENDING | 纯逻辑和接口已实现，人口可达性与平衡仍需后续验证。 |
+| M03 — D-LRC Evaluator | LOGIC READY / BALANCE PENDING | 纯逻辑和接口已实现；人口可达性、L3/L4/L5 分布和 `BALANCE-001` 仍需后续验证。 |
 | M04 — Crisis System | READY | Active/Inactive 危机与 Episode 模型。 |
-| M04.5 — Facility Disorder | LOGIC READY / BALANCE PENDING | FDI 结算和去重已实现，秩序恢复策略仍待设计。 |
+| M04.5 — Facility Disorder | LOGIC READY / BALANCE PENDING | FDI 结算和去重已实现，秩序恢复参数仍需真人数据校准。 |
 | M05 — Event Director | FRAMEWORK READY / PRODUCTION EVENT PACK NOT STARTED | Director、资格判断和运行时安全边界已实现，正式事件未注册。 |
 | M06 — O4 Panel | CORE IMPLEMENTED / LIVE VALIDATION PENDING | 动态 O4 observer decision layer、单 Hint 面板、临时客户端投票通道、M05 shortlist 边界和生命周期清理。 |
 
@@ -35,3 +35,7 @@
 6. 任何 provisional 行为都必须继续保持显式标记，不能写成已完成的正式规则。
 
 M06 的详细边界、客户端命令和真人验证限制见 [O4 Panel](O4_PANEL.md)。
+
+## 当前开放平衡问题
+
+- [BALANCE-001：D-LRC 评估与当前场上局面略有不合理](../analysis/OPEN_BALANCE_ISSUES.md)：记录了“4 只主要 SCP 对约 6 名人类仍可能为 D-LRC L2”的实服证据。该问题目前是 `OPEN / PENDING BALANCE REVIEW`，不代表评估器存在已确认的算术错误。

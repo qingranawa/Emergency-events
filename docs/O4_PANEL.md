@@ -36,6 +36,15 @@ FDI 中 · 危机 BIO
 下次评估 00:27
 ```
 
+首次 D-LRC 评估完成前，面板不会显示 `SYSTEM UNAVAILABLE`。它会显示：
+
+```text
+O4 COMMAND
+未评估 · 距离首次评估 06:31
+```
+
+这个倒计时直接读取 M03 已排程的首次评估时间；首次有效评估完成后，面板切换到上面的正常内容，并继续显示 M03 提供的下一次 30 秒评估倒计时。只有上游评估确实无效时才显示 `SYSTEM UNAVAILABLE`。
+
 `O4PanelConfig` 支持启用开关、刷新/Hint 时长、是否显示 FDI、危机、下次评估和控制状态。面板仅显示正式 D-LRC Code、最终响应等级、中文 ControlState、FDI 档位、活动危机标签及 M03 的下一次已排程评估时间；不显示 Raw Score、Response Breakdown、Crisis Severity 或内部候选评分。
 
 ## M05 选择边界

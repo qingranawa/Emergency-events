@@ -12,23 +12,23 @@
 
 ## 当前基线
 
-这是当前 `main` 基线 `ce1000a` 加工作树修正的测试基线，不是永久 API 合同：
+这是当前 `main` 基线加本次工作树修正的测试基线，不是永久 API 合同：
 
 - M01：3/3。
 - M02：25/25。
 - M03：43/43。
-- M04：37/37（其中包含 Balance Telemetry 运行观察、成熟波次、写入开关和 JSON 安全测试）。
+- M04：38/38（其中包含 WAR runtime 开关、Balance Telemetry 运行观察、成熟波次、写入开关和 JSON 安全测试）。
 - FDI：35/35（包含首次存量去重、失败恢复、Recovery、资源边界、生命周期突发合并和管理员禁用测试）。
 - M05：49/49（包含 Professional Commit 最新 Context 和成本失败回归）。
-- M06：当前设计修正后 31/31，RuntimeHarness 另行验证。
-- Total：当前修正后 223/223 PASS。
+- M06：当前设计修正后 32/32，RuntimeHarness 另行验证。
+- Total：当前修正后 225/225 PASS。
 - Release Build：PASS，Warnings=0，Errors=0。
 - Isolated Runtime：PASS。
 - Live Player Validation：PENDING。
 
 Balance Phase 2A 新增 Recovery 与 Telemetry 测试，覆盖静默窗口、Band、正向事件重置、危机/强敌/核毁 Gate、普通 Delta 互斥、回合清理、官方 Evaluation 只读采集、JSONL 隐私、控制字符转义、成熟波次记录和长运行有界性。Telemetry 只作为 observer，真人回合数据仍需单独验证。
 
-M01 还包含 10,000 次 SCP-939 模拟：Double939Count=1042，TotalScpPerRound 始终为 3。
+M01 还包含 10,000 次 SCP 角色模拟：SCP-939 最多出现 2 次，其他 SCP 角色不重复；当前固定种子结果为 Double939Count=2017，Non939Duplicates=0，TotalScpPerRound 始终为 3。
 
 ## 常用命令
 

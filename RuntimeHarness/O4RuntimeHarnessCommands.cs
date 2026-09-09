@@ -39,6 +39,7 @@ public sealed class O4PanelRuntimeHarnessCommand : ICommand
             now,
             now.AddSeconds(27));
         O4PanelRenderer renderer = new O4PanelRenderer();
+        string pending = renderer.RenderPendingEvaluation(now.AddSeconds(91), now);
         string normal = renderer.RenderNormal(model, now);
         string selection = renderer.RenderSelection(
             model,
@@ -60,10 +61,13 @@ public sealed class O4PanelRuntimeHarnessCommand : ICommand
             && Contains(selection, "harness-beta", StringComparison.Ordinal)
             && Contains(selection, "已投 2", StringComparison.Ordinal)
             && selection.Split('\n').Length <= 7;
+        bool pendingValid = Contains(pending, "未评估", StringComparison.Ordinal)
+            && Contains(pending, "距离首次评估 01:31", StringComparison.Ordinal)
+            && !Contains(pending, "SYSTEM UNAVAILABLE", StringComparison.Ordinal);
         bool compactStates = renderer.RenderSuspended().Split('\n').Length <= 2
             && renderer.RenderUnavailable().Split('\n').Length <= 2;
-        bool passed = panelLoaded && normalValid && selectionValid && compactStates;
-        response = $"{(passed ? "PASS" : "FAIL")} O4_PANEL_RUNTIME_PROBE\nPLUGIN_ADAPTER Loaded={panelLoaded};HintApi=Player.ShowHint(string,float);Anchor=NOT_SUPPORTED\nNORMAL Valid={normalValid};ResponseScoreHidden={!Contains(normal, "Response Score", StringComparison.OrdinalIgnoreCase)};CrisisSeverityShown=false\nSELECTION Valid={selectionValid};Candidates=2;Lines={selection.Split('\n').Length}\nLIFECYCLE CompactSuspendedUnavailable={compactStates};ProductionDefinitions=0";
+        bool passed = panelLoaded && normalValid && selectionValid && pendingValid && compactStates;
+        response = $"{(passed ? "PASS" : "FAIL")} O4_PANEL_RUNTIME_PROBE\nPLUGIN_ADAPTER Loaded={panelLoaded};HintApi=Player.ShowHint(string,float);Anchor=NOT_SUPPORTED\nPENDING Valid={pendingValid};Countdown=01:31;UnavailableShown={!Contains(pending, "SYSTEM UNAVAILABLE", StringComparison.Ordinal)}\nNORMAL Valid={normalValid};ResponseScoreHidden={!Contains(normal, "Response Score", StringComparison.OrdinalIgnoreCase)};CrisisSeverityShown=false\nSELECTION Valid={selectionValid};Candidates=2;Lines={selection.Split('\n').Length}\nLIFECYCLE CompactSuspendedUnavailable={compactStates};ProductionDefinitions=0";
         return passed;
     }
 

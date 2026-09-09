@@ -21,19 +21,24 @@ public sealed class CrisisManager
     private long highestProcessedEvaluationId;
     private long roundId;
 
-    public CrisisManager(CrisisOptions? options = null)
+    public CrisisManager(CrisisOptions? options = null, bool warEnabled = true)
     {
         CrisisOptions configuredOptions = options ?? CrisisOptions.Default;
-        detectors = new ICrisisDetector[]
+        List<ICrisisDetector> configuredDetectors = new List<ICrisisDetector>
         {
             new BioCrisisDetector(configuredOptions),
             new SysCrisisDetector(),
             new ConCrisisDetector(configuredOptions),
             new SecCrisisDetector(configuredOptions),
             new GoiCrisisDetector(),
-            new WarCrisisDetector(),
             new EndCrisisDetector(configuredOptions),
         };
+        if (warEnabled)
+        {
+            configuredDetectors.Insert(5, new WarCrisisDetector());
+        }
+
+        detectors = configuredDetectors;
     }
 
     public event Action<CrisisAssessment>? CrisisAssessmentUpdated;

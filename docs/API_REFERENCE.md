@@ -16,6 +16,10 @@
 
 `Crisis.CrisisTag` 当前值为 `BIO`、`SYS`、`CON`、`SEC`、`GOI`、`WAR`、`END`。标签只描述目标危机，不附带独立等级。
 
+## Round Core API
+
+M01 开局 SCP 角色使用合法候选池的有限随机抽取：`SCP-939` 最多出现 2 次，其他 SCP 角色最多各出现 1 次。请求的 SCP 总数仍由锁定人口档位的 `RoundComposition.ScpCount` 决定；该策略不保证每局一定出现 939，也不允许因为角色限制而扩充 SCP 总数。
+
 ## Crisis API
 
 ### `CrisisDetectionResult`
@@ -52,7 +56,7 @@ processed evaluation ID 的回合内去重容量为 512；回合清理时全部�
 | CON | 第二个已完成的 Foundation/MTF 大波存在，且 containment checkpoint 出现失败 streak。 | `MajorWaveHistory` 与 `CrisisState` |
 | SEC | 有敌对威胁且 Foundation 人数不超过当前人口档位的 Security ActivationThreshold。 | 人员与威胁快照 |
 | GOI | 已注册敌对第三方有战斗人员、FinalLevel 至少为 3 且 Foundation 为 WEAK/CRITICAL。 | GOI 输入目前 PROVISIONAL |
-| WAR | 核弹已解锁且尚未爆炸；Countdown Active 只是事实 reason，不是第二个等级。 | Warhead facts |
+| WAR | 当前正式运行默认关闭；未来仅在 GOC 开启核弹的可靠事实接入后启用。启用时才消费核弹事实。 | Warhead facts / GOC trigger pending |
 | END | 核弹已爆炸，且地表存在持续敌对僵持达到 `EndActivationSeconds`（默认 300 秒）。 | `WarheadDetonatedAt` 与地表事实 |
 
 ### 已删除的旧模型

@@ -24,7 +24,7 @@ public sealed class Config : IConfig
     [Description("EmergencyEvents 介入回合所需的最低开局与运行中人数。")]
     public int MinimumPlayers { get; set; } = 16;
 
-    [Description("是否允许 emergencyevents.ra.debug 权限使用 ee test 诊断命令。")]
+    [Description("是否允许拥有原版 PermissionsManagement 权限的管理员使用 ee test 诊断命令。")]
     public bool DebugCommandsEnabled { get; set; }
 
     [Description("是否输出 Round Core 的 DEBUG 日志。")]
@@ -101,6 +101,9 @@ public sealed class Config : IConfig
 
     [Description("是否启用 Module 04 Crisis System。关闭后不创建危机评估。")]
     public bool CrisisSystemEnabled { get; set; } = true;
+
+    [Description("是否启用 WAR 危机判定。当前默认关闭，等待 GOC 开启核弹的正式事实接入。")]
+    public bool CrisisWarEnabled { get; set; }
 
     [Description("Facility Disorder System 配置。FDI 只在正常 PERIODIC 评估完成后结算，不改写 M03/M04 分数。")]
     public FacilityDisorderConfig FacilityDisorder { get; set; } = new FacilityDisorderConfig();

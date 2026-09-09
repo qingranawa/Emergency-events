@@ -2,7 +2,6 @@ using System;
 using System.Diagnostics;
 using CommandSystem;
 using Exiled.API.Features;
-using Exiled.Permissions.Extensions;
 
 namespace EmergencyEvents.RemoteAdminCommands;
 
@@ -12,6 +11,9 @@ namespace EmergencyEvents.RemoteAdminCommands;
 [CommandHandler(typeof(RemoteAdminCommandHandler))]
 public sealed class EmergencyEventsCommand : ICommand
 {
+    private const PlayerPermissions ManagementPermission = PlayerPermissions.ServerConsoleCommands;
+    private const PlayerPermissions DebugPermission = PlayerPermissions.PermissionsManagement;
+
     public string Command => "EmergencyEvents";
 
     public string[] Aliases => new[] { "ee" };
@@ -39,19 +41,19 @@ public sealed class EmergencyEventsCommand : ICommand
             return false;
         }
 
-        if (!sender.CheckPermission("emergencyevents.ra"))
+        if (!HasNativePermission(sender, ManagementPermission))
         {
-            response = "你没有 emergencyevents.ra 权限。";
+            response = $"你没有 {ManagementPermission} 权限。";
             return false;
         }
 
         if (RequiresDebugPermission(request.Kind)
-            && (!sender.CheckPermission("emergencyevents.ra.debug")
+            && (!HasNativePermission(sender, DebugPermission)
                 || (IsTestCommand(request.Kind) && !plugin.DebugCommandsEnabled)))
         {
             response = IsTestCommand(request.Kind) && !plugin.DebugCommandsEnabled
                 ? "DebugCommandsEnabled=false，ee test 当前已关闭。"
-                : "你没有 emergencyevents.ra.debug 权限。";
+                : $"你没有 {DebugPermission} 权限。";
             return false;
         }
 
@@ -60,6 +62,12 @@ public sealed class EmergencyEventsCommand : ICommand
         stopwatch.Stop();
         LogCommand(request.Kind, plugin.Runtime?.State, succeeded, stopwatch.ElapsedMilliseconds);
         return succeeded;
+    }
+
+    private static bool HasNativePermission(ICommandSender sender, PlayerPermissions permission)
+    {
+        return sender is CommandSender commandSender
+            && PermissionsHandler.IsPermitted(commandSender.Permissions, permission);
     }
 
     private static bool RequiresDebugPermission(EmergencyEventsCommandKind kind)

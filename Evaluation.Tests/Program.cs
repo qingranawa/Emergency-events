@@ -67,7 +67,6 @@ internal static class Program
             ("异常数值不会污染 Response Score", InvalidHealthCannotPoisonScore),
             ("详细日志包含人工复算所需的分项和原始数据", EvaluationLogContainsEveryRecalculationComponent),
             ("死亡清除 Badge 后不再保留旧玩家映射", BadgeRegistryRemovesBadgeAfterDeath),
-            ("SCP-939 最多两只且其他 SCP 不重复", ScpRolePolicyLimits939AndDeduplicatesOthers),
             ("强制重启按顺序清理全部回合状态", RoundRestartResetsAllRoundState),
             ("Primary Wave 五档人数上限符合规格", PrimaryWaveCapsMatchSpecification),
             ("Primary Wave 上限只能截断原版人数", PrimaryWaveCapsNeverExpandVanillaWave),
@@ -249,6 +248,7 @@ internal static class Program
             ("M06 首次评估前显示未评估和首次倒计时", M06PendingPanelShowsFirstEvaluationCountdown),
             ("M06 暂停和错误面板保持单块输出", M06SuspendedAndUnavailablePanelsAreCompact),
         };
+        tests = tests.Concat(RoleVariantTests.GetCases()).ToArray();
 
         string requestedModule = args.Length == 0 ? "ALL" : args[0].ToUpperInvariant();
         int total = 0;
@@ -256,7 +256,9 @@ internal static class Program
 
         for (int index = 0; index < tests.Length; index++)
         {
-            string module = tests[index].Name.StartsWith("M06", StringComparison.Ordinal)
+            string module = tests[index].Name.StartsWith("M07", StringComparison.Ordinal)
+                ? "M07"
+                : tests[index].Name.StartsWith("M06", StringComparison.Ordinal)
                 ? "M06"
                 : tests[index].Name.StartsWith("M05", StringComparison.Ordinal)
                 ? "M05"
@@ -3463,50 +3465,6 @@ internal static class Program
         registry.Remove(12);
 
         AssertTrue(!registry.TryGet(12, out _), "死亡恢复后不应继续保留玩家 Badge 映射");
-    }
-
-    private static void ScpRolePolicyLimits939AndDeduplicatesOthers()
-    {
-        string[] pool =
-        {
-            "Scp049",
-            "Scp079",
-            "Scp106",
-            "Scp3114",
-            "Scp939",
-        };
-        const int totalRounds = 10000;
-        int double939Count = 0;
-        Random random = new Random(939);
-        for (int round = 0; round < totalRounds; round++)
-        {
-            List<string> roles = ScpRolePolicy.BuildRoles(3, pool, "Scp939", 2, random);
-            AssertEqual(3, roles.Count, "每轮 SCP 角色数量必须等于请求数量");
-            int scp939Count = 0;
-            HashSet<string> non939Roles = new HashSet<string>();
-            foreach (string role in roles)
-            {
-                AssertTrue(Array.IndexOf(pool, role) >= 0, "每个角色都必须来自合法 SCP 候选池");
-                if (role == "Scp939")
-                {
-                    scp939Count++;
-                }
-                else
-                {
-                    AssertTrue(non939Roles.Add(role), $"非 939 SCP 不得重复: {role}");
-                }
-            }
-
-            AssertTrue(scp939Count <= 2, "SCP-939 每轮最多允许两只");
-            if (scp939Count >= 2)
-            {
-                double939Count++;
-            }
-        }
-
-        AssertTrue(double939Count > 0, "固定随机模拟必须出现双 939 回合");
-        AssertTrue(double939Count < totalRounds, "固定随机模拟不得保证每轮都是双 939");
-        Console.WriteLine($"[INFO][M01] ScpRoleSimulation TotalRounds={totalRounds}; Double939Count={double939Count}; Max939PerRound=2; Non939Duplicates=0; TotalScpPerRound=3");
     }
 
     private static void PrimaryWaveCapsMatchSpecification()

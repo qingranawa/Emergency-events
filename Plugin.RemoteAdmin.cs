@@ -10,6 +10,7 @@ using EmergencyEvents.RemoteAdminCommands;
 using EmergencyEvents.RoundCore;
 using EmergencyEvents.Runtime;
 using EmergencyEvents.O4;
+using EmergencyEvents.RoleVariants.Allocation;
 using Exiled.API.Features;
 
 namespace EmergencyEvents;
@@ -174,7 +175,7 @@ public sealed partial class Plugin
 
     private bool TryFormatHealth(out string response)
     {
-        response = $"【EmergencyEvents 健康检查】\nRuntimeState：{runtimeCoordinator?.State.ToString() ?? "ERROR"}\nRoundContextValid：{FormatBoolean(roundCoreManager?.State is not null)}\nM03 Running：{FormatBoolean(dlrcEvaluatorService?.IsActive == true)}；Busy：{FormatBoolean(dlrcEvaluatorService?.IsEvaluating == true)}；QueuedManualEvaluation：{FormatBoolean(dlrcEvaluatorService?.HasQueuedManualEvaluation == true)}；LastEvaluationValid：{FormatBoolean(dlrcEvaluatorService?.LastResult?.IsValid == true)}\nM04 LastAssessmentValid：{FormatBoolean(crisisManager?.CurrentCrisisAssessment is not null)}\nM04.5 FDI Running：{FormatBoolean(facilityDisorderManager?.State.IsActive == true)}；Suspended：{FormatBoolean(facilityDisorderManager?.State.IsSuspended == true)}；EventCount：{facilityDisorderManager?.Events.Count ?? 0}\nM02 Running：{FormatBoolean(reinforcementManager?.IsRoundActive == true)}；Mini-Wave Interceptor：{FormatBoolean(Config.DisableMiniWaves)}；WaveHistoryCount：{reinforcementManager?.GetMajorWaveRecords().Count ?? 0}\nM06 O4 Panel Running：{FormatBoolean(o4PanelService?.IsPanelRunning == true)}；SelectionOpen：{FormatBoolean(o4PanelService?.IsSelectionOpen == true)}\n最近错误数：暂无集中计数\n最近警告数：暂无集中计数";
+        response = $"【EmergencyEvents 健康检查】\nRuntimeState：{runtimeCoordinator?.State.ToString() ?? "ERROR"}\nRoundContextValid：{FormatBoolean(roundCoreManager?.State is not null)}\nM03 Running：{FormatBoolean(dlrcEvaluatorService?.IsActive == true)}；Busy：{FormatBoolean(dlrcEvaluatorService?.IsEvaluating == true)}；QueuedManualEvaluation：{FormatBoolean(dlrcEvaluatorService?.HasQueuedManualEvaluation == true)}；LastEvaluationValid：{FormatBoolean(dlrcEvaluatorService?.LastResult?.IsValid == true)}\nM04 LastAssessmentValid：{FormatBoolean(crisisManager?.CurrentCrisisAssessment is not null)}\nM04.5 FDI Running：{FormatBoolean(facilityDisorderManager?.State.IsActive == true)}；Suspended：{FormatBoolean(facilityDisorderManager?.State.IsSuspended == true)}；EventCount：{facilityDisorderManager?.Events.Count ?? 0}\nM02 Running：{FormatBoolean(reinforcementManager?.IsRoundActive == true)}；Mini-Wave Interceptor：{FormatBoolean(Config.DisableMiniWaves)}；WaveHistoryCount：{reinforcementManager?.GetMajorWaveRecords().Count ?? 0}\nM06 O4 Panel Running：{FormatBoolean(o4PanelService?.IsPanelRunning == true)}；SelectionOpen：{FormatBoolean(o4PanelService?.IsSelectionOpen == true)}\nM07 Running：{FormatBoolean(roleVariantRuntimeManager?.IsActive == true)}；Variants={roleVariantRuntimeManager?.ActiveVariantCount ?? 0}\n最近错误数：暂无集中计数\n最近警告数：暂无集中计数";
         return true;
     }
 
@@ -188,6 +189,7 @@ public sealed partial class Plugin
         AppendModuleSummary(builder, "M04.5 Facility Disorder", Config.FacilityDisorder.Enabled, facilityDisorderManager?.State.IsActive == true);
         builder.AppendLine("M05 Director：FRAMEWORK_READY / PRODUCTION_DISABLED");
         builder.AppendLine($"M06 O4 Panel：{(o4PanelService is null ? "NOT_LOADED" : "CORE_READY")}");
+        AppendModuleSummary(builder, "M07 Opening Role & Ability", Config.RoleVariants.Enabled, roleVariantRuntimeManager?.IsActive == true);
         builder.Append("Formal Event Packs：NOT_STARTED");
         response = builder.ToString();
         return true;
@@ -204,9 +206,10 @@ public sealed partial class Plugin
             "crisis" or "m04" => $"【M04 Crisis】\n状态：{GetModuleState(Config.CrisisSystemEnabled, crisisManager is not null && runtimeCoordinator?.IsEmergencyEventsActiveForRound == true)}\n最近危机结果：{crisisManager?.CurrentCrisisAssessment?.Code ?? "暂无"}\nWAR：{FormatWarModuleState()}",
             "disorder" or "fdi" or "m045" => $"【M04.5 Facility Disorder】\n状态：{GetModuleState(Config.FacilityDisorder.Enabled, facilityDisorderManager?.State.IsActive == true)}\n当前值：{facilityDisorderManager?.State.CurrentFacilityDisorder:0.##}\n区间：{facilityDisorderManager?.State.DisorderBand}\n最近结算：{FormatNullableTime(facilityDisorderManager?.State.LastSettlementAt)}",
             "o4" or "m06" => FormatO4Status(),
-            _ => "未知模块。使用 ee module <round|reinforcement|dlrc|crisis|disorder>。",
+            "m07" or "rolevariants" => FormatM07Status(),
+            _ => "未知模块。使用 ee module <round|reinforcement|dlrc|crisis|disorder|m07>。",
         };
-        return normalized is "round" or "roundcore" or "m01" or "reinforcement" or "wave" or "m02" or "dlrc" or "m03" or "crisis" or "m04" or "disorder" or "fdi" or "m045" or "o4" or "m06";
+        return normalized is "round" or "roundcore" or "m01" or "reinforcement" or "wave" or "m02" or "dlrc" or "m03" or "crisis" or "m04" or "disorder" or "fdi" or "m045" or "o4" or "m06" or "m07" or "rolevariants";
     }
 
     private bool TryFormatO4Status(out string response)
@@ -227,8 +230,19 @@ public sealed partial class Plugin
         PluginRuntimeCoordinator? runtime = runtimeCoordinator;
         RoundCoreState? state = roundCoreManager?.State;
         RoundComposition? composition = state?.Resolution.Composition;
-        response = $"【回合状态】\n回合编号：{state?.RoundId.ToString() ?? "暂无"}\n回合时间：{FormatRoundElapsed()}\n开局人数：{runtime?.RoundStartPopulation ?? 0}\n当前人数：{runtime?.CurrentPopulation ?? 0}\n锁定人口编制：{state?.Resolution.Tier.ToString() ?? "暂无"}\nEE 本局启用：{FormatBoolean(runtime?.IsEmergencyEventsActiveForRound == true)}\n低人口暂停：{FormatBoolean(runtime?.WasLowPopulationSuspended == true)}\nSCP 数量：{composition?.ScpCount.ToString() ?? "暂无"}\n安保数量：{composition?.SecurityCount.ToString() ?? "暂无"}\n混沌渗透者数量：{composition?.ChaosInfiltratorCount.ToString() ?? "暂无"}";
+        OpeningRoleAllocationResult? allocation = state?.M07OpeningAllocation;
+        response = $"【回合状态】\n回合编号：{state?.RoundId.ToString() ?? "暂无"}\n回合时间：{FormatRoundElapsed()}\n开局人数：{runtime?.RoundStartPopulation ?? 0}\n当前人数：{runtime?.CurrentPopulation ?? 0}\n锁定人口编制：{state?.Resolution.Tier.ToString() ?? "暂无"}\nEE 本局启用：{FormatBoolean(runtime?.IsEmergencyEventsActiveForRound == true)}\n低人口暂停：{FormatBoolean(runtime?.WasLowPopulationSuspended == true)}\nSCP 数量：{composition?.ScpCount.ToString() ?? "暂无"}\nSecurity Opening Pool：{composition?.SecurityOpeningPoolCount.ToString() ?? "暂无"}\nM07 Guard / Chaos Infiltrator：{allocation?.FacilityGuardCount.ToString() ?? "暂无"} / {allocation?.ChaosInfiltratorCount.ToString() ?? "暂无"}\nM07 SCP candidates：{(allocation is null ? "暂无" : string.Join(",", allocation.CandidateScpVariantIds))}\nM07 SCP roster：{(allocation is null ? "暂无" : string.Join(",", allocation.SelectedScpVariantIds))}\nM07 elevator：{(allocation is null ? "暂无" : allocation.FoundationUsesElevatorA ? "Guard=A;Infiltrator=B" : "Guard=B;Infiltrator=A")}\nM07 fallback：{allocation?.SecurityFallbackReason ?? "NONE"}";
         return true;
+    }
+
+    private string FormatM07Status()
+    {
+        RoundCoreState? state = roundCoreManager?.State;
+        OpeningRoleAllocationResult? allocation = state?.M07OpeningAllocation;
+        string variants = roleVariantRuntimeManager is null
+            ? string.Empty
+            : string.Join("\n", roleVariantRuntimeManager.GetDiagnostics());
+        return $"【M07 Opening Role & Ability】\n状态：{GetModuleState(Config.RoleVariants.Enabled, roleVariantRuntimeManager?.IsActive == true)}\nRoundId：{state?.RoundId.ToString() ?? "暂无"}\nVariant count：{roleVariantRuntimeManager?.ActiveVariantCount ?? 0}\nSCP candidates：{(allocation is null ? "暂无" : string.Join(",", allocation.CandidateScpVariantIds))}\nSCP roster：{(allocation is null ? "暂无" : string.Join(",", allocation.SelectedScpVariantIds))}\nSecurity split：Guard={allocation?.FacilityGuardCount.ToString() ?? "暂无"};ChaosInfiltrator={allocation?.ChaosInfiltratorCount.ToString() ?? "暂无"};Fallback={allocation?.SecurityFallbackReason ?? "NONE"}\nPlayers:\n{(string.IsNullOrEmpty(variants) ? "暂无" : variants)}";
     }
 
     private bool TryFormatWaveState(out string response)

@@ -11,13 +11,16 @@
 
   <ItemGroup>
     <Compile Include="..\RoundCore\PopulationTier.cs" Link="RoundCore\PopulationTier.cs" />
+    <Compile Include="..\RoundCore\RoundComposition.cs" Link="RoundCore\RoundComposition.cs" />
+    <Compile Include="..\RoundCore\CompositionTable.cs" Link="RoundCore\CompositionTable.cs" />
+    <Compile Include="..\RoundCore\CompositionResolver.cs" Link="RoundCore\CompositionResolver.cs" />
     <Compile Include="..\RoundCore\BadgeRegistry.cs" Link="RoundCore\BadgeRegistry.cs" />
     <Compile Include="..\RoundCore\RoundRestartResetter.cs" Link="RoundCore\RoundRestartResetter.cs" />
     <Compile Include="..\Runtime\*.cs" Link="Runtime\%(Filename)%(Extension)" />
     <Compile Include="..\Reinforcement\PrimaryWavePolicy.cs" Link="Reinforcement\PrimaryWavePolicy.cs" />
     <Compile Include="..\Reinforcement\PrimaryWaveTimerExtensionPolicy.cs" Link="Reinforcement\PrimaryWaveTimerExtensionPolicy.cs" />
     <Compile Include="..\Reinforcement\MajorWaveHistory.cs" Link="Reinforcement\MajorWaveHistory.cs" />
-    <Compile Include="..\RoundCore\ScpRolePolicy.cs" Link="RoundCore\ScpRolePolicy.cs" />
+    <Compile Include="..\RoleVariants\**\*.cs" Exclude="..\RoleVariants\Runtime\**\*.cs" Link="RoleVariants\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Crisis\**\*.cs" Link="Crisis\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Disorder\**\*.cs" Exclude="..\Disorder\FacilityDisorderRuntimeManager.cs" Link="Disorder\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Telemetry\*.cs" Link="Telemetry\%(Filename)%(Extension)" />

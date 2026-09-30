@@ -12,23 +12,18 @@
 
 ## 当前基线
 
-这是当前 `main` 基线加本次工作树修正的测试基线，不是永久 API 合同：
+这是本次改造开始时的本地代码基线加当前工作树修正的测试基线，不是永久 API 合同：
 
-- M01：3/3。
-- M02：25/25。
-- M03：43/43。
-- M04：38/38（其中包含 WAR runtime 开关、Balance Telemetry 运行观察、成熟波次、写入开关和 JSON 安全测试）。
-- FDI：35/35（包含首次存量去重、失败恢复、Recovery、资源边界、生命周期突发合并和管理员禁用测试）。
-- M05：49/49（包含 Professional Commit 最新 Context 和成本失败回归）。
-- M06：当前设计修正后 32/32，RuntimeHarness 另行验证。
-- Total：当前修正后 225/225 PASS。
-- Release Build：PASS，Warnings=0，Errors=0。
-- Isolated Runtime：PASS。
-- Live Player Validation：PENDING。
+- Total：当前自定义 console suite 249/249 PASS，其中 M07 为 25/25。
+- 插件 Release Build：BLOCKED；当前工作区缺少 UnityEngine.CoreModule、UnityEngine.PhysicsModule、Mirror、Assembly-CSharp-firstpass 和 MEC 引用。
+- RuntimeHarness：BLOCKED；当前仓库没有 .test-server 及其 Assembly-CSharp、CommandSystem.Core、Exiled.API 引用。
+- Live Player Validation：PENDING；当前未提供 SCP:SL server version 或游戏服务器程序集，因此未能验证多个玩家同时使用 `RoleTypeId.Scp939` 的引擎运行结果。
+
+`EmergencyEvents.csproj` 锁定 EXILED `ExMod.Exiled 9.14.2`，但不 pin SCP:SL server version。`dotnet test Evaluation.Tests/Evaluation.Tests.csproj --no-restore` 返回 0，但该 console 项目没有 Test SDK / adapter，因而没有发现或执行测试。实际测试通过 `dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj` 执行。
 
 Balance Phase 2A 新增 Recovery 与 Telemetry 测试，覆盖静默窗口、Band、正向事件重置、危机/强敌/核毁 Gate、普通 Delta 互斥、回合清理、官方 Evaluation 只读采集、JSONL 隐私、控制字符转义、成熟波次记录和长运行有界性。Telemetry 只作为 observer，真人回合数据仍需单独验证。
 
-M01 还包含 10,000 次 SCP 角色模拟：SCP-939 最多出现 2 次，其他 SCP 角色不重复；当前固定种子结果为 Double939Count=2017，Non939Duplicates=0，TotalScpPerRound 始终为 3。
+M07 的纯逻辑用例覆盖可注入随机源、三个不同 939 Variant 同局、重复 VariantId 拒绝、三个主动槽上限、Security 奇数 fallback、全部 939 Variant 关闭时的 vanilla fallback、939 被动时间/半径状态、Badge 两个显示面、既有 Security/Chaos 标题的 allied overhead policy、faction ally policy、HUD 片段优先级和 RoundId 冷却隔离。16–45 人的现有 Composition 行保持总人数，并且 Security opening pool 全部为偶数；当前表中没有奇数人口行。
 
 ## 常用命令
 
@@ -58,7 +53,7 @@ dotnet run --project .\Evaluation.Tests\Evaluation.Tests.csproj -c Release --no-
 ee status
 ee health
 ee modules
-ee module <round|reinforcement|dlrc|crisis|disorder|fdi>
+ee module <round|reinforcement|dlrc|crisis|disorder|fdi|m07>
 ee round state
 ee wave state|current|last|previous|timers|cap|survival
 ee wave history [count]
@@ -84,6 +79,7 @@ LocalAdmin 出现 `Command ee does not exist!` 通常表示命令发到了错误
 - `FDI_RUNTIME_PROBE`：验证事件生产、06:31 存量去重、30 秒增量、079/SYS、WAR/END 去重、无效评估恢复、生命周期突发合并、长运行和清理。
 - `o4_panel_runtime_probe`：验证已加载 M06 Hint adapter 的渲染字段、紧凑状态与零 Production Definitions。
 - `o4_selection_runtime_probe`：验证动态加入、离开失效、禁止改票、平票交回 M05、无 O4 跳过、单候选直选、stale 绑定与取消清理。
+- `m07_runtime_probe`：读取生产 M07 runtime 的 RoundId、玩家 Variant/cooldown、SCP pool/roster、Security split 和 A/B 电梯分配。
 
 RuntimeHarness 默认用于隔离验证，不代表真人 Gameplay。Probe 注入的是可控事实，不能证明真实 SCP 玩家击杀真实 MTF 时 EXILED death hook 一定会生成相同 DisorderEvent；同样不能证明真实客户端一定会看到 Hint 或能输入 `o4vote`。
 

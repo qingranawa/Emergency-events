@@ -18,7 +18,23 @@
 
 ## Round Core API
 
-M01 开局 SCP 角色使用合法候选池的有限随机抽取：`SCP-939` 最多出现 2 次，其他 SCP 角色最多各出现 1 次。请求的 SCP 总数仍由锁定人口档位的 `RoundComposition.ScpCount` 决定；该策略不保证每局一定出现 939，也不允许因为角色限制而扩充 SCP 总数。
+M01 锁定 `RoundComposition.ScpCount`、`SecurityOpeningPoolCount`、Class-D 和 Scientist 槽位，并持有唯一的 `RoundCoreState.RoundId`。M07 只在开局分配回调中消费这些槽位；M02 中途刷新不会调用 M07 allocator。
+
+`RoleVariantDefinition` 使用稳定 `VariantId`，定义 BaseRole、Faction、初始生命值、被动/主动技能、Badge 和选择约束。`ScpRosterAllocator` 用注入的 `IRandomSource` 做加权抽取，并按 VariantId 应用 `Unique`/`MaxPerRound`。正常 SCP roster 来自原 Round Core roster，通用 SCP-939 项由 `scp939.53`、`scp939.89` 和 `scp939.101` 替代；三者各自最多一次，可以同局出现。全局关闭 SCP Variant 系统，或单独关闭全部三种 939 Variant 时，allocator 使用无技能的 Vanilla SCP-939 fallback；旧的 BaseRole 两只限制已移除。
+
+M07 Security pool 先组成 `floor(N/2)` 个 Guard + Chaos Infiltrator 对；奇数剩余槽留给 Vanilla Facility Guard，fallback code 为 `SecuritySplitOddSlotFallback`。现有 16–45 人编制行的 Security pool 均为偶数。Chaos Infiltrator 使用真实 `ChaosConscript` BaseRole，从回合开始就是 Chaos 阵营。
+
+现有 `SecurityTitle` 与 `ChaosTitle` 配置通过同一 viewer-local badge projection 恢复为对应阵营可见的头顶标题；它们不写全局 RankName/RankColor，也不进入 Players List。Chaos Infiltrator 的 badge 使用当前 `ChaosTitle` 配置值。
+
+`AbilityRuntime` 统一执行 ActiveSlot1–3 的冷却和拒绝策略，SSS `KeybindSetting` 绑定由玩家配置。`SharedPlayerHudService` 是唯一 `ShowHint` 渲染点；`VariantBadgeDefinition` 将可见性、头顶显示和 Players List 显示分开。M07 AlliesOnly 头顶身份使用 EXILED viewer-local CustomInfo 投影，不写 RankName/RankColor。
+
+当前插件锁定 `ExMod.Exiled 9.14.2`。SSS `KeybindSetting` / `SettingBase` 来自该引用的 `Exiled.API.Features.Core.UserSettings`；项目没有单独的 SSS package。项目文件未 pin SCP:SL server version，实际游戏程序集由构建机通过 `SL_REFERENCES` 提供。
+
+EXILED 9.14.2 的 `SetPlayerInfoForTargetOnly` 提供 viewer-local `CustomInfo`，可按阵营投影 Phase 1 overhead 身份，staff/server RankName 与 RankColor 不会被改写。Badge model 独立表达 `ShowInPlayerList`，但该 API 没有单独的 viewer-local Players List 投影入口；Phase 1 角色全部设置为 `ShowInPlayerList=false`。将来 Global + Player List 的角色需要先接入独立的 list surface API。
+
+当前 SCP:SL/EXILED API 的 `Player.Hurt(Player, float, Vector3, int)` 提供 throw-force 向量，没有击退持续时间参数。939-101 使用该 API 的方向力，但实际控制反馈时长由游戏物理决定，不能保证固定约 1.5 秒。
+
+ExMod.Exiled 9.14.2 XML 文档确认 `EffectType.Fade` 强度 255 完全透明、`EffectType.Scp1344` 是隔墙视觉、`EffectType.Slowness` 每级强度减速 1%，`EffectType.Ensnared` 禁止移动。因此 939-53 使用 Fade 255、939-89 使用 Slowness 10、939-101 恐惧效果使用短时 Ensnared。
 
 ## Crisis API
 

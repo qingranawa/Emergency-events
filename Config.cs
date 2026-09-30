@@ -6,6 +6,7 @@ using EmergencyEvents.Disorder;
 using EmergencyEvents.Reinforcement;
 using EmergencyEvents.Telemetry;
 using EmergencyEvents.O4;
+using EmergencyEvents.RoleVariants;
 using Exiled.API.Interfaces;
 
 namespace EmergencyEvents;
@@ -32,6 +33,9 @@ public sealed class Config : IConfig
 
     [Description("是否启用 Round Core 开局编制接管。")]
     public bool RoundCoreEnabled { get; set; } = true;
+
+    [Description("Module 07 开局职业与技能系统配置。默认负责开局 SCP roster 与 Guard/Chaos 1:1 split。")]
+    public RoleVariantConfig RoleVariants { get; set; } = new RoleVariantConfig();
 
     [Description("是否把 Foundation Security 与 Chaos Infiltrator 传送到 HCZ Elevator A/B。")]
     public bool TeleportOpeningTeamsToHczElevators { get; set; } = true;

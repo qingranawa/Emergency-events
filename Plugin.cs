@@ -17,6 +17,7 @@ using EmergencyEvents.Runtime;
 using MEC;
 using EmergencyEvents.Telemetry;
 using EmergencyEvents.O4;
+using EmergencyEvents.RoleVariants.Runtime;
 
 namespace EmergencyEvents;
 
@@ -33,6 +34,8 @@ public sealed partial class Plugin : Plugin<Config>
     private FacilityDisorderRuntimeManager? facilityDisorderManager;
     private EventDirectorRuntimeManager? eventDirectorManager;
     private O4PanelRuntimeService? o4PanelService;
+    private SharedPlayerHudService? sharedHudService;
+    private RoleVariantRuntimeManager? roleVariantRuntimeManager;
     private BalanceTelemetryService? balanceTelemetryService;
     private PluginRuntimeCoordinator? runtimeCoordinator;
     private readonly CoalescedWorkState populationEvaluationWork = new CoalescedWorkState();
@@ -72,9 +75,15 @@ public sealed partial class Plugin : Plugin<Config>
 
     public O4PanelRuntimeService? O4Panel => o4PanelService;
 
+    public RoleVariantRuntimeManager? RoleVariants => roleVariantRuntimeManager;
+
+    public SharedPlayerHudService? SharedHud => sharedHudService;
+
     public BalanceTelemetryService? BalanceTelemetry => balanceTelemetryService;
 
     public PluginRuntimeCoordinator? Runtime => runtimeCoordinator;
+
+    public RoundCoreManager? RoundCore => roundCoreManager;
 
     /// <summary>
     /// 由 Remote Admin 请求一次立即 D-LRC 评估，不干预周期调度。
@@ -116,7 +125,13 @@ public sealed partial class Plugin : Plugin<Config>
         runtimeCoordinator = new PluginRuntimeCoordinator(
             Config.EmergencyEventsEnabled,
             Config.MinimumPlayers);
-        roundCoreManager = new RoundCoreManager(Config);
+        sharedHudService = new SharedPlayerHudService();
+        sharedHudService.Start();
+        roleVariantRuntimeManager = new RoleVariantRuntimeManager(
+            Config.RoleVariants,
+            sharedHudService,
+            () => IsEmergencyEventsActiveForRound());
+        roundCoreManager = new RoundCoreManager(Config, roleVariantRuntimeManager);
         reinforcementManager = new ReinforcementManager(Config, SnapshotCollector.CaptureScpCombatEquivalent);
         dlrcEvaluatorService = new DlrcEvaluatorService(Config);
         if (Config.CrisisSystemEnabled)
@@ -126,7 +141,7 @@ public sealed partial class Plugin : Plugin<Config>
             crisisManager.CrisisChanged += OnCrisisChanged;
         }
         facilityDisorderManager = new FacilityDisorderRuntimeManager(Config.FacilityDisorder);
-        o4PanelService = new O4PanelRuntimeService(Config.O4Panel);
+        o4PanelService = new O4PanelRuntimeService(Config.O4Panel, hudService: sharedHudService);
         eventDirectorManager = new EventDirectorRuntimeManager(
             new EventDirector(Array.Empty<EventDefinition>(), Config.EventDirector, o4Selector: o4PanelService),
             Config.MinimumPlayers);
@@ -147,6 +162,8 @@ public sealed partial class Plugin : Plugin<Config>
         PlayerEvents.Left += OnPlayerLeft;
         PlayerEvents.Died += OnPlayerDied;
         PlayerEvents.ChangingRole += OnChangingRole;
+        PlayerEvents.Hurting += OnPlayerHurting;
+        PlayerEvents.Hurt += OnPlayerHurt;
         WarheadEvents.Stopping += OnWarheadStopping;
         WarheadEvents.Detonated += OnWarheadDetonated;
 
@@ -169,6 +186,8 @@ public sealed partial class Plugin : Plugin<Config>
         PlayerEvents.Left -= OnPlayerLeft;
         PlayerEvents.Died -= OnPlayerDied;
         PlayerEvents.ChangingRole -= OnChangingRole;
+        PlayerEvents.Hurting -= OnPlayerHurting;
+        PlayerEvents.Hurt -= OnPlayerHurt;
         WarheadEvents.Stopping -= OnWarheadStopping;
         WarheadEvents.Detonated -= OnWarheadDetonated;
 
@@ -199,6 +218,9 @@ public sealed partial class Plugin : Plugin<Config>
         reinforcementManager = null;
         roundCoreManager?.CleanupRound();
         roundCoreManager = null;
+        sharedHudService?.Stop();
+        sharedHudService = null;
+        roleVariantRuntimeManager = null;
         eventDirectorManager = null;
         o4PanelService = null;
         balanceTelemetryService = null;
@@ -304,14 +326,16 @@ public sealed partial class Plugin : Plugin<Config>
         runtimeCoordinator?.EndRound();
     }
 
-    private void OnPlayerJoined(JoinedEventArgs _)
+    private void OnPlayerJoined(JoinedEventArgs ev)
     {
+        roleVariantRuntimeManager?.HandlePlayerJoined(ev.Player.Id);
         SchedulePopulationEvaluation();
         facilityDisorderManager?.HandlePlayerJoined();
     }
 
     private void OnPlayerLeft(LeftEventArgs _)
     {
+        roleVariantRuntimeManager?.HandlePlayerLeft(_.Player.Id);
         SchedulePopulationEvaluation();
         facilityDisorderManager?.HandlePlayerLeft();
     }
@@ -325,7 +349,18 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void OnChangingRole(ChangingRoleEventArgs ev)
     {
+        roleVariantRuntimeManager?.HandleChangingRole(ev.Player.Id);
         facilityDisorderManager?.HandleChangingRole(ev);
+    }
+
+    private void OnPlayerHurting(HurtingEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleHurting(ev);
+    }
+
+    private void OnPlayerHurt(HurtEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleHurt(ev);
     }
 
     private void OnWarheadStopping(Exiled.Events.EventArgs.Warhead.StoppingEventArgs ev)
@@ -455,6 +490,7 @@ public sealed partial class Plugin : Plugin<Config>
     private void SuspendEmergencyEventsForRound(string reason)
     {
         CancelOpeningCompositionFallback();
+        roundCoreManager?.CleanupM07ForRuntimeSuspend(reason);
         reinforcementManager?.SuspendRound(reason);
         dlrcEvaluatorService?.SuspendRound(reason);
         facilityDisorderManager?.ObservePopulation(runtimeCoordinator?.CurrentPopulation ?? 0);

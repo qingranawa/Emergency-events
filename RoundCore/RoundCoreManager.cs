@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Exiled.API.Enums;
 using Exiled.API.Features;
-using EmergencyEvents.RoundCore;
-using MEC;
+using EmergencyEvents.Director;
+using EmergencyEvents.RoleVariants.Allocation;
+using EmergencyEvents.RoleVariants.Definitions;
+using EmergencyEvents.RoleVariants.Runtime;
 using PlayerRoles;
 
 namespace EmergencyEvents.RoundCore;
@@ -14,29 +16,23 @@ namespace EmergencyEvents.RoundCore;
 /// </summary>
 public sealed class RoundCoreManager
 {
-    private const int MaximumScp939Count = 2;
-
-    private static readonly RoleTypeId[] ScpRolePool =
-    {
-        RoleTypeId.Scp049,
-        RoleTypeId.Scp079,
-        RoleTypeId.Scp096,
-        RoleTypeId.Scp106,
-        RoleTypeId.Scp173,
-        RoleTypeId.Scp3114,
-        RoleTypeId.Scp939,
-    };
+    private static readonly RoleTypeId[] ScpRolePool = RoleVariantCatalog.CurrentSupportedScpRoleIds
+        .Select(roleId => (RoleTypeId)Enum.Parse(typeof(RoleTypeId), roleId))
+        .ToArray();
 
     private readonly Config config;
+    private readonly M07OpeningAllocationService m07OpeningAllocator;
+    private readonly RoleVariantRuntimeManager? m07Runtime;
     private readonly Random random = new Random();
-    private readonly BadgeRegistry badgeRegistry = new BadgeRegistry();
     private RoundCoreState? state;
     private long roundId;
     private bool isApplying;
 
-    public RoundCoreManager(Config config)
+    public RoundCoreManager(Config config, RoleVariantRuntimeManager? m07Runtime = null)
     {
         this.config = config ?? throw new ArgumentNullException(nameof(config));
+        this.m07OpeningAllocator = new M07OpeningAllocationService(config.RoleVariants, new ProductionRandomSource());
+        this.m07Runtime = m07Runtime;
     }
 
     public RoundCoreState? State => state;
@@ -48,7 +44,7 @@ public sealed class RoundCoreManager
 
     public void ResetForWaitingForPlayers()
     {
-        RestoreBadges();
+        m07Runtime?.CleanupRound(roundId, "WaitingForPlayers");
         state = null;
         isApplying = false;
         LogInfo(0, "Reset", "等待下一局，Round Core 状态已清理。");
@@ -56,7 +52,6 @@ public sealed class RoundCoreManager
 
     public void CaptureRoundStart()
     {
-        RestoreBadges();
         isApplying = false;
         roundId++;
 
@@ -68,6 +63,7 @@ public sealed class RoundCoreManager
             resolution,
             players.Select(player => player.Id),
             DateTime.UtcNow);
+        m07Runtime?.BeginRound(roundId);
 
         LogInfo(
             roundId,
@@ -135,7 +131,6 @@ public sealed class RoundCoreManager
                     $"LockedPopulation={state.StartPopulation}; ConnectedLockedRoster={players.Count}; 仍按锁定编制执行，缺失玩家不会被晚加入玩家替代。");
             }
 
-            Shuffle(players);
             List<RoleAssignment> assignments = BuildAssignments(players, composition);
             List<Player> securityPlayers = new List<Player>();
             List<Player> chaosPlayers = new List<Player>();
@@ -146,6 +141,11 @@ public sealed class RoundCoreManager
                 if (!TrySetRole(assignment.Player, assignment.Role))
                 {
                     continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(assignment.VariantId))
+                {
+                    m07Runtime?.AssignVariant(assignment.Player, assignment.VariantId!, state.RoundId);
                 }
 
                 assignedPlayers.Add(assignment.Player);
@@ -160,12 +160,22 @@ public sealed class RoundCoreManager
                 }
             }
 
-            ApplyTeamBadges(securityPlayers, config.SecurityTitle);
-            ApplyTeamBadges(chaosPlayers, config.ChaosTitle);
+            foreach (Player player in securityPlayers)
+            {
+                m07Runtime?.RegisterOpeningTeamTitle(player, config.SecurityTitle);
+            }
+
+            foreach (Player player in chaosPlayers)
+            {
+                m07Runtime?.RegisterOpeningTeamTitle(player, config.ChaosTitle);
+            }
+
+            m07Runtime?.RefreshBadgeProjections();
+
             ApplyMirroredEquipment(securityPlayers, chaosPlayers);
             ApplyAdditionalEquipment(securityPlayers, config.SecurityExtraStartingItems, "SecurityExtraEquipmentApplied");
 
-            bool foundationUsesElevatorA = random.Next(0, 2) == 0;
+            bool foundationUsesElevatorA = state.M07OpeningAllocation?.FoundationUsesElevatorA ?? random.Next(0, 2) == 0;
             state.FoundationUsesElevatorA = foundationUsesElevatorA;
 
             if (config.TeleportOpeningTeamsToHczElevators)
@@ -176,13 +186,11 @@ public sealed class RoundCoreManager
             state.AssignedPlayerCount = assignedPlayers.Count;
             state.IsInitialized = true;
 
-            ScheduleTeamBadgeRefresh(securityPlayers, config.SecurityTitle, state.RoundId);
-            ScheduleTeamBadgeRefresh(chaosPlayers, config.ChaosTitle, state.RoundId);
 
             LogInfo(
                 state.RoundId,
                 "ApplyOpeningComposition",
-                $"Expected={composition}; Assigned={assignedPlayers.Count}; Security={securityPlayers.Count}; Chaos={chaosPlayers.Count}; FoundationElevator={(foundationUsesElevatorA ? "A" : "B")}; ChaosElevator={(foundationUsesElevatorA ? "B" : "A")}");
+                $"Expected={composition}; Assigned={assignedPlayers.Count}; Security={securityPlayers.Count}; Chaos={chaosPlayers.Count}; M07={state.M07OpeningAllocation is not null}; FoundationElevator={(foundationUsesElevatorA ? "A" : "B")}; ChaosElevator={(foundationUsesElevatorA ? "B" : "A")}");
 
             ValidateAppliedComposition(state, assignedPlayers, securityPlayers, chaosPlayers, composition);
         }
@@ -198,8 +206,7 @@ public sealed class RoundCoreManager
 
     public void CleanupRound()
     {
-        RestoreBadges();
-
+        m07Runtime?.CleanupRound(roundId, "RoundEnded");
         if (state is not null)
         {
             LogInfo(state.RoundId, "Cleanup", $"Assigned={state.AssignedPlayerCount}; Initialized={state.IsInitialized}; Skipped={state.IsSkipped}");
@@ -211,16 +218,12 @@ public sealed class RoundCoreManager
 
     public void HandlePlayerDied(Player player)
     {
-        if (!badgeRegistry.TryGet(player.Id, out string? originalBadge))
-        {
-            LogDebug(roundId, "BadgeClearSkipped", $"Player={player.Id}; Reason=BadgeMappingNotFound");
-            return;
-        }
+        m07Runtime?.CleanupPlayer(player.Id, "Death");
+    }
 
-        if (TryRestoreBadge(player, originalBadge, "BadgeClearedOnDeath"))
-        {
-            badgeRegistry.Remove(player.Id);
-        }
+    public void CleanupM07ForRuntimeSuspend(string reason)
+    {
+        m07Runtime?.CleanupRound(roundId, $"RuntimeSuspend:{reason}");
     }
 
     private List<Player> GetOpeningRoster()
@@ -249,24 +252,69 @@ public sealed class RoundCoreManager
     private List<RoleAssignment> BuildAssignments(IReadOnlyList<Player> players, RoundComposition composition)
     {
         List<RoleAssignment> assignments = new List<RoleAssignment>(composition.Total);
-        List<RoleTypeId> shuffledScpRoles = BuildScpRoles(composition.ScpCount);
-
-        LogDebug(
-            state?.RoundId ?? roundId,
-            "ScpRolesResolved",
-            $"Requested={composition.ScpCount}; Roles={string.Join(",", shuffledScpRoles)}; Scp939Count={shuffledScpRoles.Count(role => role == RoleTypeId.Scp939)}; Scp3114InPool={ScpRolePool.Contains(RoleTypeId.Scp3114)}");
-
-        int playerIndex = 0;
-
-        for (int index = 0; index < composition.ScpCount && playerIndex < players.Count; index++)
+        long currentRoundId = state?.RoundId ?? roundId;
+        if (state is not null)
         {
-            assignments.Add(new RoleAssignment(players[playerIndex++], shuffledScpRoles[index % shuffledScpRoles.Count]));
-        }
+            OpeningRoleAllocationContract contract = new OpeningRoleAllocationContract(
+                state.RoundId,
+                state.RoundStartPlayerIds,
+                composition.ScpCount,
+                composition.SecurityOpeningPoolCount,
+                composition.ClassDCount,
+                composition.ScientistCount,
+                state.StartPopulation,
+                state.Resolution.Tier.ToString());
 
-        AddAssignments(assignments, players, ref playerIndex, composition.SecurityCount, RoleTypeId.FacilityGuard);
-        AddAssignments(assignments, players, ref playerIndex, composition.ChaosInfiltratorCount, RoleTypeId.ChaosConscript);
-        AddAssignments(assignments, players, ref playerIndex, composition.ClassDCount, RoleTypeId.ClassD);
-        AddAssignments(assignments, players, ref playerIndex, composition.ScientistCount, RoleTypeId.Scientist);
+            if (m07OpeningAllocator.TryAllocate(contract, out OpeningRoleAllocationResult? opening) && opening is not null)
+            {
+                state.M07OpeningAllocation = opening;
+                LogInfo(
+                    currentRoundId,
+                    "M07OpeningAllocation",
+                    $"SCPCandidates={string.Join(",", opening.CandidateScpVariantIds)};SCPSelected={string.Join(",", opening.SelectedScpVariantIds)};SecurityPool={composition.SecurityOpeningPoolCount};Guard={opening.FacilityGuardCount};ChaosInfiltrator={opening.ChaosInfiltratorCount};RoundSwap={(opening.FoundationUsesElevatorA ? "GuardA" : "GuardB")};Fallback={opening.SecurityFallbackReason ?? "NONE"}");
+                if (opening.SecurityFallbackReason == OpeningSecurityAllocator.OddSlotFallbackReason)
+                {
+                    LogWarn(currentRoundId, OpeningSecurityAllocator.OddSlotFallbackReason, $"SecuritySlots={composition.SecurityOpeningPoolCount};ExtraSlot=FacilityGuard");
+                }
+
+                foreach (OpeningRoleAssignment item in opening.Assignments)
+                {
+                    Player? player = GetPlayerById(item.PlayerId);
+                    if (player is not null && player.IsConnected && Enum.TryParse(item.BaseRoleId, out RoleTypeId role))
+                    {
+                        assignments.Add(new RoleAssignment(player, role, item.VariantId, item.Kind));
+                    }
+                }
+
+                List<Player> remainingPlayers = opening.RemainingPlayerIds
+                    .Select(GetPlayerById)
+                    .Where(player => player is not null && player.IsConnected)
+                    .Cast<Player>()
+                    .ToList();
+                int remainingIndex = 0;
+                AddAssignments(assignments, remainingPlayers, ref remainingIndex, composition.ClassDCount, RoleTypeId.ClassD);
+                AddAssignments(assignments, remainingPlayers, ref remainingIndex, composition.ScientistCount, RoleTypeId.Scientist);
+            }
+            else
+            {
+                // M07 disabled: preserve the existing M01 role-assignment path, using
+                // the combined pool as the same floor-pair 1:1 distribution.
+                List<Player> compatibilityPlayers = players.ToList();
+                Shuffle(compatibilityPlayers);
+                List<RoleTypeId> legacyScps = BuildCompatibilityScpRoles(composition.ScpCount);
+                int playerIndex = 0;
+                for (int index = 0; index < composition.ScpCount && playerIndex < compatibilityPlayers.Count; index++)
+                {
+                    assignments.Add(new RoleAssignment(compatibilityPlayers[playerIndex++], legacyScps[index % legacyScps.Count]));
+                }
+
+                SecurityOpeningAllocation legacySecurity = OpeningSecurityAllocator.Allocate(composition.SecurityOpeningPoolCount);
+                AddAssignments(assignments, compatibilityPlayers, ref playerIndex, legacySecurity.FacilityGuardCount, RoleTypeId.FacilityGuard);
+                AddAssignments(assignments, compatibilityPlayers, ref playerIndex, legacySecurity.ChaosInfiltratorCount, RoleTypeId.ChaosConscript);
+                AddAssignments(assignments, compatibilityPlayers, ref playerIndex, composition.ClassDCount, RoleTypeId.ClassD);
+                AddAssignments(assignments, compatibilityPlayers, ref playerIndex, composition.ScientistCount, RoleTypeId.Scientist);
+            }
+        }
 
         if (assignments.Count != composition.Total)
         {
@@ -279,9 +327,22 @@ public sealed class RoundCoreManager
         return assignments;
     }
 
-    private List<RoleTypeId> BuildScpRoles(int count)
+    private List<RoleTypeId> BuildCompatibilityScpRoles(int count)
     {
-        return ScpRolePolicy.BuildRoles(count, ScpRolePool, RoleTypeId.Scp939, MaximumScp939Count, random);
+        List<RoleTypeId> roles = ScpRolePool.ToList();
+        for (int index = roles.Count - 1; index > 0; index--)
+        {
+            int swapIndex = random.Next(index + 1);
+            (roles[index], roles[swapIndex]) = (roles[swapIndex], roles[index]);
+        }
+
+        List<RoleTypeId> selected = new List<RoleTypeId>(count);
+        for (int index = 0; index < count; index++)
+        {
+            selected.Add(roles[index % roles.Count]);
+        }
+
+        return selected;
     }
 
     private static void AddAssignments(
@@ -310,104 +371,6 @@ public sealed class RoundCoreManager
             LogError(state?.RoundId ?? roundId, "RoleAssignmentFailed", exception, $"Player={player.Id}; Role={role}");
             return false;
         }
-    }
-
-    private void ApplyTeamBadges(IEnumerable<Player> players, string title)
-    {
-        if (string.IsNullOrWhiteSpace(title))
-        {
-            LogWarn(state?.RoundId ?? roundId, "BadgeSkipped", "称号为空，跳过 Badge 追加。");
-            return;
-        }
-
-        foreach (Player player in players)
-        {
-            try
-            {
-                badgeRegistry.Remember(player.Id, player.RankName);
-                badgeRegistry.TryGet(player.Id, out string? savedBadge);
-                string originalBadge = savedBadge ?? string.Empty;
-                string expectedBadge = BuildBadgeWithTitle(originalBadge, title);
-                player.RankName = expectedBadge;
-                string actualBadge = player.RankName ?? string.Empty;
-                bool matches = string.Equals(actualBadge, expectedBadge, StringComparison.Ordinal);
-
-                LogDebug(
-                    state?.RoundId ?? roundId,
-                    "BadgeApplied",
-                    $"Player={player.Id}; OriginalBadge={originalBadge}; Expected={expectedBadge}; Actual={actualBadge}; Match={matches}");
-            }
-            catch (Exception exception)
-            {
-                LogError(state?.RoundId ?? roundId, "BadgeFailed", exception, $"Player={player.Id}; Title={title}");
-            }
-        }
-    }
-
-    private void ScheduleTeamBadgeRefresh(IEnumerable<Player> players, string title, long currentRoundId)
-    {
-        int[] playerIds = players.Select(player => player.Id).ToArray();
-
-        LogDebug(
-            currentRoundId,
-            "BadgeRefreshScheduled",
-            $"Players={string.Join(",", playerIds)}; Title={title}; DelaySeconds=0.50; Reason=WaitForRoleAndRoundInitialization");
-
-        Timing.CallDelayed(0.5f, () => ReapplyTeamBadges(playerIds, title, currentRoundId));
-    }
-
-    private void ReapplyTeamBadges(IEnumerable<int> playerIds, string title, long currentRoundId)
-    {
-        if (state is null || state.RoundId != currentRoundId || !state.IsInitialized)
-        {
-            LogDebug(currentRoundId, "BadgeRefreshSkipped", "Reason=RoundCoreStateNoLongerActive");
-            return;
-        }
-
-        foreach (int playerId in playerIds)
-        {
-            Player? player = GetPlayerById(playerId);
-            if (player is null || !player.IsConnected)
-            {
-                LogDebug(currentRoundId, "BadgeRefreshSkipped", $"Player={playerId}; Reason=PlayerUnavailable");
-                continue;
-            }
-
-            try
-            {
-                string originalBadge = badgeRegistry.TryGet(player.Id, out string? savedBadge)
-                    ? savedBadge ?? string.Empty
-                    : player.RankName ?? string.Empty;
-                string expectedBadge = BuildBadgeWithTitle(originalBadge, title);
-                player.RankName = expectedBadge;
-                string actualBadge = player.RankName ?? string.Empty;
-                bool matches = string.Equals(actualBadge, expectedBadge, StringComparison.Ordinal);
-                LogDebug(
-                    currentRoundId,
-                    "BadgeReapplied",
-                    $"Player={player.Id}; OriginalBadge={originalBadge}; Expected={expectedBadge}; Actual={actualBadge}; Match={matches}");
-            }
-            catch (Exception exception)
-            {
-                LogError(currentRoundId, "BadgeRefreshFailed", exception, $"Player={player.Id}; Title={title}");
-            }
-        }
-    }
-
-    private static string BuildBadgeWithTitle(string originalBadge, string title)
-    {
-        string normalizedBadge = originalBadge?.Trim() ?? string.Empty;
-        string normalizedTitle = title.Trim();
-        string suffix = $" ({normalizedTitle})";
-
-        if (normalizedBadge.EndsWith(suffix, StringComparison.Ordinal))
-        {
-            return normalizedBadge;
-        }
-
-        return string.IsNullOrEmpty(normalizedBadge)
-            ? normalizedTitle
-            : normalizedBadge + suffix;
     }
 
     private void ApplyMirroredEquipment(IEnumerable<Player> securityPlayers, IEnumerable<Player> chaosPlayers)
@@ -524,12 +487,11 @@ public sealed class RoundCoreManager
 
         bool valid = assigned.Count == expected.Total
             && actualScp == expected.ScpCount
-            && actualSecurity == expected.SecurityCount
-            && actualChaos == expected.ChaosInfiltratorCount
+            && actualSecurity + actualChaos == expected.SecurityOpeningPoolCount
             && actualClassD == expected.ClassDCount
             && actualScientist == expected.ScientistCount;
 
-        string actual = $"{actualScp}/{actualSecurity}/{actualChaos}/{actualClassD}/{actualScientist}";
+        string actual = $"{actualScp}/{actualSecurity}+{actualChaos}/{actualClassD}/{actualScientist}";
         if (!valid)
         {
             LogError(
@@ -540,47 +502,6 @@ public sealed class RoundCoreManager
         }
 
         LogInfo(currentState.RoundId, "RuntimeValidationPassed", $"Actual={assigned.Count}|{actual}");
-    }
-
-    private void RestoreBadges()
-    {
-        foreach (KeyValuePair<int, string?> original in badgeRegistry.Snapshot())
-        {
-            TryRestoreBadge(original.Key, original.Value, "BadgeRestored");
-        }
-
-        badgeRegistry.Clear();
-    }
-
-    private bool TryRestoreBadge(int playerId, string? originalBadge, string action)
-    {
-        Player? player = GetPlayerById(playerId);
-        if (player is null || !player.IsConnected)
-        {
-            return false;
-        }
-
-        return TryRestoreBadge(player, originalBadge, action);
-    }
-
-    private bool TryRestoreBadge(Player player, string? originalBadge, string action)
-    {
-        if (!player.IsConnected)
-        {
-            return false;
-        }
-
-        try
-        {
-            player.RankName = originalBadge ?? string.Empty;
-            LogDebug(roundId, action, $"Player={player.Id}; Badge={originalBadge ?? "<empty>"}");
-            return true;
-        }
-        catch (Exception exception)
-        {
-            LogError(roundId, "BadgeRestoreFailed", exception, $"Player={player.Id}; Action={action}");
-            return false;
-        }
     }
 
     private void Shuffle<T>(IList<T> values)
@@ -619,14 +540,31 @@ public sealed class RoundCoreManager
 
     private readonly struct RoleAssignment
     {
-        public RoleAssignment(Player player, RoleTypeId role)
+        public RoleAssignment(
+            Player player,
+            RoleTypeId role,
+            string? variantId = null,
+            OpeningRoleAssignmentKind kind = OpeningRoleAssignmentKind.Scp)
         {
             Player = player;
             Role = role;
+            VariantId = variantId;
+            Kind = kind == OpeningRoleAssignmentKind.Scp ? role switch
+            {
+                RoleTypeId.FacilityGuard => OpeningRoleAssignmentKind.FacilityGuard,
+                RoleTypeId.ChaosConscript => OpeningRoleAssignmentKind.ChaosInfiltrator,
+                RoleTypeId.ClassD => OpeningRoleAssignmentKind.ClassD,
+                RoleTypeId.Scientist => OpeningRoleAssignmentKind.Scientist,
+                _ => OpeningRoleAssignmentKind.Scp,
+            } : kind;
         }
 
         public Player Player { get; }
 
         public RoleTypeId Role { get; }
+
+        public string? VariantId { get; }
+
+        public OpeningRoleAssignmentKind Kind { get; }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EmergencyEvents.RoleVariants.Allocation;
 
 namespace EmergencyEvents.RoundCore;
 
@@ -40,4 +41,6 @@ public sealed class RoundCoreState
     public bool FoundationUsesElevatorA { get; internal set; }
 
     public int AssignedPlayerCount { get; internal set; }
+
+    public OpeningRoleAllocationResult? M07OpeningAllocation { get; internal set; }
 }

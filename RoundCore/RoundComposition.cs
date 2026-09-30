@@ -11,8 +11,7 @@ public sealed class RoundComposition
         int population,
         PopulationTier tier,
         int scpCount,
-        int securityCount,
-        int chaosInfiltratorCount,
+        int securityOpeningPoolCount,
         int classDCount,
         int scientistCount)
     {
@@ -24,8 +23,7 @@ public sealed class RoundComposition
         Population = population;
         Tier = tier;
         ScpCount = scpCount;
-        SecurityCount = securityCount;
-        ChaosInfiltratorCount = chaosInfiltratorCount;
+        SecurityOpeningPoolCount = securityOpeningPoolCount;
         ClassDCount = classDCount;
         ScientistCount = scientistCount;
     }
@@ -36,20 +34,19 @@ public sealed class RoundComposition
 
     public int ScpCount { get; }
 
-    public int SecurityCount { get; }
-
-    public int ChaosInfiltratorCount { get; }
+    /// <summary>Combined Guard/Chaos opening slots consumed by M07.</summary>
+    public int SecurityOpeningPoolCount { get; }
 
     public int ClassDCount { get; }
 
     public int ScientistCount { get; }
 
     public int Total =>
-        ScpCount + SecurityCount + ChaosInfiltratorCount + ClassDCount + ScientistCount;
+        ScpCount + SecurityOpeningPoolCount + ClassDCount + ScientistCount;
 
     public override string ToString()
     {
-        return $"{Population}|{Tier}|{ScpCount}/{SecurityCount}/{ChaosInfiltratorCount}/{ClassDCount}/{ScientistCount}";
+        return $"{Population}|{Tier}|{ScpCount}/{SecurityOpeningPoolCount}/{ClassDCount}/{ScientistCount}";
     }
 }
 

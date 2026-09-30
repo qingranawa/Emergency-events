@@ -73,7 +73,7 @@ public static class CompositionResolver
         if (composition.Total != composition.Population)
             throw new InvalidOperationException($"Round Core composition row {composition.Population} totals {composition.Total}.");
 
-        if (composition.SecurityCount != composition.ChaosInfiltratorCount)
-            throw new InvalidOperationException($"Round Core composition row {composition.Population} breaks the Security/Chaos mirror.");
+        if (composition.SecurityOpeningPoolCount < 0)
+            throw new InvalidOperationException($"Round Core composition row {composition.Population} has a negative Security opening pool.");
     }
 }

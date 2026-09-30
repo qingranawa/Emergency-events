@@ -5,6 +5,8 @@ using EmergencyEvents.Crisis;
 using EmergencyEvents.Director;
 using EmergencyEvents.Disorder;
 using EmergencyEvents.Evaluation;
+using EmergencyEvents.RoleVariants.Presentation;
+using EmergencyEvents.RoleVariants.Runtime;
 using Exiled.API.Features;
 using MEC;
 
@@ -20,6 +22,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
     private readonly IO4EligibilityProvider eligibilityProvider;
     private readonly O4PanelRenderer renderer;
     private readonly O4VoteService voteService;
+    private readonly SharedPlayerHudService? hudService;
     private readonly Dictionary<int, string> roundLocalO4Ids = new Dictionary<int, string>();
     private CoroutineHandle refreshHandle;
     private CoroutineHandle selectionTimeoutHandle;
@@ -35,10 +38,14 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
     private O4SelectionRequest? activeRequest;
     private Action<O4SelectionResult>? activeCompletion;
 
-    public O4PanelRuntimeService(O4PanelConfig config, IO4EligibilityProvider? eligibilityProvider = null)
+    public O4PanelRuntimeService(
+        O4PanelConfig config,
+        IO4EligibilityProvider? eligibilityProvider = null,
+        SharedPlayerHudService? hudService = null)
     {
         this.config = (config ?? new O4PanelConfig()).Normalize();
         this.eligibilityProvider = eligibilityProvider ?? new ExiledO4EligibilityProvider();
+        this.hudService = hudService;
         renderer = new O4PanelRenderer(this.config);
         voteService = new O4VoteService(this.config);
     }
@@ -260,6 +267,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         activeRequest = null;
         activeCompletion = null;
         roundLocalO4Ids.Clear();
+        hudService?.ClearOwner("M06.O4");
         nextRoundLocalO4Number = 1;
         if (hadState)
         {
@@ -402,6 +410,13 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
 
     private void ShowToEligible(string text, IReadOnlyList<O4PlayerSnapshot> currentO4)
     {
+        hudService?.ClearOwner("M06.O4");
+        if (hudService is null)
+        {
+            LogWarn("O4_PANEL_HUD_UNAVAILABLE", $"RoundId={roundId};Reason=SharedHudServiceNotConfigured");
+            return;
+        }
+
         HashSet<string> eligibleIds = new HashSet<string>(currentO4.Select(player => player.RoundLocalO4Id), StringComparer.Ordinal);
         foreach (Player player in Player.Enumerable)
         {
@@ -412,14 +427,14 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
                 continue;
             }
 
-            try
-            {
-                player.ShowHint(text, (float)config.HintDurationSeconds);
-            }
-            catch (Exception exception)
-            {
-                LogWarn("O4_PANEL_HINT_FAILED", $"RoundId={roundId};Reason={exception.GetType().Name}");
-            }
+            hudService.Publish(
+                player.Id,
+                "M06.O4",
+                "panel",
+                PlayerHudChannel.Event,
+                text,
+                priority: 20,
+                durationSeconds: config.HintDurationSeconds);
         }
     }
 

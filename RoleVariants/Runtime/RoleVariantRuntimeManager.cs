@@ -7,6 +7,8 @@ using EmergencyEvents.RoleVariants.Abilities;
 using EmergencyEvents.RoleVariants.Definitions;
 using EmergencyEvents.RoleVariants.Presentation;
 using EmergencyEvents.RoleVariants.Humans;
+using EmergencyEvents.RoleVariants.Scps;
+using EmergencyEvents.RoleVariants.WorldEffects;
 using Exiled.API.Features;
 using Exiled.Events.EventArgs.Player;
 using MEC;
@@ -32,6 +34,7 @@ public sealed class RoleVariantRuntimeManager
     private readonly ResearchScpItemPool researchItems;
     private readonly DClassVariantRuntimeService dClassAbilities;
     private readonly ScientistVariantRuntimeService scientistAbilities;
+    private readonly ScpAugmentationRuntimeService scpAugmentations;
     private readonly AbilityBindingService bindings = new AbilityBindingService();
     private readonly VariantBadgeService badges;
     private CoroutineHandle runtimeHandle;
@@ -68,6 +71,17 @@ public sealed class RoleVariantRuntimeManager
             new ProductionRandomSource(),
             GetFactionOverride,
             roundId => CanRun(roundId));
+        scpAugmentations = new ScpAugmentationRuntimeService(
+            config,
+            movementModifiers,
+            ownedEffects,
+            modifierLeases,
+            GetFactionOverride,
+            roundId => CanRun(roundId),
+            (reason, message) => LogInfo(currentRoundId, reason, message),
+            (reason, message) => LogWarn(currentRoundId, reason, message));
+        scpAugmentations.AttachRequested = AssignVariant;
+        scpAugmentations.Scp049ContaminationActivated += instance => scpAugmentations.OnContaminationActivated(instance, Now);
         RegisterDefinitions();
         RegisterBehaviors();
     }
@@ -78,10 +92,12 @@ public sealed class RoleVariantRuntimeManager
 
     public int ActiveVariantCount => players.Count;
 
+    public IWorldEffectService WorldEffects => scpAugmentations.WorldEffects;
+
     public IReadOnlyList<string> GetDiagnostics()
     {
         double now = Now;
-        return players.Values
+        List<string> diagnostics = players.Values
             .OrderBy(entry => entry.State.PlayerId)
             .Select(entry =>
             {
@@ -93,7 +109,9 @@ public sealed class RoleVariantRuntimeManager
                     : $"{definition.Badge.Visibility}/Overhead={definition.Badge.ShowOverhead}/PlayerList={definition.Badge.ShowInPlayerList}";
                 return $"Player={entry.State.PlayerId};Variant={definition.VariantId};FactionIdentity={faction};Alive={entry.State.IsAlive};ActiveSlots={slots};Badge={badge};Cooldowns={FormatCooldowns(entry.State, now)}";
             })
-            .ToArray();
+            .ToList();
+        diagnostics.AddRange(scpAugmentations.GetDiagnostics(now));
+        return diagnostics.AsReadOnly();
     }
 
     public bool TryGetState(int playerId, out PlayerVariantState? state)
@@ -112,7 +130,27 @@ public sealed class RoleVariantRuntimeManager
     {
         CleanupRound(currentRoundId, "NextRound");
         currentRoundId = roundId;
+        scpAugmentations.BeginRound(roundId);
         LogInfo(roundId, "RuntimeStarted", $"Enabled={config.Enabled};M07={config.Enabled};ActiveAbilitySlots=3");
+    }
+
+    public bool AttachCurrentScpAugmentation(Player player, long roundId)
+    {
+        if (!CanRun(roundId) || player is not { IsConnected: true, IsAlive: true }
+            || !scpAugmentations.TryGetAugmentationId(player.Role.Type, out string? variantId)
+            || string.IsNullOrWhiteSpace(variantId))
+        {
+            return false;
+        }
+
+        if (players.TryGetValue(player.Id, out VariantRuntimeEntry? current)
+            && current.State.RoundId == roundId
+            && string.Equals(current.State.Definition.VariantId, variantId, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        return AssignVariant(player, variantId!, roundId);
     }
 
     public bool AssignVariant(Player player, string variantId, long roundId)
@@ -160,6 +198,7 @@ public sealed class RoleVariantRuntimeManager
                 passiveAbilities.Register(player, state);
                 dClassAbilities.Register(player, state);
                 scientistAbilities.Register(player, state);
+                scpAugmentations.OnAssigned(player, state);
             }
             catch (Exception exception)
             {
@@ -216,6 +255,12 @@ public sealed class RoleVariantRuntimeManager
         {
             if (currentRoundId == scheduledRoundId && CanRun(scheduledRoundId))
             {
+                Player? player = GetPlayer(playerId);
+                if (player is { IsConnected: true, IsAlive: true })
+                {
+                    AttachCurrentScpAugmentation(player, scheduledRoundId);
+                }
+
                 badges.RefreshAll();
             }
         });
@@ -244,6 +289,12 @@ public sealed class RoleVariantRuntimeManager
         {
             if (currentRoundId == scheduledRoundId && CanRun(scheduledRoundId))
             {
+                Player? player = GetPlayer(ev.Player.Id);
+                if (player is { IsConnected: true, IsAlive: true })
+                {
+                    AttachCurrentScpAugmentation(player, scheduledRoundId);
+                }
+
                 badges.RefreshAll();
             }
         });
@@ -258,6 +309,12 @@ public sealed class RoleVariantRuntimeManager
                 && CanRun(scheduledRoundId)
                 && GetPlayer(playerId) is { IsConnected: true })
             {
+                Player? player = GetPlayer(playerId);
+                if (player is { IsAlive: true })
+                {
+                    AttachCurrentScpAugmentation(player, scheduledRoundId);
+                }
+
                 badges.RefreshAll();
             }
         });
@@ -305,6 +362,7 @@ public sealed class RoleVariantRuntimeManager
         {
             dClassAbilities.HandleDied(ev, currentRoundId);
             bool preserveBright = scientistAbilities.HandleDied(ev, currentRoundId);
+            scpAugmentations.HandlePlayerDied(ev);
             if (players.TryGetValue(ev.Player.Id, out VariantRuntimeEntry? entry))
             {
                 entry.PreserveAfterDeath = preserveBright;
@@ -318,6 +376,7 @@ public sealed class RoleVariantRuntimeManager
         {
             dClassAbilities.HandleShooting(ev, currentRoundId);
             scientistAbilities.HandleShooting(ev, currentRoundId);
+            scpAugmentations.HandleShooting(ev);
         }
     }
 
@@ -354,6 +413,36 @@ public sealed class RoleVariantRuntimeManager
         }
     }
 
+    public void HandleDroppingItem(DroppingItemEventArgs ev) => scpAugmentations.HandleDroppingItem(ev);
+
+    public void HandleDamagingDoor(DamagingDoorEventArgs ev) => scpAugmentations.Handle173DamagingDoor(ev);
+
+    public void HandleScp096Enraging(Exiled.Events.EventArgs.Scp096.EnragingEventArgs ev) => scpAugmentations.Handle096Enraging(ev);
+
+    public void HandleScp096CalmingDown(Exiled.Events.EventArgs.Scp096.CalmingDownEventArgs ev) => scpAugmentations.Handle096CalmingDown(ev);
+
+    public void HandleScp079Experience(Exiled.Events.EventArgs.Scp079.GainingExperienceEventArgs ev) => scpAugmentations.Handle079Experience(ev);
+
+    public void HandleScp079LevelChanged(Exiled.Events.EventArgs.Scp079.GainingLevelEventArgs ev) => scpAugmentations.Handle079LevelChanged(ev);
+
+    public void HandleScp079ChangingCamera(Exiled.Events.EventArgs.Scp079.ChangingCameraEventArgs ev) => scpAugmentations.Handle079ChangingCamera(ev);
+
+    public void HandleScp079InteractingTesla(Exiled.Events.EventArgs.Scp079.InteractingTeslaEventArgs ev) => scpAugmentations.Handle079InteractingTesla(ev);
+
+    public void HandleScp079TriggeringDoor(Exiled.Events.EventArgs.Scp079.TriggeringDoorEventArgs ev) => scpAugmentations.Handle079TriggeringDoor(ev);
+
+    public void HandleScp079ElevatorTeleporting(Exiled.Events.EventArgs.Scp079.ElevatorTeleportingEventArgs ev) => scpAugmentations.Handle079ElevatorTeleporting(ev);
+
+    public void HandleScp079Pinging(Exiled.Events.EventArgs.Scp079.PingingEventArgs ev) => scpAugmentations.Handle079Pinging(ev);
+
+    public void HandleScp079RoomBlackout(Exiled.Events.EventArgs.Scp079.RoomBlackoutEventArgs ev) => scpAugmentations.Handle079RoomBlackout(ev);
+
+    public void HandleScp079ZoneBlackout(Exiled.Events.EventArgs.Scp079.ZoneBlackoutEventArgs ev) => scpAugmentations.Handle079ZoneBlackout(ev);
+
+    public void HandleScp079LockingDown(Exiled.Events.EventArgs.Scp079.LockingDownEventArgs ev) => scpAugmentations.Handle079LockingDown(ev);
+
+    public void HandleScp173Blinking(Exiled.Events.EventArgs.Scp173.BlinkingEventArgs ev) => scpAugmentations.Handle173Blinking(ev);
+
     public bool ShouldPreserveAfterDeath(int playerId) => scientistAbilities.ShouldPreserveAfterDeath(playerId);
 
     public void CleanupPlayer(int playerId, string reason)
@@ -362,6 +451,7 @@ public sealed class RoleVariantRuntimeManager
         {
             dClassAbilities.Cleanup(playerId);
             scientistAbilities.Cleanup(playerId);
+            scpAugmentations.CleanupPlayer(playerId, reason);
             ownedEffects.ReleasePlayer(playerId);
             movementModifiers.ReleasePlayer(playerId);
             modifierLeases.ClearPlayer(playerId);
@@ -469,6 +559,7 @@ public sealed class RoleVariantRuntimeManager
         badges.Clear();
         dClassAbilities.CleanupRound();
         scientistAbilities.CleanupRound();
+        scpAugmentations.CleanupRound(roundId == 0 ? currentRoundId : roundId, reason);
         movementModifiers.Clear();
         ownedEffects.Clear();
         modifierLeases.Clear();
@@ -504,7 +595,9 @@ public sealed class RoleVariantRuntimeManager
                     break;
             }
 
-            if (definition.InitialHealth.HasValue || definition.ActiveAbilities.Count > 0)
+            // SCP-079 has no M07 health override or active slot, but its passive-only
+            // augmentation still needs a registered VariantDefinition for attachment.
+            if (definition.InitialHealth.HasValue || definition.PassiveAbilities.Count > 0 || definition.ActiveAbilities.Count > 0)
             {
                 definitions.Register(definition);
             }
@@ -521,6 +614,14 @@ public sealed class RoleVariantRuntimeManager
         }
 
         foreach (RoleVariantDefinition definition in ConfigureScientistDefinitions())
+        {
+            if (definition.Enabled)
+            {
+                definitions.Register(definition);
+            }
+        }
+
+        foreach (RoleVariantDefinition definition in scpAugmentations.CreateDefinitions())
         {
             if (definition.Enabled)
             {
@@ -596,6 +697,7 @@ public sealed class RoleVariantRuntimeManager
         activeAbilities.Register(abilityRegistry, CanActivateForVariant);
         dClassAbilities.RegisterBehaviors(abilityRegistry, CanActivateForVariant);
         scientistAbilities.RegisterBehaviors(abilityRegistry, CanActivateForVariant);
+        scpAugmentations.Register(abilityRegistry, CanActivateForVariant);
     }
 
     private void EnsureRuntimeLoop()
@@ -620,6 +722,7 @@ public sealed class RoleVariantRuntimeManager
             ownedEffects.Tick(now);
             modifierLeases.PruneExpired(now);
             scientistAbilities.TickRound(expectedRoundId, now);
+            scpAugmentations.Tick(expectedRoundId, now);
             foreach (VariantRuntimeEntry entry in players.Values.ToArray())
             {
                 if (!CanRun(expectedRoundId) || entry.State.RoundId != expectedRoundId)
@@ -717,7 +820,7 @@ public sealed class RoleVariantRuntimeManager
             "M07",
             "identity",
             PlayerHudChannel.RoleIdentity,
-            identity,
+            AppendAugmentationStatus(entry.Player.Id, identity, now),
             priority: 60,
             durationSeconds: Math.Max(0d, entry.IdentityExpiresAt - now));
     }
@@ -757,6 +860,12 @@ public sealed class RoleVariantRuntimeManager
             lines.Add("被动 · " + string.Join("、", entry.State.Definition.PassiveAbilities.Select(ability => ability.DisplayName)));
         }
 
+        string? augmentationStatus = scpAugmentations.GetHudStatus(entry.Player.Id, now);
+        if (!string.IsNullOrWhiteSpace(augmentationStatus))
+        {
+            lines.Add(augmentationStatus!);
+        }
+
         hud.Publish(entry.Player.Id, "M07", "abilities", PlayerHudChannel.ActiveAbilities, string.Join("\n", lines), priority: 30);
         entry.CompactHudPublished = true;
         entry.NextAbilityHudRefreshAt = now + 1d;
@@ -772,6 +881,12 @@ public sealed class RoleVariantRuntimeManager
             RoleFaction.ClassD => "D-Class 特殊身份",
             _ => "特殊身份",
         };
+    }
+
+    private string AppendAugmentationStatus(int playerId, string content, double now)
+    {
+        string? status = scpAugmentations.GetHudStatus(playerId, now);
+        return string.IsNullOrWhiteSpace(status) ? content : content + "\n" + status;
     }
 
     private RoleFaction? GetFactionOverride(int playerId)
@@ -826,6 +941,7 @@ public sealed class RoleVariantRuntimeManager
     private bool ShouldKeepRuntimeLoop()
     {
         return players.Count > 0
+            || scpAugmentations.WorldEffects.ActiveEffectCount > 0
             || movementModifiers.LeaseCount > 0
             || ownedEffects.LeaseCount > 0
             || modifierLeases.Count > 0;

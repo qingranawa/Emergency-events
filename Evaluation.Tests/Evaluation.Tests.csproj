@@ -20,7 +20,7 @@
     <Compile Include="..\Reinforcement\PrimaryWavePolicy.cs" Link="Reinforcement\PrimaryWavePolicy.cs" />
     <Compile Include="..\Reinforcement\PrimaryWaveTimerExtensionPolicy.cs" Link="Reinforcement\PrimaryWaveTimerExtensionPolicy.cs" />
     <Compile Include="..\Reinforcement\MajorWaveHistory.cs" Link="Reinforcement\MajorWaveHistory.cs" />
-    <Compile Include="..\RoleVariants\**\*.cs" Exclude="..\RoleVariants\Runtime\**\*.cs" Link="RoleVariants\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\RoleVariants\**\*.cs" Exclude="..\RoleVariants\Runtime\**\*.cs;..\RoleVariants\WorldEffects\Scp049ContaminationEffect.cs" Link="RoleVariants\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Crisis\**\*.cs" Link="Crisis\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Disorder\**\*.cs" Exclude="..\Disorder\FacilityDisorderRuntimeManager.cs" Link="Disorder\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Telemetry\*.cs" Link="Telemetry\%(Filename)%(Extension)" />

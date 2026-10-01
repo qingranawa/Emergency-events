@@ -163,6 +163,11 @@ public sealed class RoundCoreManager
                 {
                     m07Runtime?.AssignVariant(assignment.Player, assignment.VariantId!, state.RoundId);
                 }
+                else if (assignment.Kind == OpeningRoleAssignmentKind.Scp)
+                {
+                    // Standard SCPs keep their M01-selected base role and receive the enabled M07 augmentation profile.
+                    m07Runtime?.AttachCurrentScpAugmentation(assignment.Player, state.RoundId);
+                }
 
                 assignedPlayers.Add(assignment.Player);
 

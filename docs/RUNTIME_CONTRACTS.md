@@ -12,7 +12,7 @@
 
 ## M01 opening composition contract
 
-当 M01 接管受支持人口的开局编制时，SCP 角色从固定合法候选池有限随机抽取：`SCP-939` 最多 2 只，其他 SCP 物种最多各 1 只。双 939 仍是随机候选，不是每局保证；SCP 总数只服从锁定人口档位的编制表。该规则不改变 M02 对 Primary Wave 的原版阵营、选择、职业或装备所有权。
+当 M01 锁定开局编制后，M07 消费槽位并选择实际 Variant，不能改变开局总人数。普通 SCP 与 SCP-939 的 `scp939.53`、`scp939.89`、`scp939.101` 共用 roster；三个 Variant 各自最多一次，因此可同局出现，不再有“两只 939”上限。Phase 2 中 D-Class/Scientist 另按冻结的 70/30 小人口表分配唯一 Variant，其余槽位保持 vanilla。M02 中途 Primary Wave/Mini-Wave 不进入 M07 opening allocator。
 
 ## M02 wave contract
 

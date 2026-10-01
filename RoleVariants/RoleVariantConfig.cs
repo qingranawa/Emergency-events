@@ -1,6 +1,6 @@
 namespace EmergencyEvents.RoleVariants;
 
-/// <summary>Phase 1 knobs only; future character content stays out of this config.</summary>
+/// <summary>M07 opening variant switches and gameplay tuning.</summary>
 public sealed class RoleVariantConfig
 {
     public bool Enabled { get; set; } = true;
@@ -28,4 +28,97 @@ public sealed class RoleVariantConfig
     public double Scp939101DashDistanceMeters { get; set; } = 4d;
     public double Scp939101SynergyMovementMultiplier { get; set; } = 1.10d;
     public double Scp939101SynergyDamageMultiplier { get; set; } = 1.03d;
+
+    public bool DClassVariantsEnabled { get; set; } = true;
+    public bool DClassD9341Enabled { get; set; } = true;
+    public bool DClassD11424VeteranEnabled { get; set; } = true;
+    public bool DClassD7294Enabled { get; set; } = true;
+    public bool DClassD00341Enabled { get; set; } = true;
+    public bool DClassD20384Enabled { get; set; } = true;
+    public bool DClassD11424LuckyEnabled { get; set; } = true;
+    public bool DClassD2179Enabled { get; set; } = true;
+    public bool DClassD217Enabled { get; set; } = true;
+
+    public bool ScientistVariantsEnabled { get; set; } = true;
+    public bool DrBrightEnabled { get; set; } = true;
+    public bool DrClefEnabled { get; set; } = true;
+    public bool DrKondrakiEnabled { get; set; } = true;
+    public bool DrGearsEnabled { get; set; } = true;
+    public bool DrIcebergEnabled { get; set; } = true;
+    public bool DrLightEnabled { get; set; } = true;
+    public bool DrMaynardEnabled { get; set; } = true;
+
+    public int DClassD9341Health { get; set; } = 100;
+    public int DClassVeteranHealth { get; set; } = 120;
+    public int DClassMusicianHealth { get; set; } = 100;
+    public int DClassObserverHealth { get; set; } = 80;
+    public int DClassExperimenterHealth { get; set; } = 90;
+    public int DClassLuckyHealth { get; set; } = 85;
+    public int DClassDisasterSurvivorHealth { get; set; } = 110;
+    public int DClassInfectionCarrierHealth { get; set; } = 95;
+    public int DrBrightHealth { get; set; } = 200;
+    public int DrClefHealth { get; set; } = 200;
+    public int DrKondrakiHealth { get; set; } = 180;
+    public int DrGearsHealth { get; set; } = 90;
+    public int DrIcebergHealth { get; set; } = 95;
+    public int DrLightHealth { get; set; } = 100;
+    public int DrMaynardHealth { get; set; } = 75;
+
+    public double D9341SaveSpeedDurationSeconds { get; set; } = 5d;
+    public double D9341SaveSpeedMultiplier { get; set; } = 1.15d;
+    public double D9341FatalHitRemainingHealth { get; set; } = 1d;
+    public double D9341EscapeHeal { get; set; } = 25d;
+    public double D9341EscapeSpeedDurationSeconds { get; set; } = 8d;
+    public double D9341EscapeSpeedMultiplier { get; set; } = 1.30d;
+    public double VeteranBulletReductionFraction { get; set; } = 0.15d;
+    public double VeteranSuppressionWindowSeconds { get; set; } = 8d;
+    public double VeteranSuppressionFireEffectSeconds { get; set; } = 5d;
+    public double VeteranSuppressionSpeedMultiplier { get; set; } = 1.15d;
+    public double MusicianSpeedMultiplier { get; set; } = 1.25d;
+    public double MusicianSpeedDurationSeconds { get; set; } = 10d;
+    public double ObserverDetectionRadiusMeters { get; set; } = 8d;
+    public double ObserverDoorRangeMeters { get; set; } = 3d;
+    public double ObserverHackSlowSeconds { get; set; } = 10d;
+    public int ExperimenterHealthCost { get; set; } = 20;
+    public double ExperimenterNegativeEffectWindowSeconds { get; set; } = 30d;
+    public double LuckyImmunityChance { get; set; } = 0.15d;
+    public int LuckyHealthCost { get; set; } = 20;
+    public double LuckyDamageMultiplier { get; set; } = 1.20d;
+    public double LuckyDurationSeconds { get; set; } = 15d;
+    public double DisasterPassiveSpeedMultiplier { get; set; } = 1.10d;
+    public double DisasterEscapeHeal { get; set; } = 15d;
+    public double DisasterEscapeDurationSeconds { get; set; } = 10d;
+    public double DisasterEscapeDamageReduction { get; set; } = 0.15d;
+    public double InfectionExplosionDamage { get; set; } = 500d;
+    public double InfectionExplosionRadiusMeters { get; set; } = 5d;
+    public double InfectionPoisonDamagePerSecond { get; set; } = 2d;
+    public double InfectionPoisonDurationSeconds { get; set; } = 5d;
+    public double InfectionAwakeningDurationSeconds { get; set; } = 10d;
+    public double BrightTransferRadiusMeters { get; set; } = 15d;
+    public double BrightTransferDelaySeconds { get; set; } = 8d;
+    public double BrightResearchSlowMultiplier { get; set; } = 0.90d;
+    public double ClefDetectionRadiusMeters { get; set; } = 10d;
+    public double ClefPassiveCooldownSeconds { get; set; } = 40d;
+    public double ClefPassiveEffectDurationSeconds { get; set; } = 10d;
+    public double ClefStealthMultiplier { get; set; } = 1.15d;
+    public double KondrakiHealingCeiling { get; set; } = 150d;
+    public double KondrakiKillHealAmount { get; set; } = 10d;
+    public double KondrakiButterflyRadiusMeters { get; set; } = 5d;
+    public double GearsFallbackAhp { get; set; } = 20d;
+    public double IcebergDetectionRadiusMeters { get; set; } = 10d;
+    public double IcebergPassiveCooldownSeconds { get; set; } = 60d;
+    public double IcebergPassiveEffectDurationSeconds { get; set; } = 5d;
+    public double IcebergJudgmentSpeedMultiplier { get; set; } = 1.10d;
+    public double ScientistDoorTargetRangeMeters { get; set; } = 3d;
+    public double LightAuraRadiusMeters { get; set; } = 10d;
+    public double LightAuraMovementMultiplier { get; set; } = 1.05d;
+    public double LightEmergencyDamageMultiplier { get; set; } = 1.10d;
+    public double LightEmergencySpeedMultiplier { get; set; } = 1.10d;
+    public int MaynardHealthCeiling { get; set; } = 300;
+    public double MaynardSafeModeDurationSeconds { get; set; } = 15d;
+    public int MaynardResearchHealthCost { get; set; } = 20;
+    public bool ResearchScp207Enabled { get; set; } = true;
+    public bool ResearchScp018Enabled { get; set; } = true;
+    public bool ResearchScp268Enabled { get; set; } = true;
+    public bool ResearchScp1853Enabled { get; set; } = true;
 }

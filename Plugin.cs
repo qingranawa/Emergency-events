@@ -164,6 +164,11 @@ public sealed partial class Plugin : Plugin<Config>
         PlayerEvents.ChangingRole += OnChangingRole;
         PlayerEvents.Hurting += OnPlayerHurting;
         PlayerEvents.Hurt += OnPlayerHurt;
+        PlayerEvents.Shooting += OnPlayerShooting;
+        PlayerEvents.InteractingDoor += OnPlayerInteractingDoor;
+        PlayerEvents.UsingItem += OnPlayerUsingItem;
+        PlayerEvents.ThrownProjectile += OnPlayerThrownProjectile;
+        PlayerEvents.ReceivingEffect += OnPlayerReceivingEffect;
         WarheadEvents.Stopping += OnWarheadStopping;
         WarheadEvents.Detonated += OnWarheadDetonated;
 
@@ -188,6 +193,11 @@ public sealed partial class Plugin : Plugin<Config>
         PlayerEvents.ChangingRole -= OnChangingRole;
         PlayerEvents.Hurting -= OnPlayerHurting;
         PlayerEvents.Hurt -= OnPlayerHurt;
+        PlayerEvents.Shooting -= OnPlayerShooting;
+        PlayerEvents.InteractingDoor -= OnPlayerInteractingDoor;
+        PlayerEvents.UsingItem -= OnPlayerUsingItem;
+        PlayerEvents.ThrownProjectile -= OnPlayerThrownProjectile;
+        PlayerEvents.ReceivingEffect -= OnPlayerReceivingEffect;
         WarheadEvents.Stopping -= OnWarheadStopping;
         WarheadEvents.Detonated -= OnWarheadDetonated;
 
@@ -342,6 +352,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void OnPlayerDied(DiedEventArgs ev)
     {
+        roleVariantRuntimeManager?.HandleDied(ev);
         roundCoreManager?.HandlePlayerDied(ev.Player);
         dlrcEvaluatorService?.HandlePlayerDied(ev.Player.Id, ev.TargetOldRole);
         facilityDisorderManager?.HandlePlayerDied(ev);
@@ -349,7 +360,7 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void OnChangingRole(ChangingRoleEventArgs ev)
     {
-        roleVariantRuntimeManager?.HandleChangingRole(ev.Player.Id);
+        roleVariantRuntimeManager?.HandleChangingRole(ev);
         facilityDisorderManager?.HandleChangingRole(ev);
     }
 
@@ -361,6 +372,31 @@ public sealed partial class Plugin : Plugin<Config>
     private void OnPlayerHurt(HurtEventArgs ev)
     {
         roleVariantRuntimeManager?.HandleHurt(ev);
+    }
+
+    private void OnPlayerShooting(ShootingEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleShooting(ev);
+    }
+
+    private void OnPlayerInteractingDoor(InteractingDoorEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleInteractingDoor(ev);
+    }
+
+    private void OnPlayerUsingItem(UsingItemEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleUsingItem(ev);
+    }
+
+    private void OnPlayerThrownProjectile(ThrownProjectileEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleThrownProjectile(ev);
+    }
+
+    private void OnPlayerReceivingEffect(ReceivingEffectEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleReceivingEffect(ev);
     }
 
     private void OnWarheadStopping(Exiled.Events.EventArgs.Warhead.StoppingEventArgs ev)

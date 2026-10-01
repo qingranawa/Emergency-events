@@ -104,6 +104,19 @@ public sealed class AbilityBindingService
         }
     }
 
+    public string DescribeSlot(int playerId, ActiveAbilitySlot slot)
+    {
+        int slotNumber = (int)slot;
+        if (!bindings.TryGetValue(playerId, out PlayerBindings? playerBindings)
+            || !playerBindings.Settings.TryGetValue(slot, out KeybindSetting? setting))
+        {
+            return $"未绑定/槽位{slotNumber}";
+        }
+
+        string key = FormatKeyCode(setting.KeyCode);
+        return $"{key}/槽位{slotNumber}";
+    }
+
     public void Clear()
     {
         foreach (int playerId in bindings.Keys.ToArray())
@@ -165,6 +178,22 @@ public sealed class AbilityBindingService
 
             yield return Timing.WaitForSeconds(PollSeconds);
         }
+    }
+
+    private static string FormatKeyCode(KeyCode keyCode)
+    {
+        string value = keyCode.ToString();
+        if (value.StartsWith("Alpha", StringComparison.Ordinal) && value.Length == 6)
+        {
+            return value.Substring(5);
+        }
+
+        if (value.StartsWith("Keypad", StringComparison.Ordinal) && value.Length == 7)
+        {
+            return "Num" + value.Substring(6);
+        }
+
+        return keyCode == KeyCode.None ? "未绑定" : value;
     }
 
     private sealed class PlayerBindings

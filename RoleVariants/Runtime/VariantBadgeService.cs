@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EmergencyEvents.RoleVariants.Presentation;
+using EmergencyEvents.RoleVariants.Definitions;
 using Exiled.API.Extensions;
 using Exiled.API.Features;
 
@@ -10,9 +11,15 @@ namespace EmergencyEvents.RoleVariants.Runtime;
 /// <summary>Projects variant overhead info only to viewers allowed by faction policy.</summary>
 public sealed class VariantBadgeService
 {
+    private readonly Func<int, RoleFaction?> factionOverride;
     private readonly Dictionary<int, VariantBadgeDefinition> targets = new Dictionary<int, VariantBadgeDefinition>();
     private readonly Dictionary<(int ViewerId, int TargetId), string> previousInfo = new Dictionary<(int, int), string>();
     private readonly HashSet<int> reportedListProjectionGaps = new HashSet<int>();
+
+    public VariantBadgeService(Func<int, RoleFaction?>? factionOverride = null)
+    {
+        this.factionOverride = factionOverride ?? (_ => null);
+    }
 
     public void Register(Player target, VariantBadgeDefinition badge)
     {
@@ -71,7 +78,9 @@ public sealed class VariantBadgeService
         foreach (Player viewer in Player.Enumerable.Where(candidate => candidate.IsConnected))
         {
             bool isSelf = viewer.Id == target.Id;
-            bool areAllies = FactionIdentity.AreAllies(viewer.Role.Type.ToString(), targetFactionRole);
+            bool areAllies = FactionIdentity.AreAllies(
+                viewer.Role.Type.ToString(), factionOverride(viewer.Id),
+                targetFactionRole, factionOverride(target.Id));
             bool overhead = VariantBadgePolicy.ShouldShowOverhead(badge, isSelf, areAllies);
             bool playerList = VariantBadgePolicy.ShouldShowInPlayerList(badge, isSelf, areAllies);
             if (overhead)

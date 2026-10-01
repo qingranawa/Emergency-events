@@ -10,16 +10,24 @@
 | Isolated Server Runtime | DLL 加载、LocalAdmin/服务器日志、RuntimeHarness 命令和异常情况。 | RemoteAdmin 客户端体验和真人回合平衡。 |
 | Live Player Validation | 真实客户端、真实玩家、真实 EXILED 事件钩子和视觉结果。 | 不能被自动化测试替代。 |
 
-## 当前基线
+## Phase 2 当前验证
 
-这是本次改造开始时的本地代码基线加当前工作树修正的测试基线，不是永久 API 合同：
+- 自定义 console suite：`dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj -c Release` 执行 277/277，Failed=0。
+- `dotnet build Evaluation.Tests/Evaluation.Tests.csproj -c Release`：Build succeeded，0 warnings、0 errors。
+- `dotnet test Evaluation.Tests/Evaluation.Tests.csproj -c Release`：项目没有 Test SDK/adapter，也未运行 VSTest；命令仅完成 restore，发现与执行均为 0。该结果不计作测试通过。
+- 正式 `dotnet build EmergencyEvents.csproj -c Release`：Build FAILED，5 warnings、31 errors。报错为缺失本机服务端 Managed 引用后的 Unity/MEC 类型（包括 `UnityEngine.Vector3`、`MEC.CoroutineHandle`）；未取得可用于完整 build 的服务端目录。
+- 正式 `dotnet build RuntimeHarness/RuntimeHarness.csproj -c Release`：Build FAILED，3 warnings、45 errors。缺失 `.test-server` 下的 `CommandSystem.Core.dll`、`Assembly-CSharp.dll`、`Exiled.API.dll`。
+- 辅助检查：独立临时 typecheck 项目用官方 EXILED 9.14.2 / SCP:SL 14.2.7 publicized API 和临时 Unity/Mirror/MEC shim 编译完整插件源码，0 warnings、0 errors。以同一组临时 references 编译 EmergencyEvents 得到 1 个缺少 `Assembly-CSharp-firstpass` 的 warning、0 errors；RuntimeHarness shim-assisted build 为 0 warnings、0 errors。它们检查源码/API 签名，不替代完整 server-reference build。
+- 官方 API：EXILED `9.14.2` NuGet 所带 publicized 游戏引用对应 SCP:SL `14.2.7`，可验证静态类型和调用链，不能替代完整服务端。
+- Dedicated Server 下载尝试：Valve 官方 SteamCMD 包已下载到临时目录；其 `linux32/steamcmd` 是 32-bit ELF，当前内核没有原生 i386 执行支持。Docker Hub 匿名拉取 `ubuntu:22.04` 被限流；从官方 Debian snapshot 提取 loader 和 `qemu-user` 后，SteamCMD 更新成功，但在加载 Steam API 时 segfault，未执行匿名登录或服务器下载，也没有获得 server assemblies。
+- Multi-939：真实 `ScpSpawner` 只对原版随机候选做去重；M07 使用的 `Player.Role.Set` → `PlayerRoleManager.ServerSetRole` 静态调用链没有 SCP Role 唯一性检查。2/3 人同时 Scp939 尚未在 dedicated server 运行时确认。
+- Badge：viewer-local overhead `CustomInfo` 可用；EXILED 9.14.2 没有独立安全的 gameplay Player List 写入 API，不能覆盖 RankName/RankColor。
+- Knockback：`Player.Hurt(..., Vector3 force, ...)` 写入 `DamageHandler.StartVelocity`，是单次 impulse，没有约 1.5 秒 duration 参数。
+- Server / client smoke：未运行；本地没有 matching dedicated server 或客户端。
+- Bright body transfer：候选检测与 8 秒重验证运行；安全原子身体/控制/背包交换 API 不存在，因此不提交 possession，也不消耗次数。
+- Dr. Light door interaction speed 与 Global Player List Badge projection：分别没有 per-player interaction-rate modifier 和独立 badge surface API；源码保留可识别的限制日志。
 
-- Total：当前自定义 console suite 249/249 PASS，其中 M07 为 25/25。
-- 插件 Release Build：BLOCKED；当前工作区缺少 UnityEngine.CoreModule、UnityEngine.PhysicsModule、Mirror、Assembly-CSharp-firstpass 和 MEC 引用。
-- RuntimeHarness：BLOCKED；当前仓库没有 .test-server 及其 Assembly-CSharp、CommandSystem.Core、Exiled.API 引用。
-- Live Player Validation：PENDING；当前未提供 SCP:SL server version 或游戏服务器程序集，因此未能验证多个玩家同时使用 `RoleTypeId.Scp939` 的引擎运行结果。
-
-`EmergencyEvents.csproj` 锁定 EXILED `ExMod.Exiled 9.14.2`，但不 pin SCP:SL server version。`dotnet test Evaluation.Tests/Evaluation.Tests.csproj --no-restore` 返回 0，但该 console 项目没有 Test SDK / adapter，因而没有发现或执行测试。实际测试通过 `dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj` 执行。
+`EmergencyEvents.csproj` 锁定 EXILED `ExMod.Exiled 9.14.2`；`SL_REFERENCES` 指向本机 SCP:SL Managed 路径，并显式引用 `MEC.dll`，项目不下载/提交 server DLL。Phase 2 M07 用例覆盖准确特殊配额、 unique pool fallback、Four Horsemen 与 Maynard 条件、Badge 面、faction override、来源 modifier、伤害类别、随机免伤、感染爆炸/刷新中毒、Bright unsupported transfer、Kondraki 上限和 Maynard safe mode。
 
 Balance Phase 2A 新增 Recovery 与 Telemetry 测试，覆盖静默窗口、Band、正向事件重置、危机/强敌/核毁 Gate、普通 Delta 互斥、回合清理、官方 Evaluation 只读采集、JSONL 隐私、控制字符转义、成熟波次记录和长运行有界性。Telemetry 只作为 observer，真人回合数据仍需单独验证。
 
@@ -79,7 +87,7 @@ LocalAdmin 出现 `Command ee does not exist!` 通常表示命令发到了错误
 - `FDI_RUNTIME_PROBE`：验证事件生产、06:31 存量去重、30 秒增量、079/SYS、WAR/END 去重、无效评估恢复、生命周期突发合并、长运行和清理。
 - `o4_panel_runtime_probe`：验证已加载 M06 Hint adapter 的渲染字段、紧凑状态与零 Production Definitions。
 - `o4_selection_runtime_probe`：验证动态加入、离开失效、禁止改票、平票交回 M05、无 O4 跳过、单候选直选、stale 绑定与取消清理。
-- `m07_runtime_probe`：读取生产 M07 runtime 的 RoundId、玩家 Variant/cooldown、SCP pool/roster、Security split 和 A/B 电梯分配。
+- `m07_runtime_probe`（别名 `m07_phase2_probe`）：读取生产 M07 runtime 的 RoundId、玩家 Variant/faction/badge/cooldown、SCP pool/roster、D-Class/Scientist 配额、Horseman/Maynard eligibility、Security split 和 A/B 电梯分配。
 
 RuntimeHarness 默认用于隔离验证，不代表真人 Gameplay。Probe 注入的是可控事实，不能证明真实 SCP 玩家击杀真实 MTF 时 EXILED death hook 一定会生成相同 DisorderEvent；同样不能证明真实客户端一定会看到 Hint 或能输入 `o4vote`。
 

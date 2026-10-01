@@ -24,15 +24,27 @@ M01 锁定 `RoundComposition.ScpCount`、`SecurityOpeningPoolCount`、Class-D �
 
 M07 Security pool 先组成 `floor(N/2)` 个 Guard + Chaos Infiltrator 对；奇数剩余槽留给 Vanilla Facility Guard，fallback code 为 `SecuritySplitOddSlotFallback`。现有 16–45 人编制行的 Security pool 均为偶数。Chaos Infiltrator 使用真实 `ChaosConscript` BaseRole，从回合开始就是 Chaos 阵营。
 
-现有 `SecurityTitle` 与 `ChaosTitle` 配置通过同一 viewer-local badge projection 恢复为对应阵营可见的头顶标题；它们不写全局 RankName/RankColor，也不进入 Players List。Chaos Infiltrator 的 badge 使用当前 `ChaosTitle` 配置值。
+现有 `SecurityTitle` 配置通过同一 viewer-local badge projection 展示给基金会阵营队友，不写全局 RankName/RankColor，也不进入 Players List。Chaos Infiltrator 保留 M07 专属“混沌渗透者” Badge；分配了 Variant 的玩家不会再被通用开局阵营标题覆盖。
 
-`AbilityRuntime` 统一执行 ActiveSlot1–3 的冷却和拒绝策略，SSS `KeybindSetting` 绑定由玩家配置。`SharedPlayerHudService` 是唯一 `ShowHint` 渲染点；`VariantBadgeDefinition` 将可见性、头顶显示和 Players List 显示分开。M07 AlliesOnly 头顶身份使用 EXILED viewer-local CustomInfo 投影，不写 RankName/RankColor。
+`AbilityRuntime` 统一执行 ActiveSlot1–3 的冷却和拒绝策略，SSS `KeybindSetting` 绑定由玩家配置。初始身份和紧凑技能 HUD 从当前 `KeybindSetting.KeyCode` 显示绑定键与逻辑槽位；无法读取绑定时显示未绑定槽位。`SharedPlayerHudService` 是唯一 `ShowHint` 渲染点；`VariantBadgeDefinition` 将可见性、头顶显示和 Players List 显示分开。M07 AlliesOnly 头顶身份使用 EXILED viewer-local CustomInfo 投影，不写 RankName/RankColor。
 
-当前插件锁定 `ExMod.Exiled 9.14.2`。SSS `KeybindSetting` / `SettingBase` 来自该引用的 `Exiled.API.Features.Core.UserSettings`；项目没有单独的 SSS package。项目文件未 pin SCP:SL server version，实际游戏程序集由构建机通过 `SL_REFERENCES` 提供。
+当前插件锁定 `ExMod.Exiled 9.14.2`。该官方 NuGet 包的 `Assembly-CSharp-Publicized.dll` 中 `GameCore.Version` 常量为 SCP:SL `14.2.7`，EXILED loader 的 `RequiredSCPSLVersion` 文档也将程序集版本定义为生成 EXILED 的游戏版本。项目仍未 pin 服务端 DLL；完整 Managed 引用需由构建机通过 `SCPSL_SERVER_PATH` / `SL_REFERENCES` 或忽略目录 `.test-server` 提供。本工作区没有完整服务端 Managed 目录。
 
-EXILED 9.14.2 的 `SetPlayerInfoForTargetOnly` 提供 viewer-local `CustomInfo`，可按阵营投影 Phase 1 overhead 身份，staff/server RankName 与 RankColor 不会被改写。Badge model 独立表达 `ShowInPlayerList`，但该 API 没有单独的 viewer-local Players List 投影入口；Phase 1 角色全部设置为 `ShowInPlayerList=false`。将来 Global + Player List 的角色需要先接入独立的 list surface API。
+EXILED 9.14.2 的 `SetPlayerInfoForTargetOnly` 提供 viewer-local `CustomInfo`，可按阵营投影 overhead 身份，staff/server RankName 与 RankColor 不会被改写。`PlayerListElement` 在 SCP:SL 14.2.7 服务端引用中只有客户端 UI 的 `TextBadge` 字段；服务端 Badge 数据来自 `ServerRoles` 的权限组/签名 GlobalBadge。EXILED 没有独立 gameplay Player List 写入面。M07 可以保存 `ShowInPlayerList=true` 声明并投影 viewer-local overhead，但不得覆盖权限组或签名 GlobalBadge，因此真实 Player List 投影目前受 API 阻塞。
 
-当前 SCP:SL/EXILED API 的 `Player.Hurt(Player, float, Vector3, int)` 提供 throw-force 向量，没有击退持续时间参数。939-101 使用该 API 的方向力，但实际控制反馈时长由游戏物理决定，不能保证固定约 1.5 秒。
+SCP:SL 14.2.7 的 EXILED `Player.Hurt(Player, float, Vector3, int)` 将向量传入 `DamageHandler.StartVelocity`，表示一次性初速度/击退冲量，没有持续时间参数。939-101 使用该经过引用验证的冲量；约 1.5 秒是设计反馈尺度，不是服务器可配置的状态时长。
+
+SCP:SL 14.2.7 原版 `ScpSpawner` 在构造 `EnqueuedScps` 时不会重复加入同一 `RoleTypeId`。但 M07 不走该原版随机队列：它按 M01 槽位将每名玩家单独交给 `Player.Role.Set`，最终进入 `PlayerRoleManager.ServerSetRole`。反编译的 `ServerSetRole` / `InitializeNewRole` 对 `Scp939` 没有唯一性检查，且 `Scp939Role` 提供可池化 Role template。因此静态调用链未发现阻止两个或三个 939 的引擎级限制；仍需隔离服务器实际生成 2 和 3 个 939 做运行时确认。
+
+Phase 2 named/global Badge 可安全实现全玩家 viewer-local overhead。四天启和 Maynard 的 `ShowInPlayerList=true` 只表达在 M07 Badge model 中；在不覆盖 staff Rank 的约束下，EXILED 9.14.2/SCP:SL 14.2.7 没有找到可用的独立 player-list gameplay Badge API。
+
+Phase 2 opening allocator 沿用 M01 的 ClassD/Scientist slot 数并逐槽替换。0–10 槽位的特殊配额固定为 `0,1,1,2,3,3,4,5,6,6,7`；更大 roster 按 70% 四舍五入，并保留至少一个 Vanilla 槽位。8 个 D-Class Variant 和 7 个 Scientist Variant 都是 `MaxPerRound=1`。Scientist 先分配最多一个 NamedDoctor；本局开局 SCP roster 有 079 且 Scientist 特殊配额至少 2 时，Maynard 必须占一个 special slot。
+
+Maynard 的 `BaseRole=Scientist` 与 M07 `FactionIdentity=SCP` 分开保存。当前 M07 Badge/敌我筛选/Variant targeting 使用该 override；原生 `Role.Team`、游戏原生友军伤害和 round winner 判断仍按 Scientist/Foundation role 处理。Phase 2 不重写原生胜负结算。
+
+SCP:SL 14.2.7 的 `Exiled.Events.EventArgs.Player.ReceivingEffectEventArgs.Effect` 实际是 `CustomPlayerEffects.StatusEffectBase`；通过 EXILED 的 `TryGetEffectType` 才能识别 Cardiac Arrest。D-20384 仅拦截由近期 SCP-207 使用产生的 `DamageType.Scp207`，或本人抛出的 SCP-018 `DamageType.Scp018`；不能把 SCP-207 的混合分类整体取消，否则会一并移除其移动收益。其他没有 item-specific negative damage type 的效果不会被伪称为已免疫。
+
+当前源码已使用真实 EXILED 9.14.2 API 的 shim-assisted typecheck 编译完整插件；Unity、Mirror 和 MEC 在该检查中由临时 shim 提供，因此它只能发现 API 签名/源码问题，不能替代使用匹配 SCP:SL Dedicated Server Managed assemblies 的正式构建或服务器测试。项目引用通过 `SL_REFERENCES` 加载服务器 Managed 文件，并显式引用 `MEC.dll`。
 
 ExMod.Exiled 9.14.2 XML 文档确认 `EffectType.Fade` 强度 255 完全透明、`EffectType.Scp1344` 是隔墙视觉、`EffectType.Slowness` 每级强度减速 1%，`EffectType.Ensnared` 禁止移动。因此 939-53 使用 Fade 255、939-89 使用 Slowness 10、939-101 恐惧效果使用短时 Ensnared。
 

@@ -10,7 +10,7 @@
 | Isolated Server Runtime | DLL 加载、LocalAdmin/服务器日志、RuntimeHarness 命令和异常情况。 | RemoteAdmin 客户端体验和真人回合平衡。 |
 | Live Player Validation | 真实客户端、真实玩家、真实 EXILED 事件钩子和视觉结果。 | 不能被自动化测试替代。 |
 
-## Phase 2 当前验证
+## Phase 1/2 历史验证
 
 - 自定义 console suite：`dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj -c Release` 执行 277/277，Failed=0。
 - `dotnet build Evaluation.Tests/Evaluation.Tests.csproj -c Release`：Build succeeded，0 warnings、0 errors。
@@ -26,6 +26,22 @@
 - Server / client smoke：未运行；本地没有 matching dedicated server 或客户端。
 - Bright body transfer：候选检测与 8 秒重验证运行；安全原子身体/控制/背包交换 API 不存在，因此不提交 possession，也不消耗次数。
 - Dr. Light door interaction speed 与 Global Player List Badge projection：分别没有 per-player interaction-rate modifier 和独立 badge surface API；源码保留可识别的限制日志。
+
+## Phase 3 当前验证
+
+Phase 3 验证结果：
+
+- `dotnet build Evaluation.Tests/Evaluation.Tests.csproj -c Release`：Build succeeded，0 warnings、0 errors。
+- `dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj -c Release`：312/312，Failed=0。全量运行包含 Phase 1、Phase 2 与 Phase 3 自定义用例。
+- `dotnet test Evaluation.Tests/Evaluation.Tests.csproj -c Release --list-tests`：命令退出码为 0，但该 console 项目没有 `Microsoft.NET.Test.Sdk` 或 test adapter；没有启动 VSTest，发现 0、执行 0，不计作测试通过。
+- 正式 `dotnet build EmergencyEvents.csproj -c Release`：BLOCKED，5 个 `MSB3245` 缺失引用 warning、40 个随之产生的 C# 类型错误。未解析引用为 `UnityEngine.CoreModule`、`UnityEngine.PhysicsModule`、`Mirror`、`MEC` 和 `Assembly-CSharp-firstpass`。
+- 正式 `dotnet build RuntimeHarness/RuntimeHarness.csproj -c Release`：BLOCKED，3 个 `MSB3245` 缺失引用 warning、45 个随之产生的 C# 类型错误。`.test-server` 中没有 `CommandSystem.Core.dll`、`Assembly-CSharp.dll`、`Exiled.API.dll`。
+- API shim 辅助编译：完整 EmergencyEvents 源码 Build succeeded，0 个 C# error，1 个 `Assembly-CSharp-firstpass` reference warning；RuntimeHarness 使用临时隔离引用编译通过，0 warnings、0 errors。临时 `.test-server` 链接已移除。此结果只检查源码和可见 API 签名，不替代正式 server-reference build。
+- 没有 SCP:SL dedicated server 或客户端可供启动，本阶段未执行 server smoke test 或 live player validation。
+
+Phase 3 自动化用例覆盖 SCP augmentation profile defaults、049 contamination cadence/faction filtering、173 door eligibility、WorldEffect registration/query/cleanse/expiry/round cleanup、visual lease ownership policy、Cleanse 不返还 cooldown、096 rage state、106 capability status、079 XP/AP policy、173 collateral/blink、049-2 coordination 和 succession。
+
+当前代码路径包含真实 EXILED hooks，但没有本机 Dedicated Server 与客户端；因此 automatic tests 不等价于服务器 load 或 live smoke test。049-2 firearm 的客户端装备、shooting 与 reserve ammo refill 需在真实 server/client 验证。079 level-4 blackout capacity 只读限制和 106 当前角色无 stamina surface 以 capability status 报告。
 
 `EmergencyEvents.csproj` 锁定 EXILED `ExMod.Exiled 9.14.2`；`SL_REFERENCES` 指向本机 SCP:SL Managed 路径，并显式引用 `MEC.dll`，项目不下载/提交 server DLL。Phase 2 M07 用例覆盖准确特殊配额、 unique pool fallback、Four Horsemen 与 Maynard 条件、Badge 面、faction override、来源 modifier、伤害类别、随机免伤、感染爆炸/刷新中毒、Bright unsupported transfer、Kondraki 上限和 Maynard safe mode。
 
@@ -87,7 +103,7 @@ LocalAdmin 出现 `Command ee does not exist!` 通常表示命令发到了错误
 - `FDI_RUNTIME_PROBE`：验证事件生产、06:31 存量去重、30 秒增量、079/SYS、WAR/END 去重、无效评估恢复、生命周期突发合并、长运行和清理。
 - `o4_panel_runtime_probe`：验证已加载 M06 Hint adapter 的渲染字段、紧凑状态与零 Production Definitions。
 - `o4_selection_runtime_probe`：验证动态加入、离开失效、禁止改票、平票交回 M05、无 O4 跳过、单候选直选、stale 绑定与取消清理。
-- `m07_runtime_probe`（别名 `m07_phase2_probe`）：读取生产 M07 runtime 的 RoundId、玩家 Variant/faction/badge/cooldown、SCP pool/roster、D-Class/Scientist 配额、Horseman/Maynard eligibility、Security split 和 A/B 电梯分配。
+- `m07_runtime_probe`（别名 `m07_phase2_probe`、`m07_phase3_probe`）：读取生产 M07 runtime 的 RoundId、玩家 Variant/faction/badge/cooldown、SCP pool/roster、D-Class/Scientist 配额、Horseman/Maynard eligibility、Security split、A/B 电梯分配、SCP augmentation state、049 succession generation 和 active WorldEffect 实例。
 
 RuntimeHarness 默认用于隔离验证，不代表真人 Gameplay。Probe 注入的是可控事实，不能证明真实 SCP 玩家击杀真实 MTF 时 EXILED death hook 一定会生成相同 DisorderEvent；同样不能证明真实客户端一定会看到 Hint 或能输入 `o4vote`。
 

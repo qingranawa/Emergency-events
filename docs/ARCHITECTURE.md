@@ -41,7 +41,11 @@ Round Start
 
 **已确认的外部限制**：Maynard 的死亡转移会选择并等待复核最近的人类候选，但当前没有安全的原子玩家身体/控制/物品状态交换 API，因此保持 `PreparedButUnsupported`，不消耗次数、不执行假接管。四天启和 Maynard 的 `ShowInPlayerList=true` 保留在 Badge model，EXILED 9.14.2 没有不覆盖 staff/server Rank 的独立 gameplay Player List 投影 API。Dr. Light 的门交互速度子项也没有 per-player API；移动速度 aura 正常运行，并记录受限子项。
 
-**Must not do**：M07 不新增或删除 M01 槽位，不重复 Variant，不接管 M02 reinforcement；Phase 3 的 MTF/普通 CI/Guard 和其他 SCP 强化、049 污染、Event Pack、BIO、WorldEffect、O4 扩展仍不属于当前实现范围。
+**Phase 3**：096、049、106、079、173 和游戏中转化得到的 049-2 作为标准 SCP 的 M07 augmentation profile 自动挂载，不进入 SCP opening roster 的第二套变体池。049 通过 ActiveSlot1 创建 45 秒、每秒对敌对人类造成 8 HP 的房间污染 WorldEffect；污染按回合结束而非 owner death 清理，并支持按 room/tag/source 请求 Cleanse。096 rage、106 movement lease、079 experience/power hooks、173 blink/door/collateral hooks、049-2 coordination/COM-15 ownership 和 049 succession 共用现有 Variant lifecycle、modifier/effect ownership、Ability Runtime 与 Shared HUD。
+
+**已确认的外部限制**：Maynard 的死亡转移会选择并等待复核最近的人类候选，但当前没有安全的原子玩家身体/控制/物品状态交换 API，因此保持 `PreparedButUnsupported`，不消耗次数、不执行假接管。四天启和 Maynard 的 `ShowInPlayerList=true` 保留在 Badge model，EXILED 9.14.2 没有不覆盖 staff/server Rank 的独立 gameplay Player List 投影 API。Dr. Light 的门交互速度子项没有 per-player API。SCP-079 的 Level 4 room-blackout 次数上限暴露为只读能力，M07 能将其 AP cost 设为 0，但不能解除原生次数上限。SCP-106 当前角色没有通用 stamina drain surface。SCP-049 room light 没有可安全捕获的可恢复状态时，污染伤害继续运行并跳过视觉 tint。
+
+**Must not do**：M07 不新增或删除 M01 槽位，不重复 Variant，不接管 M02 reinforcement；不实现 MTF/普通 CI/Guard 强化、BIO MTF、Event Pack、O4 新功能或其他未定义 SCP 增强。WorldEffect 是跨模块 contract，不承担 event scheduling。
 
 ## M02 — Reinforcement Integration
 

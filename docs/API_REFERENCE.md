@@ -48,6 +48,16 @@ SCP:SL 14.2.7 的 `Exiled.Events.EventArgs.Player.ReceivingEffectEventArgs.Effec
 
 ExMod.Exiled 9.14.2 XML 文档确认 `EffectType.Fade` 强度 255 完全透明、`EffectType.Scp1344` 是隔墙视觉、`EffectType.Slowness` 每级强度减速 1%，`EffectType.Ensnared` 禁止移动。因此 939-53 使用 Fade 255、939-89 使用 Slowness 10、939-101 恐惧效果使用短时 Ensnared。
 
+### M07 SCP augmentation 与 WorldEffect
+
+标准 `Scp049`、`Scp079`、`Scp096`、`Scp106`、`Scp173` 的 enabled augmentation 在开局 SCP assignment 后自动挂载；任意玩家在活动回合转为 `Scp0492` 时，也在 role-change 延迟回调中挂载 700 HP augmentation。它们不重新进入 SCP roster allocator。Augmentation 使用普通 M07 Variant lifecycle、ActiveSlot binding、Shared HUD、movement/effect leases；标准 SCP augmentation 不增加特殊 overhead Badge。
+
+`IWorldEffectService` 是供未来 BIO 类角色、明确获准清理的 MTF 或特别指定 Event 使用的跨模块 contract。调用方提交 `CleanseRequest(RoundId, Room, SourcePlayerId?, SourceAbilityId, AllowedTags, Reason)`；服务只查询同 Room、tag 相交且 active 的 effect，再调用 effect cleanup。调用方不需要引用 `Scp049ContaminationEffect` 类型。`CleanseResult` 返回状态、EffectId 和 InstanceId。当前 scope 只有 Room，当前唯一 gameplay effect 是 SCP-049 contamination；没有 BIO consumer 或 Event consumer。
+
+SCP-049 contamination 的 stable tags 为 `Biohazard | Contamination | RoomPersistent | Scp049 | Cleanseable`，每个 Room 同时最多一个。激活成功后 AbilityRuntime 才启动 90 秒 cooldown；被提前 Cleanse 不会修改 VariantState cooldown。WorldEffect 每秒最多伤害每位当前 Room 内的敌对人类一次，延迟 scheduler tick 不追补成 burst。Room 色彩通过 source-owned lease 尝试设置，清理只在 M07 写入的色值仍是当前值时恢复之前的色值。
+
+真实 EXILED hook 使用 `Scp096.Enraging/CalmingDown`、SCP-079 XP/level 与 AuxiliaryPowerCost 事件、`Scp173.Blinking`、`Player.Died`、`Player.DamagingDoor`、`Player.Shooting` 和 `Player.DroppingItem`。SCP-079 Level 4 的 room blackout capacity 公开只读，故 M07 只实现零 AP cost，不能解除次数限制。SCP-173 collateral 只在主目标死亡事件确认后运行，并用递归保护；门加强只提高原版允许且 `BreakableDoor.IsBreakable && !IsDestroyed` 的伤害值。049-2 COM-15 使用 Item serial 所有权，只有该枪的 `Shooting` hook 会补充 Nato9 reserve；具体客户端装备、射击和补弹仍需真实 server/client smoke test。
+
 ## Crisis API
 
 ### `CrisisDetectionResult`

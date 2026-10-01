@@ -18,6 +18,10 @@ using MEC;
 using EmergencyEvents.Telemetry;
 using EmergencyEvents.O4;
 using EmergencyEvents.RoleVariants.Runtime;
+using EmergencyEvents.RoleVariants.WorldEffects;
+using Scp079Events = Exiled.Events.Handlers.Scp079;
+using Scp096Events = Exiled.Events.Handlers.Scp096;
+using Scp173Events = Exiled.Events.Handlers.Scp173;
 
 namespace EmergencyEvents;
 
@@ -76,6 +80,8 @@ public sealed partial class Plugin : Plugin<Config>
     public O4PanelRuntimeService? O4Panel => o4PanelService;
 
     public RoleVariantRuntimeManager? RoleVariants => roleVariantRuntimeManager;
+
+    public IWorldEffectService? WorldEffects => roleVariantRuntimeManager?.WorldEffects;
 
     public SharedPlayerHudService? SharedHud => sharedHudService;
 
@@ -166,9 +172,24 @@ public sealed partial class Plugin : Plugin<Config>
         PlayerEvents.Hurt += OnPlayerHurt;
         PlayerEvents.Shooting += OnPlayerShooting;
         PlayerEvents.InteractingDoor += OnPlayerInteractingDoor;
+        PlayerEvents.DamagingDoor += OnPlayerDamagingDoor;
+        PlayerEvents.DroppingItem += OnPlayerDroppingItem;
         PlayerEvents.UsingItem += OnPlayerUsingItem;
         PlayerEvents.ThrownProjectile += OnPlayerThrownProjectile;
         PlayerEvents.ReceivingEffect += OnPlayerReceivingEffect;
+        Scp079Events.GainingExperience += OnScp079GainingExperience;
+        Scp079Events.GainingLevel += OnScp079GainingLevel;
+        Scp079Events.ChangingCamera += OnScp079ChangingCamera;
+        Scp079Events.InteractingTesla += OnScp079InteractingTesla;
+        Scp079Events.TriggeringDoor += OnScp079TriggeringDoor;
+        Scp079Events.ElevatorTeleporting += OnScp079ElevatorTeleporting;
+        Scp079Events.Pinging += OnScp079Pinging;
+        Scp079Events.RoomBlackout += OnScp079RoomBlackout;
+        Scp079Events.ZoneBlackout += OnScp079ZoneBlackout;
+        Scp079Events.LockingDown += OnScp079LockingDown;
+        Scp096Events.Enraging += OnScp096Enraging;
+        Scp096Events.CalmingDown += OnScp096CalmingDown;
+        Scp173Events.Blinking += OnScp173Blinking;
         WarheadEvents.Stopping += OnWarheadStopping;
         WarheadEvents.Detonated += OnWarheadDetonated;
 
@@ -195,9 +216,24 @@ public sealed partial class Plugin : Plugin<Config>
         PlayerEvents.Hurt -= OnPlayerHurt;
         PlayerEvents.Shooting -= OnPlayerShooting;
         PlayerEvents.InteractingDoor -= OnPlayerInteractingDoor;
+        PlayerEvents.DamagingDoor -= OnPlayerDamagingDoor;
+        PlayerEvents.DroppingItem -= OnPlayerDroppingItem;
         PlayerEvents.UsingItem -= OnPlayerUsingItem;
         PlayerEvents.ThrownProjectile -= OnPlayerThrownProjectile;
         PlayerEvents.ReceivingEffect -= OnPlayerReceivingEffect;
+        Scp079Events.GainingExperience -= OnScp079GainingExperience;
+        Scp079Events.GainingLevel -= OnScp079GainingLevel;
+        Scp079Events.ChangingCamera -= OnScp079ChangingCamera;
+        Scp079Events.InteractingTesla -= OnScp079InteractingTesla;
+        Scp079Events.TriggeringDoor -= OnScp079TriggeringDoor;
+        Scp079Events.ElevatorTeleporting -= OnScp079ElevatorTeleporting;
+        Scp079Events.Pinging -= OnScp079Pinging;
+        Scp079Events.RoomBlackout -= OnScp079RoomBlackout;
+        Scp079Events.ZoneBlackout -= OnScp079ZoneBlackout;
+        Scp079Events.LockingDown -= OnScp079LockingDown;
+        Scp096Events.Enraging -= OnScp096Enraging;
+        Scp096Events.CalmingDown -= OnScp096CalmingDown;
+        Scp173Events.Blinking -= OnScp173Blinking;
         WarheadEvents.Stopping -= OnWarheadStopping;
         WarheadEvents.Detonated -= OnWarheadDetonated;
 
@@ -384,6 +420,10 @@ public sealed partial class Plugin : Plugin<Config>
         roleVariantRuntimeManager?.HandleInteractingDoor(ev);
     }
 
+    private void OnPlayerDamagingDoor(DamagingDoorEventArgs ev) => roleVariantRuntimeManager?.HandleDamagingDoor(ev);
+
+    private void OnPlayerDroppingItem(DroppingItemEventArgs ev) => roleVariantRuntimeManager?.HandleDroppingItem(ev);
+
     private void OnPlayerUsingItem(UsingItemEventArgs ev)
     {
         roleVariantRuntimeManager?.HandleUsingItem(ev);
@@ -398,6 +438,32 @@ public sealed partial class Plugin : Plugin<Config>
     {
         roleVariantRuntimeManager?.HandleReceivingEffect(ev);
     }
+
+    private void OnScp079GainingExperience(Exiled.Events.EventArgs.Scp079.GainingExperienceEventArgs ev) => roleVariantRuntimeManager?.HandleScp079Experience(ev);
+
+    private void OnScp079GainingLevel(Exiled.Events.EventArgs.Scp079.GainingLevelEventArgs ev) => roleVariantRuntimeManager?.HandleScp079LevelChanged(ev);
+
+    private void OnScp079ChangingCamera(Exiled.Events.EventArgs.Scp079.ChangingCameraEventArgs ev) => roleVariantRuntimeManager?.HandleScp079ChangingCamera(ev);
+
+    private void OnScp079InteractingTesla(Exiled.Events.EventArgs.Scp079.InteractingTeslaEventArgs ev) => roleVariantRuntimeManager?.HandleScp079InteractingTesla(ev);
+
+    private void OnScp079TriggeringDoor(Exiled.Events.EventArgs.Scp079.TriggeringDoorEventArgs ev) => roleVariantRuntimeManager?.HandleScp079TriggeringDoor(ev);
+
+    private void OnScp079ElevatorTeleporting(Exiled.Events.EventArgs.Scp079.ElevatorTeleportingEventArgs ev) => roleVariantRuntimeManager?.HandleScp079ElevatorTeleporting(ev);
+
+    private void OnScp079Pinging(Exiled.Events.EventArgs.Scp079.PingingEventArgs ev) => roleVariantRuntimeManager?.HandleScp079Pinging(ev);
+
+    private void OnScp079RoomBlackout(Exiled.Events.EventArgs.Scp079.RoomBlackoutEventArgs ev) => roleVariantRuntimeManager?.HandleScp079RoomBlackout(ev);
+
+    private void OnScp079ZoneBlackout(Exiled.Events.EventArgs.Scp079.ZoneBlackoutEventArgs ev) => roleVariantRuntimeManager?.HandleScp079ZoneBlackout(ev);
+
+    private void OnScp079LockingDown(Exiled.Events.EventArgs.Scp079.LockingDownEventArgs ev) => roleVariantRuntimeManager?.HandleScp079LockingDown(ev);
+
+    private void OnScp096Enraging(Exiled.Events.EventArgs.Scp096.EnragingEventArgs ev) => roleVariantRuntimeManager?.HandleScp096Enraging(ev);
+
+    private void OnScp096CalmingDown(Exiled.Events.EventArgs.Scp096.CalmingDownEventArgs ev) => roleVariantRuntimeManager?.HandleScp096CalmingDown(ev);
+
+    private void OnScp173Blinking(Exiled.Events.EventArgs.Scp173.BlinkingEventArgs ev) => roleVariantRuntimeManager?.HandleScp173Blinking(ev);
 
     private void OnWarheadStopping(Exiled.Events.EventArgs.Warhead.StoppingEventArgs ev)
     {

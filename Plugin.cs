@@ -17,6 +17,11 @@ using EmergencyEvents.Runtime;
 using MEC;
 using EmergencyEvents.Telemetry;
 using EmergencyEvents.O4;
+using EmergencyEvents.RoleVariants.Runtime;
+using EmergencyEvents.RoleVariants.WorldEffects;
+using Scp079Events = Exiled.Events.Handlers.Scp079;
+using Scp096Events = Exiled.Events.Handlers.Scp096;
+using Scp173Events = Exiled.Events.Handlers.Scp173;
 
 namespace EmergencyEvents;
 
@@ -33,6 +38,8 @@ public sealed partial class Plugin : Plugin<Config>
     private FacilityDisorderRuntimeManager? facilityDisorderManager;
     private EventDirectorRuntimeManager? eventDirectorManager;
     private O4PanelRuntimeService? o4PanelService;
+    private SharedPlayerHudService? sharedHudService;
+    private RoleVariantRuntimeManager? roleVariantRuntimeManager;
     private BalanceTelemetryService? balanceTelemetryService;
     private PluginRuntimeCoordinator? runtimeCoordinator;
     private readonly CoalescedWorkState populationEvaluationWork = new CoalescedWorkState();
@@ -72,9 +79,17 @@ public sealed partial class Plugin : Plugin<Config>
 
     public O4PanelRuntimeService? O4Panel => o4PanelService;
 
+    public RoleVariantRuntimeManager? RoleVariants => roleVariantRuntimeManager;
+
+    public IWorldEffectService? WorldEffects => roleVariantRuntimeManager?.WorldEffects;
+
+    public SharedPlayerHudService? SharedHud => sharedHudService;
+
     public BalanceTelemetryService? BalanceTelemetry => balanceTelemetryService;
 
     public PluginRuntimeCoordinator? Runtime => runtimeCoordinator;
+
+    public RoundCoreManager? RoundCore => roundCoreManager;
 
     /// <summary>
     /// 由 Remote Admin 请求一次立即 D-LRC 评估，不干预周期调度。
@@ -116,7 +131,13 @@ public sealed partial class Plugin : Plugin<Config>
         runtimeCoordinator = new PluginRuntimeCoordinator(
             Config.EmergencyEventsEnabled,
             Config.MinimumPlayers);
-        roundCoreManager = new RoundCoreManager(Config);
+        sharedHudService = new SharedPlayerHudService();
+        sharedHudService.Start();
+        roleVariantRuntimeManager = new RoleVariantRuntimeManager(
+            Config.RoleVariants,
+            sharedHudService,
+            () => IsEmergencyEventsActiveForRound());
+        roundCoreManager = new RoundCoreManager(Config, roleVariantRuntimeManager);
         reinforcementManager = new ReinforcementManager(Config, SnapshotCollector.CaptureScpCombatEquivalent);
         dlrcEvaluatorService = new DlrcEvaluatorService(Config);
         if (Config.CrisisSystemEnabled)
@@ -126,7 +147,7 @@ public sealed partial class Plugin : Plugin<Config>
             crisisManager.CrisisChanged += OnCrisisChanged;
         }
         facilityDisorderManager = new FacilityDisorderRuntimeManager(Config.FacilityDisorder);
-        o4PanelService = new O4PanelRuntimeService(Config.O4Panel);
+        o4PanelService = new O4PanelRuntimeService(Config.O4Panel, hudService: sharedHudService);
         eventDirectorManager = new EventDirectorRuntimeManager(
             new EventDirector(Array.Empty<EventDefinition>(), Config.EventDirector, o4Selector: o4PanelService),
             Config.MinimumPlayers);
@@ -147,6 +168,28 @@ public sealed partial class Plugin : Plugin<Config>
         PlayerEvents.Left += OnPlayerLeft;
         PlayerEvents.Died += OnPlayerDied;
         PlayerEvents.ChangingRole += OnChangingRole;
+        PlayerEvents.Hurting += OnPlayerHurting;
+        PlayerEvents.Hurt += OnPlayerHurt;
+        PlayerEvents.Shooting += OnPlayerShooting;
+        PlayerEvents.InteractingDoor += OnPlayerInteractingDoor;
+        PlayerEvents.DamagingDoor += OnPlayerDamagingDoor;
+        PlayerEvents.DroppingItem += OnPlayerDroppingItem;
+        PlayerEvents.UsingItem += OnPlayerUsingItem;
+        PlayerEvents.ThrownProjectile += OnPlayerThrownProjectile;
+        PlayerEvents.ReceivingEffect += OnPlayerReceivingEffect;
+        Scp079Events.GainingExperience += OnScp079GainingExperience;
+        Scp079Events.GainingLevel += OnScp079GainingLevel;
+        Scp079Events.ChangingCamera += OnScp079ChangingCamera;
+        Scp079Events.InteractingTesla += OnScp079InteractingTesla;
+        Scp079Events.TriggeringDoor += OnScp079TriggeringDoor;
+        Scp079Events.ElevatorTeleporting += OnScp079ElevatorTeleporting;
+        Scp079Events.Pinging += OnScp079Pinging;
+        Scp079Events.RoomBlackout += OnScp079RoomBlackout;
+        Scp079Events.ZoneBlackout += OnScp079ZoneBlackout;
+        Scp079Events.LockingDown += OnScp079LockingDown;
+        Scp096Events.Enraging += OnScp096Enraging;
+        Scp096Events.CalmingDown += OnScp096CalmingDown;
+        Scp173Events.Blinking += OnScp173Blinking;
         WarheadEvents.Stopping += OnWarheadStopping;
         WarheadEvents.Detonated += OnWarheadDetonated;
 
@@ -169,6 +212,28 @@ public sealed partial class Plugin : Plugin<Config>
         PlayerEvents.Left -= OnPlayerLeft;
         PlayerEvents.Died -= OnPlayerDied;
         PlayerEvents.ChangingRole -= OnChangingRole;
+        PlayerEvents.Hurting -= OnPlayerHurting;
+        PlayerEvents.Hurt -= OnPlayerHurt;
+        PlayerEvents.Shooting -= OnPlayerShooting;
+        PlayerEvents.InteractingDoor -= OnPlayerInteractingDoor;
+        PlayerEvents.DamagingDoor -= OnPlayerDamagingDoor;
+        PlayerEvents.DroppingItem -= OnPlayerDroppingItem;
+        PlayerEvents.UsingItem -= OnPlayerUsingItem;
+        PlayerEvents.ThrownProjectile -= OnPlayerThrownProjectile;
+        PlayerEvents.ReceivingEffect -= OnPlayerReceivingEffect;
+        Scp079Events.GainingExperience -= OnScp079GainingExperience;
+        Scp079Events.GainingLevel -= OnScp079GainingLevel;
+        Scp079Events.ChangingCamera -= OnScp079ChangingCamera;
+        Scp079Events.InteractingTesla -= OnScp079InteractingTesla;
+        Scp079Events.TriggeringDoor -= OnScp079TriggeringDoor;
+        Scp079Events.ElevatorTeleporting -= OnScp079ElevatorTeleporting;
+        Scp079Events.Pinging -= OnScp079Pinging;
+        Scp079Events.RoomBlackout -= OnScp079RoomBlackout;
+        Scp079Events.ZoneBlackout -= OnScp079ZoneBlackout;
+        Scp079Events.LockingDown -= OnScp079LockingDown;
+        Scp096Events.Enraging -= OnScp096Enraging;
+        Scp096Events.CalmingDown -= OnScp096CalmingDown;
+        Scp173Events.Blinking -= OnScp173Blinking;
         WarheadEvents.Stopping -= OnWarheadStopping;
         WarheadEvents.Detonated -= OnWarheadDetonated;
 
@@ -199,6 +264,9 @@ public sealed partial class Plugin : Plugin<Config>
         reinforcementManager = null;
         roundCoreManager?.CleanupRound();
         roundCoreManager = null;
+        sharedHudService?.Stop();
+        sharedHudService = null;
+        roleVariantRuntimeManager = null;
         eventDirectorManager = null;
         o4PanelService = null;
         balanceTelemetryService = null;
@@ -304,20 +372,23 @@ public sealed partial class Plugin : Plugin<Config>
         runtimeCoordinator?.EndRound();
     }
 
-    private void OnPlayerJoined(JoinedEventArgs _)
+    private void OnPlayerJoined(JoinedEventArgs ev)
     {
+        roleVariantRuntimeManager?.HandlePlayerJoined(ev.Player.Id);
         SchedulePopulationEvaluation();
         facilityDisorderManager?.HandlePlayerJoined();
     }
 
     private void OnPlayerLeft(LeftEventArgs _)
     {
+        roleVariantRuntimeManager?.HandlePlayerLeft(_.Player.Id);
         SchedulePopulationEvaluation();
         facilityDisorderManager?.HandlePlayerLeft();
     }
 
     private void OnPlayerDied(DiedEventArgs ev)
     {
+        roleVariantRuntimeManager?.HandleDied(ev);
         roundCoreManager?.HandlePlayerDied(ev.Player);
         dlrcEvaluatorService?.HandlePlayerDied(ev.Player.Id, ev.TargetOldRole);
         facilityDisorderManager?.HandlePlayerDied(ev);
@@ -325,8 +396,74 @@ public sealed partial class Plugin : Plugin<Config>
 
     private void OnChangingRole(ChangingRoleEventArgs ev)
     {
+        roleVariantRuntimeManager?.HandleChangingRole(ev);
         facilityDisorderManager?.HandleChangingRole(ev);
     }
+
+    private void OnPlayerHurting(HurtingEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleHurting(ev);
+    }
+
+    private void OnPlayerHurt(HurtEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleHurt(ev);
+    }
+
+    private void OnPlayerShooting(ShootingEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleShooting(ev);
+    }
+
+    private void OnPlayerInteractingDoor(InteractingDoorEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleInteractingDoor(ev);
+    }
+
+    private void OnPlayerDamagingDoor(DamagingDoorEventArgs ev) => roleVariantRuntimeManager?.HandleDamagingDoor(ev);
+
+    private void OnPlayerDroppingItem(DroppingItemEventArgs ev) => roleVariantRuntimeManager?.HandleDroppingItem(ev);
+
+    private void OnPlayerUsingItem(UsingItemEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleUsingItem(ev);
+    }
+
+    private void OnPlayerThrownProjectile(ThrownProjectileEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleThrownProjectile(ev);
+    }
+
+    private void OnPlayerReceivingEffect(ReceivingEffectEventArgs ev)
+    {
+        roleVariantRuntimeManager?.HandleReceivingEffect(ev);
+    }
+
+    private void OnScp079GainingExperience(Exiled.Events.EventArgs.Scp079.GainingExperienceEventArgs ev) => roleVariantRuntimeManager?.HandleScp079Experience(ev);
+
+    private void OnScp079GainingLevel(Exiled.Events.EventArgs.Scp079.GainingLevelEventArgs ev) => roleVariantRuntimeManager?.HandleScp079LevelChanged(ev);
+
+    private void OnScp079ChangingCamera(Exiled.Events.EventArgs.Scp079.ChangingCameraEventArgs ev) => roleVariantRuntimeManager?.HandleScp079ChangingCamera(ev);
+
+    private void OnScp079InteractingTesla(Exiled.Events.EventArgs.Scp079.InteractingTeslaEventArgs ev) => roleVariantRuntimeManager?.HandleScp079InteractingTesla(ev);
+
+    private void OnScp079TriggeringDoor(Exiled.Events.EventArgs.Scp079.TriggeringDoorEventArgs ev) => roleVariantRuntimeManager?.HandleScp079TriggeringDoor(ev);
+
+    private void OnScp079ElevatorTeleporting(Exiled.Events.EventArgs.Scp079.ElevatorTeleportingEventArgs ev) => roleVariantRuntimeManager?.HandleScp079ElevatorTeleporting(ev);
+
+    private void OnScp079Pinging(Exiled.Events.EventArgs.Scp079.PingingEventArgs ev) => roleVariantRuntimeManager?.HandleScp079Pinging(ev);
+
+    private void OnScp079RoomBlackout(Exiled.Events.EventArgs.Scp079.RoomBlackoutEventArgs ev) => roleVariantRuntimeManager?.HandleScp079RoomBlackout(ev);
+
+    private void OnScp079ZoneBlackout(Exiled.Events.EventArgs.Scp079.ZoneBlackoutEventArgs ev) => roleVariantRuntimeManager?.HandleScp079ZoneBlackout(ev);
+
+    private void OnScp079LockingDown(Exiled.Events.EventArgs.Scp079.LockingDownEventArgs ev) => roleVariantRuntimeManager?.HandleScp079LockingDown(ev);
+
+    private void OnScp096Enraging(Exiled.Events.EventArgs.Scp096.EnragingEventArgs ev) => roleVariantRuntimeManager?.HandleScp096Enraging(ev);
+
+    private void OnScp096CalmingDown(Exiled.Events.EventArgs.Scp096.CalmingDownEventArgs ev) => roleVariantRuntimeManager?.HandleScp096CalmingDown(ev);
+
+    private void OnScp173Blinking(Exiled.Events.EventArgs.Scp173.BlinkingEventArgs ev) => roleVariantRuntimeManager?.HandleScp173Blinking(ev);
 
     private void OnWarheadStopping(Exiled.Events.EventArgs.Warhead.StoppingEventArgs ev)
     {
@@ -455,6 +592,7 @@ public sealed partial class Plugin : Plugin<Config>
     private void SuspendEmergencyEventsForRound(string reason)
     {
         CancelOpeningCompositionFallback();
+        roundCoreManager?.CleanupM07ForRuntimeSuspend(reason);
         reinforcementManager?.SuspendRound(reason);
         dlrcEvaluatorService?.SuspendRound(reason);
         facilityDisorderManager?.ObservePopulation(runtimeCoordinator?.CurrentPopulation ?? 0);

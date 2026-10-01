@@ -18,7 +18,45 @@
 
 ## Round Core API
 
-M01 开局 SCP 角色使用合法候选池的有限随机抽取：`SCP-939` 最多出现 2 次，其他 SCP 角色最多各出现 1 次。请求的 SCP 总数仍由锁定人口档位的 `RoundComposition.ScpCount` 决定；该策略不保证每局一定出现 939，也不允许因为角色限制而扩充 SCP 总数。
+M01 锁定 `RoundComposition.ScpCount`、`SecurityOpeningPoolCount`、Class-D 和 Scientist 槽位，并持有唯一的 `RoundCoreState.RoundId`。M07 只在开局分配回调中消费这些槽位；M02 中途刷新不会调用 M07 allocator。
+
+`RoleVariantDefinition` 使用稳定 `VariantId`，定义 BaseRole、Faction、初始生命值、被动/主动技能、Badge 和选择约束。`ScpRosterAllocator` 用注入的 `IRandomSource` 做加权抽取，并按 VariantId 应用 `Unique`/`MaxPerRound`。正常 SCP roster 来自原 Round Core roster，通用 SCP-939 项由 `scp939.53`、`scp939.89` 和 `scp939.101` 替代；三者各自最多一次，可以同局出现。全局关闭 SCP Variant 系统，或单独关闭全部三种 939 Variant 时，allocator 使用无技能的 Vanilla SCP-939 fallback；M07 开启时旧的 BaseRole 两只限制已移除。若关闭整个 `RoleVariants.Enabled`，兼容路径继续使用 M01 `ScpRolePolicy`，SCP-939 最多两只、其他 SCP 物种最多各一只。
+
+M07 Security pool 先组成 `floor(N/2)` 个 Guard + Chaos Infiltrator 对；奇数剩余槽留给 Vanilla Facility Guard，fallback code 为 `SecuritySplitOddSlotFallback`。现有 16–45 人编制行的 Security pool 均为偶数。Chaos Infiltrator 使用真实 `ChaosConscript` BaseRole，从回合开始就是 Chaos 阵营。
+
+现有 `SecurityTitle` 配置通过同一 viewer-local badge projection 展示给基金会阵营队友，不写全局 RankName/RankColor，也不进入 Players List。Chaos Infiltrator 保留 M07 专属“混沌渗透者” Badge；分配了 Variant 的玩家不会再被通用开局阵营标题覆盖。
+
+`AbilityRuntime` 统一执行 ActiveSlot1–3 的冷却和拒绝策略，SSS `KeybindSetting` 绑定由玩家配置。初始身份和紧凑技能 HUD 从当前 `KeybindSetting.KeyCode` 显示绑定键与逻辑槽位；无法读取绑定时显示未绑定槽位。`SharedPlayerHudService` 是唯一 `ShowHint` 渲染点；`VariantBadgeDefinition` 将可见性、头顶显示和 Players List 显示分开。M07 AlliesOnly 头顶身份使用 EXILED viewer-local CustomInfo 投影，不写 RankName/RankColor。
+
+当前插件锁定 `ExMod.Exiled 9.14.2`。该官方 NuGet 包的 `Assembly-CSharp-Publicized.dll` 中 `GameCore.Version` 常量为 SCP:SL `14.2.7`，EXILED loader 的 `RequiredSCPSLVersion` 文档也将程序集版本定义为生成 EXILED 的游戏版本。项目仍未 pin 服务端 DLL；完整 Managed 引用需由构建机通过 `SCPSL_SERVER_PATH` / `SL_REFERENCES` 或忽略目录 `.test-server` 提供。本工作区没有完整服务端 Managed 目录。
+
+EXILED 9.14.2 的 `SetPlayerInfoForTargetOnly` 提供 viewer-local `CustomInfo`，可按阵营投影 overhead 身份，staff/server RankName 与 RankColor 不会被改写。`PlayerListElement` 在 SCP:SL 14.2.7 服务端引用中只有客户端 UI 的 `TextBadge` 字段；服务端 Badge 数据来自 `ServerRoles` 的权限组/签名 GlobalBadge。EXILED 没有独立 gameplay Player List 写入面。M07 可以保存 `ShowInPlayerList=true` 声明并投影 viewer-local overhead，但不得覆盖权限组或签名 GlobalBadge，因此真实 Player List 投影目前受 API 阻塞。
+
+SCP:SL 14.2.7 的 EXILED `Player.Hurt(Player, float, Vector3, int)` 将向量传入 `DamageHandler.StartVelocity`，表示一次性初速度/击退冲量，没有持续时间参数。939-101 使用该经过引用验证的冲量；约 1.5 秒是设计反馈尺度，不是服务器可配置的状态时长。
+
+SCP:SL 14.2.7 原版 `ScpSpawner` 在构造 `EnqueuedScps` 时不会重复加入同一 `RoleTypeId`。但 M07 不走该原版随机队列：它按 M01 槽位将每名玩家单独交给 `Player.Role.Set`，最终进入 `PlayerRoleManager.ServerSetRole`。反编译的 `ServerSetRole` / `InitializeNewRole` 对 `Scp939` 没有唯一性检查，且 `Scp939Role` 提供可池化 Role template。因此静态调用链未发现阻止两个或三个 939 的引擎级限制；仍需隔离服务器实际生成 2 和 3 个 939 做运行时确认。
+
+Phase 2 named/global Badge 可安全实现全玩家 viewer-local overhead。四天启和 Maynard 的 `ShowInPlayerList=true` 只表达在 M07 Badge model 中；在不覆盖 staff Rank 的约束下，EXILED 9.14.2/SCP:SL 14.2.7 没有找到可用的独立 player-list gameplay Badge API。
+
+Phase 2 opening allocator 沿用 M01 的 ClassD/Scientist slot 数并逐槽替换。0–10 槽位的特殊配额固定为 `0,1,1,2,3,3,4,5,6,6,7`；更大 roster 按 70% 四舍五入，并保留至少一个 Vanilla 槽位。8 个 D-Class Variant 和 7 个 Scientist Variant 都是 `MaxPerRound=1`。Scientist 先分配最多一个 NamedDoctor；本局开局 SCP roster 有 079 且 Scientist 特殊配额至少 2 时，Maynard 必须占一个 special slot。
+
+Maynard 的 `BaseRole=Scientist` 与 M07 `FactionIdentity=SCP` 分开保存。当前 M07 Badge/敌我筛选/Variant targeting 使用该 override；原生 `Role.Team`、游戏原生友军伤害和 round winner 判断仍按 Scientist/Foundation role 处理。Phase 2 不重写原生胜负结算。
+
+SCP:SL 14.2.7 的 `Exiled.Events.EventArgs.Player.ReceivingEffectEventArgs.Effect` 实际是 `CustomPlayerEffects.StatusEffectBase`；通过 EXILED 的 `TryGetEffectType` 才能识别 Cardiac Arrest。D-20384 仅拦截由近期 SCP-207 使用产生的 `DamageType.Scp207`，或本人抛出的 SCP-018 `DamageType.Scp018`；不能把 SCP-207 的混合分类整体取消，否则会一并移除其移动收益。其他没有 item-specific negative damage type 的效果不会被伪称为已免疫。
+
+当前源码已使用真实 EXILED 9.14.2 API 的 shim-assisted typecheck 编译完整插件；Unity、Mirror 和 MEC 在该检查中由临时 shim 提供，因此它只能发现 API 签名/源码问题，不能替代使用匹配 SCP:SL Dedicated Server Managed assemblies 的正式构建或服务器测试。项目引用通过 `SL_REFERENCES` 加载服务器 Managed 文件，并显式引用 `MEC.dll`。
+
+ExMod.Exiled 9.14.2 XML 文档确认 `EffectType.Fade` 强度 255 完全透明、`EffectType.Scp1344` 是隔墙视觉、`EffectType.Slowness` 每级强度减速 1%，`EffectType.Ensnared` 禁止移动。因此 939-53 使用 Fade 255、939-89 使用 Slowness 10、939-101 恐惧效果使用短时 Ensnared。
+
+### M07 SCP augmentation 与 WorldEffect
+
+标准 `Scp049`、`Scp079`、`Scp096`、`Scp106`、`Scp173` 的 enabled augmentation 在开局 SCP assignment 后自动挂载；任意玩家在活动回合转为 `Scp0492` 时，也在 role-change 延迟回调中挂载 700 HP augmentation。它们不重新进入 SCP roster allocator。Augmentation 使用普通 M07 Variant lifecycle、ActiveSlot binding、Shared HUD、movement/effect leases；标准 SCP augmentation 不增加特殊 overhead Badge。
+
+`IWorldEffectService` 是供未来 BIO 类角色、明确获准清理的 MTF 或特别指定 Event 使用的跨模块 contract。调用方提交 `CleanseRequest(RoundId, Room, SourcePlayerId?, SourceAbilityId, AllowedTags, Reason)`；服务只查询同 Room、tag 相交且 active 的 effect，再调用 effect cleanup。调用方不需要引用 `Scp049ContaminationEffect` 类型。`CleanseResult` 返回状态、EffectId 和 InstanceId。当前 scope 只有 Room，当前唯一 gameplay effect 是 SCP-049 contamination；没有 BIO consumer 或 Event consumer。
+
+SCP-049 contamination 的 stable tags 为 `Biohazard | Contamination | RoomPersistent | Scp049 | Cleanseable`，每个 Room 同时最多一个。激活成功后 AbilityRuntime 才启动 90 秒 cooldown；被提前 Cleanse 不会修改 VariantState cooldown。WorldEffect 每秒最多伤害每位当前 Room 内的敌对人类一次，延迟 scheduler tick 不追补成 burst。Room 色彩通过 source-owned lease 尝试设置，清理只在 M07 写入的色值仍是当前值时恢复之前的色值。
+
+真实 EXILED hook 使用 `Scp096.Enraging/CalmingDown`、SCP-079 XP/level 与 AuxiliaryPowerCost 事件、`Scp173.Blinking`、`Player.Died`、`Player.DamagingDoor`、`Player.Shooting` 和 `Player.DroppingItem`。SCP-079 Level 4 的 room blackout capacity 公开只读，故 M07 只实现零 AP cost，不能解除次数限制。SCP-173 collateral 只在主目标死亡事件确认后运行，并用递归保护；门加强只提高原版允许且 `BreakableDoor.IsBreakable && !IsDestroyed` 的伤害值。049-2 COM-15 使用 Item serial 所有权，只有该枪的 `Shooting` hook 会补充 Nato9 reserve；具体客户端装备、射击和补弹仍需真实 server/client smoke test。
 
 ## Crisis API
 

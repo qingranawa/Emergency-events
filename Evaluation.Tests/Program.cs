@@ -249,6 +249,9 @@ internal static class Program
             ("M06 首次评估前显示未评估和首次倒计时", M06PendingPanelShowsFirstEvaluationCountdown),
             ("M06 暂停和错误面板保持单块输出", M06SuspendedAndUnavailablePanelsAreCompact),
         };
+        tests = tests.Concat(RoleVariantTests.GetCases()).ToArray();
+        tests = tests.Concat(WorldEffectTests.GetCases()).ToArray();
+        tests = tests.Concat(ScpAugmentationTests.GetCases()).ToArray();
 
         string requestedModule = args.Length == 0 ? "ALL" : args[0].ToUpperInvariant();
         int total = 0;
@@ -256,7 +259,9 @@ internal static class Program
 
         for (int index = 0; index < tests.Length; index++)
         {
-            string module = tests[index].Name.StartsWith("M06", StringComparison.Ordinal)
+            string module = tests[index].Name.StartsWith("M07", StringComparison.Ordinal)
+                ? "M07"
+                : tests[index].Name.StartsWith("M06", StringComparison.Ordinal)
                 ? "M06"
                 : tests[index].Name.StartsWith("M05", StringComparison.Ordinal)
                 ? "M05"

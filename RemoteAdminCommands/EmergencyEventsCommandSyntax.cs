@@ -370,7 +370,7 @@ public static class EmergencyEventsCommandSyntax
     private static bool IsModuleName(string value)
     {
         string normalized = Normalize(value);
-        return normalized is "round" or "roundcore" or "m01" or "reinforcement" or "wave" or "m02" or "dlrc" or "m03" or "crisis" or "m04" or "disorder" or "fdi" or "m045" or "o4" or "m06";
+        return normalized is "round" or "roundcore" or "m01" or "reinforcement" or "wave" or "m02" or "dlrc" or "m03" or "crisis" or "m04" or "disorder" or "fdi" or "m045" or "o4" or "m06" or "m07" or "rolevariants";
     }
 
     private static bool IsCrisisTarget(string value)

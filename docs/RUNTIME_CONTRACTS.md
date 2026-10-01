@@ -12,7 +12,17 @@
 
 ## M01 opening composition contract
 
-当 M01 接管受支持人口的开局编制时，SCP 角色从固定合法候选池有限随机抽取：`SCP-939` 最多 2 只，其他 SCP 物种最多各 1 只。双 939 仍是随机候选，不是每局保证；SCP 总数只服从锁定人口档位的编制表。该规则不改变 M02 对 Primary Wave 的原版阵营、选择、职业或装备所有权。
+当 M01 锁定开局编制后，M07 消费槽位并选择实际 Variant，不能改变开局总人数。普通 SCP 与 SCP-939 的 `scp939.53`、`scp939.89`、`scp939.101` 共用 roster；三个 Variant 各自最多一次，因此可同局出现，不再有“两只 939”上限。D-Class/Scientist 按冻结的 70/30 小人口表分配唯一 Variant，其余槽位保持 vanilla。标准 SCP augmentation 在 SCP role assignment 后自动挂载；非开局的 SCP-049-2 转化通过 role-change hook 挂载 augmentation，不进入 opening allocator。M02 中途 Primary Wave/Mini-Wave 不进入 M07 opening allocator。
+
+当 `RoleVariants.Enabled=false` 时，M01 使用兼容路径：SCP-939 最多两只，其他 SCP 物种最多各一只。
+
+## M07 SCP augmentation 与 WorldEffect
+
+M07 SCP ability state、modifier lease、effect lease、cooldown 和 WorldEffect 都绑定 M01 的唯一 `RoundId`。096/106/079/173/049/049-2 的 role 发生变化时清理 player-owned 状态；049 contamination 是已经应用到房间的环境 effect，owner death/role change/disconnect 不清除它，round end、plugin disable、duration expiry 或成功 Cleanse 才会清除。
+
+Cleanse caller 只提交 `CleanseRequest` 的 Room、AllowedTags、SourceAbilityId 和 Reason。`IWorldEffectService` 按 active effect tags 相交进行筛选，不要求 caller 判断 effect 类型。成功 Cleanse 会结束污染 damage tick、释放 room visual lease、从 registry 移除实例并写入 cleanup reason；该行为不退还 SCP-049 的 active ability cooldown。
+
+SCP-173 collateral 只在 SCP-173 normal kill 已产生主目标死亡事件后处理，主目标之外的每个目标每次事件最多受一次伤害。额外 `Player.Hurt` 在本次处理期间被递归门闩拦截。049-2 succession 对一次 SCP-049 death 只提交一名当前存活候选；候选在 commit 前失效时最多重新选择一次。它与 room contamination lifecycle 独立。
 
 ## M02 wave contract
 

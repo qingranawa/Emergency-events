@@ -16,6 +16,8 @@ namespace EmergencyEvents.RoundCore;
 /// </summary>
 public sealed class RoundCoreManager
 {
+    private const int MaximumScp939Count = 2;
+
     private static readonly RoleTypeId[] ScpRolePool = RoleVariantCatalog.CurrentSupportedScpRoleIds
         .Select(roleId => (RoleTypeId)Enum.Parse(typeof(RoleTypeId), roleId))
         .ToArray();
@@ -360,20 +362,7 @@ public sealed class RoundCoreManager
 
     private List<RoleTypeId> BuildCompatibilityScpRoles(int count)
     {
-        List<RoleTypeId> roles = ScpRolePool.ToList();
-        for (int index = roles.Count - 1; index > 0; index--)
-        {
-            int swapIndex = random.Next(index + 1);
-            (roles[index], roles[swapIndex]) = (roles[swapIndex], roles[index]);
-        }
-
-        List<RoleTypeId> selected = new List<RoleTypeId>(count);
-        for (int index = 0; index < count; index++)
-        {
-            selected.Add(roles[index % roles.Count]);
-        }
-
-        return selected;
+        return ScpRolePolicy.BuildRoles(count, ScpRolePool, RoleTypeId.Scp939, MaximumScp939Count, random);
     }
 
     private static void AddAssignments(

@@ -14,6 +14,7 @@
     <Compile Include="..\RoundCore\RoundComposition.cs" Link="RoundCore\RoundComposition.cs" />
     <Compile Include="..\RoundCore\CompositionTable.cs" Link="RoundCore\CompositionTable.cs" />
     <Compile Include="..\RoundCore\CompositionResolver.cs" Link="RoundCore\CompositionResolver.cs" />
+    <Compile Include="..\RoundCore\ScpRolePolicy.cs" Link="RoundCore\ScpRolePolicy.cs" />
     <Compile Include="..\RoundCore\BadgeRegistry.cs" Link="RoundCore\BadgeRegistry.cs" />
     <Compile Include="..\RoundCore\RoundRestartResetter.cs" Link="RoundCore\RoundRestartResetter.cs" />
     <Compile Include="..\Runtime\*.cs" Link="Runtime\%(Filename)%(Extension)" />

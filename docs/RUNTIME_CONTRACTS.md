@@ -14,6 +14,8 @@
 
 当 M01 锁定开局编制后，M07 消费槽位并选择实际 Variant，不能改变开局总人数。普通 SCP 与 SCP-939 的 `scp939.53`、`scp939.89`、`scp939.101` 共用 roster；三个 Variant 各自最多一次，因此可同局出现，不再有“两只 939”上限。D-Class/Scientist 按冻结的 70/30 小人口表分配唯一 Variant，其余槽位保持 vanilla。标准 SCP augmentation 在 SCP role assignment 后自动挂载；非开局的 SCP-049-2 转化通过 role-change hook 挂载 augmentation，不进入 opening allocator。M02 中途 Primary Wave/Mini-Wave 不进入 M07 opening allocator。
 
+当 `RoleVariants.Enabled=false` 时，M01 使用兼容路径：SCP-939 最多两只，其他 SCP 物种最多各一只。
+
 ## M07 SCP augmentation 与 WorldEffect
 
 M07 SCP ability state、modifier lease、effect lease、cooldown 和 WorldEffect 都绑定 M01 的唯一 `RoundId`。096/106/079/173/049/049-2 的 role 发生变化时清理 player-owned 状态；049 contamination 是已经应用到房间的环境 effect，owner death/role change/disconnect 不清除它，round end、plugin disable、duration expiry 或成功 Cleanse 才会清除。

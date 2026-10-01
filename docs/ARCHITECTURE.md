@@ -47,6 +47,8 @@ Round Start
 
 **Must not do**：M07 不新增或删除 M01 槽位，不重复 Variant，不接管 M02 reinforcement；不实现 MTF/普通 CI/Guard 强化、BIO MTF、Event Pack、O4 新功能或其他未定义 SCP 增强。WorldEffect 是跨模块 contract，不承担 event scheduling。
 
+当 `RoleVariants.Enabled=false` 时，M01 走兼容分配路径，保留最多两只 SCP-939、其他 SCP 物种各不重复的旧规则；M07 开启时三种 939 Variant 各自最多一次，并允许同局出现。
+
 ## M02 — Reinforcement Integration
 
 **Purpose**：在原版刷新流程周围记录可复用的波次事实，并执行 Emergency Events 自己拥有的边界策略。

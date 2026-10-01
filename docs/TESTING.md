@@ -32,7 +32,7 @@
 Phase 3 验证结果：
 
 - `dotnet build Evaluation.Tests/Evaluation.Tests.csproj -c Release`：Build succeeded，0 warnings、0 errors。
-- `dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj -c Release`：312/312，Failed=0。全量运行包含 Phase 1、Phase 2 与 Phase 3 自定义用例。
+- `dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj -c Release`：合并解决后 313/313，Failed=0。全量运行包含 Phase 1、Phase 2、Phase 3 自定义用例及关闭 M07 时的 M01 SCP 分配兼容策略。
 - `dotnet test Evaluation.Tests/Evaluation.Tests.csproj -c Release --list-tests`：命令退出码为 0，但该 console 项目没有 `Microsoft.NET.Test.Sdk` 或 test adapter；没有启动 VSTest，发现 0、执行 0，不计作测试通过。
 - 正式 `dotnet build EmergencyEvents.csproj -c Release`：BLOCKED，5 个 `MSB3245` 缺失引用 warning、40 个随之产生的 C# 类型错误。未解析引用为 `UnityEngine.CoreModule`、`UnityEngine.PhysicsModule`、`Mirror`、`MEC` 和 `Assembly-CSharp-firstpass`。
 - 正式 `dotnet build RuntimeHarness/RuntimeHarness.csproj -c Release`：BLOCKED，3 个 `MSB3245` 缺失引用 warning、45 个随之产生的 C# 类型错误。`.test-server` 中没有 `CommandSystem.Core.dll`、`Assembly-CSharp.dll`、`Exiled.API.dll`。

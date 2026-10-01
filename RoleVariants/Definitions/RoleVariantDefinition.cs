@@ -17,6 +17,17 @@ public enum RoleVariantCategory
 {
     Scp,
     OpeningSecurity,
+    DClass,
+    Scientist,
+}
+
+public enum HumanVariantKind
+{
+    None,
+    DClass,
+    NamedDoctor,
+    Specialist,
+    SpecialAlignment,
 }
 
 public enum ActiveAbilitySlot
@@ -118,6 +129,8 @@ public sealed class RoleVariantDefinition
     public RoleFaction Faction { get; set; } = RoleFaction.Unknown;
 
     public RoleVariantCategory Category { get; set; } = RoleVariantCategory.Scp;
+
+    public HumanVariantKind HumanVariantKind { get; set; } = HumanVariantKind.None;
 
     public int? InitialHealth { get; set; }
 

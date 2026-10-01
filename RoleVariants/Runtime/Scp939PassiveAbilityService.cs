@@ -19,11 +19,13 @@ namespace EmergencyEvents.RoleVariants.Runtime;
 public sealed class Scp939PassiveAbilityService
 {
     private readonly RoleVariantConfig config;
+    private readonly Func<int, RoleFaction?> factionOverride;
     private readonly Dictionary<int, PassiveRuntimeEntry> players = new Dictionary<int, PassiveRuntimeEntry>();
 
-    public Scp939PassiveAbilityService(RoleVariantConfig config)
+    public Scp939PassiveAbilityService(RoleVariantConfig config, Func<int, RoleFaction?>? factionOverride = null)
     {
         this.config = config ?? throw new ArgumentNullException(nameof(config));
+        this.factionOverride = factionOverride ?? (_ => null);
     }
 
     public void Register(Player player, PlayerVariantState state)
@@ -66,7 +68,7 @@ public sealed class Scp939PassiveAbilityService
         }
 
         if (DamageTypeExtensions.GetDamageType(ev.DamageHandler) != DamageType.Scp939
-            || !AreEnemies(ev.Attacker.Role.Type.ToString(), ev.Player.Role.Type.ToString())
+            || !AreEnemies(ev.Attacker, ev.Player)
             || !players.TryGetValue(ev.Attacker.Id, out PassiveRuntimeEntry? attacker)
             || !attacker.State.IsActive(roundId))
         {
@@ -121,7 +123,7 @@ public sealed class Scp939PassiveAbilityService
             || !source.State.IsActive(roundId)
             || source.Suppression is null
             || DamageTypeExtensions.GetDamageType(ev.DamageHandler) != DamageType.Scp939
-            || !AreEnemies(attackerPlayer.Role.Type.ToString(), ev.Player.Role.Type.ToString()))
+            || !AreEnemies(attackerPlayer, ev.Player))
         {
             return;
         }
@@ -265,7 +267,7 @@ public sealed class Scp939PassiveAbilityService
         foreach (Player target in Player.Enumerable)
         {
             if (!target.IsConnected || !target.IsAlive || target.Id == entry.Player.Id
-                || !AreEnemies(entry.Player.Role.Type.ToString(), target.Role.Type.ToString()))
+                || !AreEnemies(entry.Player, target))
             {
                 continue;
             }
@@ -383,11 +385,11 @@ public sealed class Scp939PassiveAbilityService
     private static bool Is939101(PassiveRuntimeEntry entry) =>
         string.Equals(entry.State.Definition.VariantId, "scp939.101", StringComparison.Ordinal);
 
-    private static bool AreEnemies(string sourceRole, string targetRole)
+    private bool AreEnemies(Player source, Player target)
     {
-        RoleFaction source = FactionIdentity.Resolve(sourceRole);
-        RoleFaction target = FactionIdentity.Resolve(targetRole);
-        return source != RoleFaction.Unknown && target != RoleFaction.Unknown && source != target;
+        RoleFaction sourceFaction = FactionIdentity.Resolve(source.Role.Type.ToString(), factionOverride(source.Id));
+        RoleFaction targetFaction = FactionIdentity.Resolve(target.Role.Type.ToString(), factionOverride(target.Id));
+        return sourceFaction != RoleFaction.Unknown && targetFaction != RoleFaction.Unknown && sourceFaction != targetFaction;
     }
 
     private static Player? GetPlayer(int playerId) => Player.Enumerable.FirstOrDefault(player => player.Id == playerId);

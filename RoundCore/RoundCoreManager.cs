@@ -31,7 +31,10 @@ public sealed class RoundCoreManager
     public RoundCoreManager(Config config, RoleVariantRuntimeManager? m07Runtime = null)
     {
         this.config = config ?? throw new ArgumentNullException(nameof(config));
-        this.m07OpeningAllocator = new M07OpeningAllocationService(config.RoleVariants, new ProductionRandomSource());
+        this.m07OpeningAllocator = new M07OpeningAllocationService(
+            config.RoleVariants,
+            new ProductionRandomSource(),
+            () => Room.Get(RoomType.Hcz079) is not null);
         this.m07Runtime = m07Runtime;
     }
 
@@ -143,6 +146,19 @@ public sealed class RoundCoreManager
                     continue;
                 }
 
+                if (string.Equals(assignment.VariantId, "scientist.maynard", StringComparison.Ordinal))
+                {
+                    Room? room = Room.Get(RoomType.Hcz079);
+                    if (room is null)
+                    {
+                        LogWarn(state.RoundId, "MaynardSpawnRoomUnavailable", $"Player={assignment.Player.Id};Fallback=VanillaScientist");
+                        assignedPlayers.Add(assignment.Player);
+                        continue;
+                    }
+
+                    assignment.Player.Teleport(room.Position);
+                }
+
                 if (!string.IsNullOrWhiteSpace(assignment.VariantId))
                 {
                     m07Runtime?.AssignVariant(assignment.Player, assignment.VariantId!, state.RoundId);
@@ -218,6 +234,11 @@ public sealed class RoundCoreManager
 
     public void HandlePlayerDied(Player player)
     {
+        if (m07Runtime?.ShouldPreserveAfterDeath(player.Id) == true)
+        {
+            return;
+        }
+
         m07Runtime?.CleanupPlayer(player.Id, "Death");
     }
 
@@ -271,10 +292,15 @@ public sealed class RoundCoreManager
                 LogInfo(
                     currentRoundId,
                     "M07OpeningAllocation",
-                    $"SCPCandidates={string.Join(",", opening.CandidateScpVariantIds)};SCPSelected={string.Join(",", opening.SelectedScpVariantIds)};SecurityPool={composition.SecurityOpeningPoolCount};Guard={opening.FacilityGuardCount};ChaosInfiltrator={opening.ChaosInfiltratorCount};RoundSwap={(opening.FoundationUsesElevatorA ? "GuardA" : "GuardB")};Fallback={opening.SecurityFallbackReason ?? "NONE"}");
+                    $"SCPCandidates={string.Join(",", opening.CandidateScpVariantIds)};SCPSelected={string.Join(",", opening.SelectedScpVariantIds)};SecurityPool={composition.SecurityOpeningPoolCount};Guard={opening.FacilityGuardCount};ChaosInfiltrator={opening.ChaosInfiltratorCount};DClassCandidates={string.Join(",", opening.CandidateDClassVariantIds)};DClassSelected={string.Join(",", opening.SelectedDClassVariantIds)};ScientistCandidates={string.Join(",", opening.CandidateScientistVariantIds)};ScientistSelected={string.Join(",", opening.SelectedScientistVariantIds)};MaynardEligible={opening.MaynardEligible};RoundSwap={(opening.FoundationUsesElevatorA ? "GuardA" : "GuardB")};SecurityFallback={opening.SecurityFallbackReason ?? "NONE"};HumanFallback={string.Join(",", opening.HumanFallbackReasons)}");
                 if (opening.SecurityFallbackReason == OpeningSecurityAllocator.OddSlotFallbackReason)
                 {
                     LogWarn(currentRoundId, OpeningSecurityAllocator.OddSlotFallbackReason, $"SecuritySlots={composition.SecurityOpeningPoolCount};ExtraSlot=FacilityGuard");
+                }
+
+                foreach (string reason in opening.HumanFallbackReasons)
+                {
+                    LogWarn(currentRoundId, reason, $"DClassSelected={opening.SelectedDClassVariantIds.Count}/{composition.ClassDCount};ScientistSelected={opening.SelectedScientistVariantIds.Count}/{composition.ScientistCount};FallbackTo=Vanilla");
                 }
 
                 foreach (OpeningRoleAssignment item in opening.Assignments)

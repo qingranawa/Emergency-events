@@ -52,9 +52,24 @@ public static class FactionIdentity
         return RoleFaction.Unknown;
     }
 
+    public static RoleFaction Resolve(string? roleId, RoleFaction? m07Override)
+    {
+        return m07Override ?? Resolve(roleId);
+    }
+
     public static bool AreAllies(string? viewerRoleId, string? targetRoleId)
     {
         RoleFaction viewer = Resolve(viewerRoleId);
         return viewer != RoleFaction.Unknown && viewer == Resolve(targetRoleId);
+    }
+
+    public static bool AreAllies(
+        string? viewerRoleId,
+        RoleFaction? viewerOverride,
+        string? targetRoleId,
+        RoleFaction? targetOverride)
+    {
+        RoleFaction viewer = Resolve(viewerRoleId, viewerOverride);
+        return viewer != RoleFaction.Unknown && viewer == Resolve(targetRoleId, targetOverride);
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EmergencyEvents.Director;
 using EmergencyEvents.RoleVariants.Definitions;
+using EmergencyEvents.RoleVariants.Humans;
 
 namespace EmergencyEvents.RoleVariants.Allocation;
 
@@ -11,11 +12,13 @@ public sealed class M07OpeningAllocationService
 {
     private readonly RoleVariantConfig config;
     private readonly IRandomSource random;
+    private readonly Func<bool> maynardSpawnRoomAvailable;
 
-    public M07OpeningAllocationService(RoleVariantConfig config, IRandomSource random)
+    public M07OpeningAllocationService(RoleVariantConfig config, IRandomSource random, Func<bool>? maynardSpawnRoomAvailable = null)
     {
         this.config = config ?? throw new ArgumentNullException(nameof(config));
         this.random = random ?? throw new ArgumentNullException(nameof(random));
+        this.maynardSpawnRoomAvailable = maynardSpawnRoomAvailable ?? (() => true);
     }
 
     public bool TryAllocate(OpeningRoleAllocationContract contract, out OpeningRoleAllocationResult? result)
@@ -67,6 +70,80 @@ public sealed class M07OpeningAllocationService
         }
 
         OpeningRoleAllocationResult opening = new OpeningRoleAllocator(roster, random).Allocate(contract);
+        IReadOnlyList<RoleVariantDefinition> dClassCandidates = ConfigureDClassCandidates(DClassVariantCatalog.Create());
+        IReadOnlyList<RoleVariantDefinition> scientistCandidates = ConfigureScientistCandidates(ScientistVariantCatalog.Create());
+        RoleVariantSelectionContext humanContext = new RoleVariantSelectionContext(
+            contract.RoundId,
+            contract.OpeningPopulation,
+            contract.PopulationTier);
+        HumanVariantAllocation dClassAllocation = HumanOpeningVariantAllocator.Allocate(
+            contract.ClassDSlots,
+            dClassCandidates,
+            random,
+            humanContext);
+        bool scp079Present = opening.SelectedScpVariantIds.Contains("scp.scp079", StringComparer.Ordinal);
+        ScientistVariantAllocation scientistAllocation = ScientistOpeningAllocator.Allocate(
+            contract.ScientistSlots,
+            scientistCandidates,
+            random,
+            humanContext,
+            scp079Present,
+            maynardSpawnRoomAvailable());
+        List<OpeningRoleAssignment> completeAssignments = opening.Assignments.ToList();
+        int humanPlayerIndex = 0;
+        foreach (RoleVariantDefinition variant in dClassAllocation.SelectedVariants)
+        {
+            completeAssignments.Add(new OpeningRoleAssignment(
+                opening.RemainingPlayerIds[humanPlayerIndex++],
+                "ClassD",
+                OpeningRoleAssignmentKind.ClassD,
+                variant.VariantId));
+        }
+
+        while (humanPlayerIndex < contract.ClassDSlots)
+        {
+            completeAssignments.Add(new OpeningRoleAssignment(
+                opening.RemainingPlayerIds[humanPlayerIndex++],
+                "ClassD",
+                OpeningRoleAssignmentKind.ClassD));
+        }
+
+        foreach (RoleVariantDefinition variant in scientistAllocation.SelectedVariants)
+        {
+            completeAssignments.Add(new OpeningRoleAssignment(
+                opening.RemainingPlayerIds[humanPlayerIndex++],
+                "Scientist",
+                OpeningRoleAssignmentKind.Scientist,
+                variant.VariantId));
+        }
+
+        while (humanPlayerIndex < contract.ClassDSlots + contract.ScientistSlots)
+        {
+            completeAssignments.Add(new OpeningRoleAssignment(
+                opening.RemainingPlayerIds[humanPlayerIndex++],
+                "Scientist",
+                OpeningRoleAssignmentKind.Scientist));
+        }
+
+        string[] fallbackReasons = dClassAllocation.FallbackReason is null
+            ? scientistAllocation.FallbackReasons.ToArray()
+            : new[] { dClassAllocation.FallbackReason }.Concat(scientistAllocation.FallbackReasons).Distinct(StringComparer.Ordinal).ToArray();
+        opening = new OpeningRoleAllocationResult(
+            opening.RoundId,
+            completeAssignments,
+            opening.SelectedScpVariantIds,
+            opening.RemainingPlayerIds.Skip(humanPlayerIndex),
+            opening.FacilityGuardCount,
+            opening.ChaosInfiltratorCount,
+            opening.SecurityFallbackReason,
+            opening.FoundationUsesElevatorA,
+            candidateScpVariantIds: opening.CandidateScpVariantIds,
+            selectedDClassVariantIds: dClassAllocation.SelectedVariants.Select(variant => variant.VariantId),
+            selectedScientistVariantIds: scientistAllocation.SelectedVariants.Select(variant => variant.VariantId),
+            candidateDClassVariantIds: dClassCandidates.Where(candidate => candidate.Enabled).Select(candidate => candidate.VariantId),
+            candidateScientistVariantIds: scientistCandidates.Where(candidate => candidate.Enabled).Select(candidate => candidate.VariantId),
+            humanFallbackReasons: fallbackReasons,
+            maynardEligible: scientistAllocation.MaynardEligible);
         if (!config.OpeningSecuritySplitEnabled)
         {
             List<OpeningRoleAssignment> unmodifiedAssignments = new List<OpeningRoleAssignment>(opening.Assignments.Count);
@@ -94,12 +171,82 @@ public sealed class M07OpeningAllocationService
                 0,
                 "OpeningSecuritySplitDisabled",
                 opening.FoundationUsesElevatorA,
-                candidateScpVariantIds: opening.CandidateScpVariantIds);
+                candidateScpVariantIds: opening.CandidateScpVariantIds,
+                selectedDClassVariantIds: opening.SelectedDClassVariantIds,
+                selectedScientistVariantIds: opening.SelectedScientistVariantIds,
+                candidateDClassVariantIds: opening.CandidateDClassVariantIds,
+                candidateScientistVariantIds: opening.CandidateScientistVariantIds,
+                humanFallbackReasons: opening.HumanFallbackReasons,
+                maynardEligible: opening.MaynardEligible);
             return true;
         }
 
         result = opening;
         return true;
+    }
+
+    private IReadOnlyList<RoleVariantDefinition> ConfigureDClassCandidates(IReadOnlyList<RoleVariantDefinition> candidates)
+    {
+        foreach (RoleVariantDefinition candidate in candidates)
+        {
+            candidate.Enabled = config.DClassVariantsEnabled && candidate.VariantId switch
+            {
+                "dclass.d9341.survivor" => config.DClassD9341Enabled,
+                "dclass.d11424.veteran" => config.DClassD11424VeteranEnabled,
+                "dclass.d7294.musician" => config.DClassD7294Enabled,
+                "dclass.d00341.observer" => config.DClassD00341Enabled,
+                "dclass.d20384.experimenter" => config.DClassD20384Enabled,
+                "dclass.d11424.lucky" => config.DClassD11424LuckyEnabled,
+                "dclass.d2179.disaster-survivor" => config.DClassD2179Enabled,
+                "dclass.d217.infection-carrier" => config.DClassD217Enabled,
+                _ => false,
+            };
+            candidate.InitialHealth = candidate.VariantId switch
+            {
+                "dclass.d9341.survivor" => config.DClassD9341Health,
+                "dclass.d11424.veteran" => config.DClassVeteranHealth,
+                "dclass.d7294.musician" => config.DClassMusicianHealth,
+                "dclass.d00341.observer" => config.DClassObserverHealth,
+                "dclass.d20384.experimenter" => config.DClassExperimenterHealth,
+                "dclass.d11424.lucky" => config.DClassLuckyHealth,
+                "dclass.d2179.disaster-survivor" => config.DClassDisasterSurvivorHealth,
+                "dclass.d217.infection-carrier" => config.DClassInfectionCarrierHealth,
+                _ => candidate.InitialHealth,
+            };
+        }
+
+        return candidates;
+    }
+
+    private IReadOnlyList<RoleVariantDefinition> ConfigureScientistCandidates(IReadOnlyList<RoleVariantDefinition> candidates)
+    {
+        foreach (RoleVariantDefinition candidate in candidates)
+        {
+            candidate.Enabled = config.ScientistVariantsEnabled && candidate.VariantId switch
+            {
+                "doctor.bright" => config.DrBrightEnabled,
+                "doctor.clef" => config.DrClefEnabled,
+                "doctor.kondraki" => config.DrKondrakiEnabled,
+                "doctor.gears" => config.DrGearsEnabled,
+                "scientist.iceberg" => config.DrIcebergEnabled,
+                "scientist.light" => config.DrLightEnabled,
+                "scientist.maynard" => config.DrMaynardEnabled,
+                _ => false,
+            };
+            candidate.InitialHealth = candidate.VariantId switch
+            {
+                "doctor.bright" => config.DrBrightHealth,
+                "doctor.clef" => config.DrClefHealth,
+                "doctor.kondraki" => config.DrKondrakiHealth,
+                "doctor.gears" => config.DrGearsHealth,
+                "scientist.iceberg" => config.DrIcebergHealth,
+                "scientist.light" => config.DrLightHealth,
+                "scientist.maynard" => config.DrMaynardHealth,
+                _ => candidate.InitialHealth,
+            };
+        }
+
+        return candidates;
     }
 
     private static void SetVariantConfig(

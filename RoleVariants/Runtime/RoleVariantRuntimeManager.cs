@@ -2,9 +2,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using EmergencyEvents.Director;
 using EmergencyEvents.RoleVariants.Abilities;
 using EmergencyEvents.RoleVariants.Definitions;
 using EmergencyEvents.RoleVariants.Presentation;
+using EmergencyEvents.RoleVariants.Humans;
 using Exiled.API.Features;
 using Exiled.Events.EventArgs.Player;
 using MEC;
@@ -24,8 +26,14 @@ public sealed class RoleVariantRuntimeManager
     private readonly AbilityRuntime abilityRuntime = new AbilityRuntime();
     private readonly Scp939PassiveAbilityService passiveAbilities;
     private readonly Scp939ActiveAbilityService activeAbilities;
+    private readonly M07MovementModifierService movementModifiers = new M07MovementModifierService();
+    private readonly M07OwnedEffectService ownedEffects = new M07OwnedEffectService();
+    private readonly M07ModifierLeaseService modifierLeases = new M07ModifierLeaseService();
+    private readonly ResearchScpItemPool researchItems;
+    private readonly DClassVariantRuntimeService dClassAbilities;
+    private readonly ScientistVariantRuntimeService scientistAbilities;
     private readonly AbilityBindingService bindings = new AbilityBindingService();
-    private readonly VariantBadgeService badges = new VariantBadgeService();
+    private readonly VariantBadgeService badges;
     private CoroutineHandle runtimeHandle;
     private bool runtimeLoopRunning;
     private long runtimeLoopGeneration;
@@ -36,8 +44,30 @@ public sealed class RoleVariantRuntimeManager
         this.config = config ?? throw new ArgumentNullException(nameof(config));
         this.hud = hud ?? throw new ArgumentNullException(nameof(hud));
         this.isEmergencyEventsActive = isEmergencyEventsActive ?? throw new ArgumentNullException(nameof(isEmergencyEventsActive));
-        passiveAbilities = new Scp939PassiveAbilityService(config);
-        activeAbilities = new Scp939ActiveAbilityService(config);
+        badges = new VariantBadgeService(GetFactionOverride);
+        passiveAbilities = new Scp939PassiveAbilityService(config, GetFactionOverride);
+        activeAbilities = new Scp939ActiveAbilityService(config, GetFactionOverride);
+        researchItems = new ResearchScpItemPool(config.ResearchScp207Enabled, config.ResearchScp018Enabled, config.ResearchScp268Enabled, config.ResearchScp1853Enabled);
+        dClassAbilities = new DClassVariantRuntimeService(
+            config,
+            hud,
+            movementModifiers,
+            ownedEffects,
+            modifierLeases,
+            researchItems,
+            new ProductionRandomSource(),
+            GetFactionOverride,
+            roundId => CanRun(roundId));
+        scientistAbilities = new ScientistVariantRuntimeService(
+            config,
+            hud,
+            movementModifiers,
+            ownedEffects,
+            modifierLeases,
+            researchItems,
+            new ProductionRandomSource(),
+            GetFactionOverride,
+            roundId => CanRun(roundId));
         RegisterDefinitions();
         RegisterBehaviors();
     }
@@ -53,7 +83,16 @@ public sealed class RoleVariantRuntimeManager
         double now = Now;
         return players.Values
             .OrderBy(entry => entry.State.PlayerId)
-            .Select(entry => $"Player={entry.State.PlayerId};Variant={entry.State.Definition.VariantId};Alive={entry.State.IsAlive};Cooldowns={FormatCooldowns(entry.State, now)}")
+            .Select(entry =>
+            {
+                RoleVariantDefinition definition = entry.State.Definition;
+                RoleFaction faction = GetFactionOverride(entry.State.PlayerId) ?? definition.Faction;
+                string slots = string.Join(",", definition.ActiveAbilities.OrderBy(ability => ability.Slot).Select(ability => $"{(int)ability.Slot}:{ability.AbilityId}"));
+                string badge = definition.Badge is null
+                    ? "NONE"
+                    : $"{definition.Badge.Visibility}/Overhead={definition.Badge.ShowOverhead}/PlayerList={definition.Badge.ShowInPlayerList}";
+                return $"Player={entry.State.PlayerId};Variant={definition.VariantId};FactionIdentity={faction};Alive={entry.State.IsAlive};ActiveSlots={slots};Badge={badge};Cooldowns={FormatCooldowns(entry.State, now)}";
+            })
             .ToArray();
     }
 
@@ -119,6 +158,8 @@ public sealed class RoleVariantRuntimeManager
             try
             {
                 passiveAbilities.Register(player, state);
+                dClassAbilities.Register(player, state);
+                scientistAbilities.Register(player, state);
             }
             catch (Exception exception)
             {
@@ -158,12 +199,46 @@ public sealed class RoleVariantRuntimeManager
             return;
         }
 
+        if (players.ContainsKey(player.Id))
+        {
+            LogDebug(currentRoundId, "OpeningTeamTitleSupersededByVariantBadge", $"Player={player.Id};Variant={players[player.Id].State.Definition.VariantId}");
+            return;
+        }
+
         badges.Register(player, OpeningTeamBadgeFactory.Create(title.Trim()));
     }
 
     public void HandleChangingRole(int playerId)
     {
         CleanupPlayer(playerId, "RoleChanging");
+        long scheduledRoundId = currentRoundId;
+        Timing.CallDelayed(0.1f, () =>
+        {
+            if (currentRoundId == scheduledRoundId && CanRun(scheduledRoundId))
+            {
+                badges.RefreshAll();
+            }
+        });
+    }
+
+    public void HandleChangingRole(ChangingRoleEventArgs ev)
+    {
+        bool preserveDClassDeathEvent = dClassAbilities.HandleChangingRole(ev);
+        bool preserveBright = scientistAbilities.HandleChangingRole(ev);
+        if (!preserveDClassDeathEvent && !preserveBright)
+        {
+            HandleChangingRole(ev.Player.Id);
+            return;
+        }
+
+        if (players.TryGetValue(ev.Player.Id, out VariantRuntimeEntry? entry))
+        {
+            entry.PreserveAfterDeath = true;
+            LogInfo(entry.State.RoundId,
+                preserveBright ? "BrightStatePreservedForTransferCheck" : "DClassStatePreservedForDeathEvent",
+                $"Player={ev.Player.Id};Variant={entry.State.Definition.VariantId};Reason={ev.Reason}");
+        }
+
         long scheduledRoundId = currentRoundId;
         Timing.CallDelayed(0.1f, () =>
         {
@@ -194,12 +269,22 @@ public sealed class RoleVariantRuntimeManager
         CleanupPlayer(playerId, "Disconnect");
     }
 
-    public void HandlePlayerDied(int playerId) => CleanupPlayer(playerId, "Death");
+    public void HandlePlayerDied(int playerId)
+    {
+        if (ShouldPreserveAfterDeath(playerId))
+        {
+            return;
+        }
+
+        CleanupPlayer(playerId, "Death");
+    }
 
     public void HandleHurting(HurtingEventArgs ev)
     {
         if (CanRun(currentRoundId))
         {
+            dClassAbilities.HandleHurting(ev, currentRoundId);
+            scientistAbilities.HandleHurting(ev, currentRoundId);
             passiveAbilities.HandleHurting(ev, currentRoundId);
         }
     }
@@ -208,12 +293,84 @@ public sealed class RoleVariantRuntimeManager
     {
         if (CanRun(currentRoundId))
         {
+            dClassAbilities.HandleHurt(ev, currentRoundId);
+            scientistAbilities.HandleHurt(ev, currentRoundId);
             passiveAbilities.HandleHurt(ev, currentRoundId);
         }
     }
 
+    public void HandleDied(DiedEventArgs ev)
+    {
+        if (CanRun(currentRoundId))
+        {
+            dClassAbilities.HandleDied(ev, currentRoundId);
+            bool preserveBright = scientistAbilities.HandleDied(ev, currentRoundId);
+            if (players.TryGetValue(ev.Player.Id, out VariantRuntimeEntry? entry))
+            {
+                entry.PreserveAfterDeath = preserveBright;
+            }
+        }
+    }
+
+    public void HandleShooting(ShootingEventArgs ev)
+    {
+        if (CanRun(currentRoundId))
+        {
+            dClassAbilities.HandleShooting(ev, currentRoundId);
+            scientistAbilities.HandleShooting(ev, currentRoundId);
+        }
+    }
+
+    public void HandleInteractingDoor(InteractingDoorEventArgs ev)
+    {
+        if (CanRun(currentRoundId))
+        {
+            scientistAbilities.HandleInteractingDoor(ev, currentRoundId);
+        }
+    }
+
+    public void HandleUsingItem(UsingItemEventArgs ev)
+    {
+        if (CanRun(currentRoundId))
+        {
+            dClassAbilities.HandleUsingItem(ev, currentRoundId);
+            scientistAbilities.HandleUsingItem(ev, currentRoundId);
+        }
+    }
+
+    public void HandleThrownProjectile(ThrownProjectileEventArgs ev)
+    {
+        if (CanRun(currentRoundId))
+        {
+            dClassAbilities.HandleThrownProjectile(ev, currentRoundId);
+        }
+    }
+
+    public void HandleReceivingEffect(ReceivingEffectEventArgs ev)
+    {
+        if (CanRun(currentRoundId))
+        {
+            scientistAbilities.HandleReceivingEffect(ev, currentRoundId);
+        }
+    }
+
+    public bool ShouldPreserveAfterDeath(int playerId) => scientistAbilities.ShouldPreserveAfterDeath(playerId);
+
     public void CleanupPlayer(int playerId, string reason)
     {
+        try
+        {
+            dClassAbilities.Cleanup(playerId);
+            scientistAbilities.Cleanup(playerId);
+            ownedEffects.ReleasePlayer(playerId);
+            movementModifiers.ReleasePlayer(playerId);
+            modifierLeases.ClearPlayer(playerId);
+        }
+        catch (Exception exception)
+        {
+            LogWarn(currentRoundId, "HumanAbilityCleanupFailed", $"Player={playerId};Reason={exception.GetType().Name}");
+        }
+
         try
         {
             passiveAbilities.ClearTargetEffects(playerId);
@@ -310,6 +467,11 @@ public sealed class RoleVariantRuntimeManager
 
         bindings.Clear();
         badges.Clear();
+        dClassAbilities.CleanupRound();
+        scientistAbilities.CleanupRound();
+        movementModifiers.Clear();
+        ownedEffects.Clear();
+        modifierLeases.Clear();
         hud.ClearOwner("M07");
         StopRuntimeLoopIfEmpty();
         long oldRoundId = currentRoundId;
@@ -349,11 +511,91 @@ public sealed class RoleVariantRuntimeManager
         }
 
         definitions.Register(RoleVariantCatalog.CreateChaosInfiltrator());
+
+        foreach (RoleVariantDefinition definition in ConfigureDClassDefinitions())
+        {
+            if (definition.Enabled)
+            {
+                definitions.Register(definition);
+            }
+        }
+
+        foreach (RoleVariantDefinition definition in ConfigureScientistDefinitions())
+        {
+            if (definition.Enabled)
+            {
+                definitions.Register(definition);
+            }
+        }
+    }
+
+    private IEnumerable<RoleVariantDefinition> ConfigureDClassDefinitions()
+    {
+        foreach (RoleVariantDefinition definition in DClassVariantCatalog.Create())
+        {
+            definition.Enabled = config.DClassVariantsEnabled && definition.VariantId switch
+            {
+                "dclass.d9341.survivor" => config.DClassD9341Enabled,
+                "dclass.d11424.veteran" => config.DClassD11424VeteranEnabled,
+                "dclass.d7294.musician" => config.DClassD7294Enabled,
+                "dclass.d00341.observer" => config.DClassD00341Enabled,
+                "dclass.d20384.experimenter" => config.DClassD20384Enabled,
+                "dclass.d11424.lucky" => config.DClassD11424LuckyEnabled,
+                "dclass.d2179.disaster-survivor" => config.DClassD2179Enabled,
+                "dclass.d217.infection-carrier" => config.DClassD217Enabled,
+                _ => false,
+            };
+            definition.InitialHealth = definition.VariantId switch
+            {
+                "dclass.d9341.survivor" => config.DClassD9341Health,
+                "dclass.d11424.veteran" => config.DClassVeteranHealth,
+                "dclass.d7294.musician" => config.DClassMusicianHealth,
+                "dclass.d00341.observer" => config.DClassObserverHealth,
+                "dclass.d20384.experimenter" => config.DClassExperimenterHealth,
+                "dclass.d11424.lucky" => config.DClassLuckyHealth,
+                "dclass.d2179.disaster-survivor" => config.DClassDisasterSurvivorHealth,
+                "dclass.d217.infection-carrier" => config.DClassInfectionCarrierHealth,
+                _ => definition.InitialHealth,
+            };
+            yield return definition;
+        }
+    }
+
+    private IEnumerable<RoleVariantDefinition> ConfigureScientistDefinitions()
+    {
+        foreach (RoleVariantDefinition definition in ScientistVariantCatalog.Create())
+        {
+            definition.Enabled = config.ScientistVariantsEnabled && definition.VariantId switch
+            {
+                "doctor.bright" => config.DrBrightEnabled,
+                "doctor.clef" => config.DrClefEnabled,
+                "doctor.kondraki" => config.DrKondrakiEnabled,
+                "doctor.gears" => config.DrGearsEnabled,
+                "scientist.iceberg" => config.DrIcebergEnabled,
+                "scientist.light" => config.DrLightEnabled,
+                "scientist.maynard" => config.DrMaynardEnabled,
+                _ => false,
+            };
+            definition.InitialHealth = definition.VariantId switch
+            {
+                "doctor.bright" => config.DrBrightHealth,
+                "doctor.clef" => config.DrClefHealth,
+                "doctor.kondraki" => config.DrKondrakiHealth,
+                "doctor.gears" => config.DrGearsHealth,
+                "scientist.iceberg" => config.DrIcebergHealth,
+                "scientist.light" => config.DrLightHealth,
+                "scientist.maynard" => config.DrMaynardHealth,
+                _ => definition.InitialHealth,
+            };
+            yield return definition;
+        }
     }
 
     private void RegisterBehaviors()
     {
         activeAbilities.Register(abilityRegistry, CanActivateForVariant);
+        dClassAbilities.RegisterBehaviors(abilityRegistry, CanActivateForVariant);
+        scientistAbilities.RegisterBehaviors(abilityRegistry, CanActivateForVariant);
     }
 
     private void EnsureRuntimeLoop()
@@ -374,6 +616,10 @@ public sealed class RoleVariantRuntimeManager
         while (runtimeLoopRunning && generation == runtimeLoopGeneration && CanRun(expectedRoundId))
         {
             double now = Now;
+            movementModifiers.Tick(now);
+            ownedEffects.Tick(now);
+            modifierLeases.PruneExpired(now);
+            scientistAbilities.TickRound(expectedRoundId, now);
             foreach (VariantRuntimeEntry entry in players.Values.ToArray())
             {
                 if (!CanRun(expectedRoundId) || entry.State.RoundId != expectedRoundId)
@@ -383,6 +629,11 @@ public sealed class RoleVariantRuntimeManager
 
                 if (!entry.Player.IsConnected || !entry.Player.IsAlive)
                 {
+                    if (entry.Player.IsConnected && entry.PreserveAfterDeath)
+                    {
+                        continue;
+                    }
+
                     CleanupPlayer(entry.Player.Id, entry.Player.IsConnected ? "DeathObserved" : "DisconnectObserved");
                     continue;
                 }
@@ -391,12 +642,20 @@ public sealed class RoleVariantRuntimeManager
                 {
                     passiveAbilities.Tick(entry.Player.Id, expectedRoundId, now);
                     activeAbilities.Tick(entry.Player.Id, expectedRoundId, now);
+                    dClassAbilities.Tick(entry.Player.Id, expectedRoundId, now);
                     UpdateAbilityHud(entry, now);
                 }
                 catch (Exception exception)
                 {
                     LogWarn(expectedRoundId, "RuntimeTickFailed", $"Player={entry.Player.Id};Variant={entry.State.Definition.VariantId};Reason={exception.GetType().Name}");
                 }
+            }
+
+            if (!ShouldKeepRuntimeLoop())
+            {
+                runtimeLoopRunning = false;
+                runtimeLoopGeneration++;
+                yield break;
             }
 
             yield return Timing.WaitForSeconds(RuntimeIntervalSeconds);
@@ -450,7 +709,7 @@ public sealed class RoleVariantRuntimeManager
             {
                 double remaining = entry.State.CooldownRemaining(ability.AbilityId, now);
                 string status = remaining <= 0d ? "READY" : $"{Math.Ceiling(remaining):0}s";
-                return $"[{(int)ability.Slot}] {ability.DisplayName} · {status}";
+                return $"[{bindings.DescribeSlot(entry.Player.Id, ability.Slot)}] {ability.DisplayName} · {status}";
             }));
         string identity = $"{definition.HintIdentity}\n身份：{GetIdentityDescription(definition)}\n{activeLines}\n{passiveLines}";
         hud.Publish(
@@ -485,7 +744,7 @@ public sealed class RoleVariantRuntimeManager
         {
             double remaining = entry.State.CooldownRemaining(ability.AbilityId, now);
             string status = remaining <= 0d ? "READY" : $"{Math.Ceiling(remaining):0}s";
-            lines.Add($"[{(int)ability.Slot}] {ability.DisplayName}  {status}");
+            lines.Add($"[{bindings.DescribeSlot(entry.Player.Id, ability.Slot)}] {ability.DisplayName}  {status}");
         }
 
         if (entry.State.Definition.ActiveAbilities.Count == 0)
@@ -505,7 +764,26 @@ public sealed class RoleVariantRuntimeManager
 
     private static string GetIdentityDescription(RoleVariantDefinition definition)
     {
-        return definition.Faction == RoleFaction.Chaos ? "Chaos 阵营开局职业" : "SCP Variant";
+        return definition.Faction switch
+        {
+            RoleFaction.Scp => "SCP 阵营特殊身份",
+            RoleFaction.Foundation => "Foundation 特殊身份",
+            RoleFaction.Chaos => "Chaos 阵营开局职业",
+            RoleFaction.ClassD => "D-Class 特殊身份",
+            _ => "特殊身份",
+        };
+    }
+
+    private RoleFaction? GetFactionOverride(int playerId)
+    {
+        if (players.TryGetValue(playerId, out VariantRuntimeEntry? entry)
+            && entry.State.IsActive(currentRoundId)
+            && entry.State.Definition.HumanVariantKind == HumanVariantKind.SpecialAlignment)
+        {
+            return entry.State.Definition.Faction;
+        }
+
+        return null;
     }
 
     private static string FormatCooldowns(PlayerVariantState state, double now)
@@ -537,12 +815,20 @@ public sealed class RoleVariantRuntimeManager
 
     private void StopRuntimeLoopIfEmpty()
     {
-        if (players.Count == 0 && runtimeLoopRunning)
+        if (!ShouldKeepRuntimeLoop() && runtimeLoopRunning)
         {
             Timing.KillCoroutines(runtimeHandle);
             runtimeLoopRunning = false;
             runtimeLoopGeneration++;
         }
+    }
+
+    private bool ShouldKeepRuntimeLoop()
+    {
+        return players.Count > 0
+            || movementModifiers.LeaseCount > 0
+            || ownedEffects.LeaseCount > 0
+            || modifierLeases.Count > 0;
     }
 
     private bool CanRun(long roundId)
@@ -583,5 +869,6 @@ public sealed class RoleVariantRuntimeManager
         public double IdentityExpiresAt { get; set; }
         public bool CompactHudPublished { get; set; }
         public double NextAbilityHudRefreshAt { get; set; }
+        public bool PreserveAfterDeath { get; set; }
     }
 }

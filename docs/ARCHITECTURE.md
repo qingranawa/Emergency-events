@@ -31,7 +31,17 @@ Round Start
 
 **Must not do**：不选择事件来源，不实现危机，不修改原版 Primary Wave 的职业、装备或阵营决定。
 
-开局 SCP 角色从合法候选池抽取时，`SCP-939` 最多允许两只；其他 SCP 物种每局最多一只。双 939 是合法随机结果，不代表每局强制出现两只；该规则只约束 M01 开局编制，不影响 M02 原版 Primary Wave。
+### M07 — Opening Role & Ability System
+
+**Purpose**：消费 M01 的开局槽位，分配具体 Variant，并负责 Variant 身份、技能、HUD、gameplay Badge 和回合内生命周期。M01 仍拥有总槽位与人口档位；M07 不处理 M02 中途 Primary Wave/Mini-Wave。
+
+**Phase 1**：Security Opening Pool 按 1:1 配成 Vanilla Facility Guard 与真实 Chaos Conscript BaseRole 的 Chaos Infiltrator；开局 SCP roster 由 M07 抽取，普通 SCP 与 `scp939.53`、`scp939.89`、`scp939.101` 共用同一 selection pool。三个 939 Variant 各自 `MaxPerRound=1`，可以同局出现；旧的“两只 939”规则已删除。
+
+**Phase 2**：按冻结的小人口配额为 D-Class 和 Scientist 槽位选择唯一特殊 Variant：0–10 个槽位分别固定为 0、1、1、2、3、3、4、5、6、6、7 个特殊角色；更多槽位按 70% 四舍五入，并在至少两个槽位时保留一个 Vanilla 槽位。D-Class 的八个 Variant、四天启、Iceberg、Light 和 Maynard 都沿用 Variant lifecycle、Ability Runtime、SSS binding、Shared HUD、统一阵营判断和 Badge projection。Scientist 分配先选最多一个四天启成员；SCP-079 在本局 opening roster 且特殊配额至少为两个时必须再分配 Maynard。Maynard 的 M07 faction override 会让 M07 敌友、目标筛选和 Badge 视图把他视为 SCP，但不会更改原生 Scientist Role/Team。原生 `RoundSummary` 按 `ReferenceHub.GetTeam()` 统计胜负阵营，因此 Maynard 仍按 Scientist Team 参与基础游戏胜负统计。
+
+**已确认的外部限制**：Maynard 的死亡转移会选择并等待复核最近的人类候选，但当前没有安全的原子玩家身体/控制/物品状态交换 API，因此保持 `PreparedButUnsupported`，不消耗次数、不执行假接管。四天启和 Maynard 的 `ShowInPlayerList=true` 保留在 Badge model，EXILED 9.14.2 没有不覆盖 staff/server Rank 的独立 gameplay Player List 投影 API。Dr. Light 的门交互速度子项也没有 per-player API；移动速度 aura 正常运行，并记录受限子项。
+
+**Must not do**：M07 不新增或删除 M01 槽位，不重复 Variant，不接管 M02 reinforcement；Phase 3 的 MTF/普通 CI/Guard 和其他 SCP 强化、049 污染、Event Pack、BIO、WorldEffect、O4 扩展仍不属于当前实现范围。
 
 ## M02 — Reinforcement Integration
 

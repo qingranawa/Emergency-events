@@ -17,11 +17,13 @@ namespace EmergencyEvents.RoleVariants.Runtime;
 public sealed class Scp939ActiveAbilityService
 {
     private readonly RoleVariantConfig config;
+    private readonly Func<int, RoleFaction?> factionOverride;
     private readonly Dictionary<int, StealthEffectState> stealthEffects = new Dictionary<int, StealthEffectState>();
 
-    public Scp939ActiveAbilityService(RoleVariantConfig config)
+    public Scp939ActiveAbilityService(RoleVariantConfig config, Func<int, RoleFaction?>? factionOverride = null)
     {
         this.config = config ?? throw new ArgumentNullException(nameof(config));
+        this.factionOverride = factionOverride ?? (_ => null);
     }
 
     public void Register(AbilityRegistry registry, Func<PlayerVariantState, string, bool> canActivate)
@@ -139,7 +141,7 @@ public sealed class Scp939ActiveAbilityService
         foreach (Player target in Player.Enumerable)
         {
             if (!target.IsConnected || !target.IsAlive || target.Id == source.Id
-                || !AreEnemies(source.Role.Type.ToString(), target.Role.Type.ToString()))
+                || !AreEnemies(source, target))
             {
                 continue;
             }
@@ -192,11 +194,11 @@ public sealed class Scp939ActiveAbilityService
         return requestedDistance;
     }
 
-    private static bool AreEnemies(string sourceRole, string targetRole)
+    private bool AreEnemies(Player source, Player target)
     {
-        RoleFaction source = FactionIdentity.Resolve(sourceRole);
-        RoleFaction target = FactionIdentity.Resolve(targetRole);
-        return source != RoleFaction.Unknown && target != RoleFaction.Unknown && source != target;
+        RoleFaction sourceFaction = FactionIdentity.Resolve(source.Role.Type.ToString(), factionOverride(source.Id));
+        RoleFaction targetFaction = FactionIdentity.Resolve(target.Role.Type.ToString(), factionOverride(target.Id));
+        return sourceFaction != RoleFaction.Unknown && targetFaction != RoleFaction.Unknown && sourceFaction != targetFaction;
     }
 
     private static Player? GetPlayer(int playerId) => Player.Enumerable.FirstOrDefault(player => player.Id == playerId);

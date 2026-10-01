@@ -97,7 +97,13 @@ public sealed class OpeningRoleAllocationResult
         string? securityFallbackReason,
         bool foundationUsesElevatorA,
         bool isEnabled = true,
-        IEnumerable<string>? candidateScpVariantIds = null)
+        IEnumerable<string>? candidateScpVariantIds = null,
+        IEnumerable<string>? selectedDClassVariantIds = null,
+        IEnumerable<string>? selectedScientistVariantIds = null,
+        IEnumerable<string>? candidateDClassVariantIds = null,
+        IEnumerable<string>? candidateScientistVariantIds = null,
+        IEnumerable<string>? humanFallbackReasons = null,
+        bool maynardEligible = false)
     {
         RoundId = roundId;
         Assignments = assignments.ToArray();
@@ -109,6 +115,12 @@ public sealed class OpeningRoleAllocationResult
         FoundationUsesElevatorA = foundationUsesElevatorA;
         IsEnabled = isEnabled;
         CandidateScpVariantIds = candidateScpVariantIds?.ToArray() ?? Array.Empty<string>();
+        SelectedDClassVariantIds = selectedDClassVariantIds?.ToArray() ?? Array.Empty<string>();
+        SelectedScientistVariantIds = selectedScientistVariantIds?.ToArray() ?? Array.Empty<string>();
+        CandidateDClassVariantIds = candidateDClassVariantIds?.ToArray() ?? Array.Empty<string>();
+        CandidateScientistVariantIds = candidateScientistVariantIds?.ToArray() ?? Array.Empty<string>();
+        HumanFallbackReasons = humanFallbackReasons?.Distinct(StringComparer.Ordinal).ToArray() ?? Array.Empty<string>();
+        MaynardEligible = maynardEligible;
     }
 
     public long RoundId { get; }
@@ -130,4 +142,16 @@ public sealed class OpeningRoleAllocationResult
     public bool IsEnabled { get; }
 
     public IReadOnlyList<string> CandidateScpVariantIds { get; }
+
+    public IReadOnlyList<string> SelectedDClassVariantIds { get; }
+
+    public IReadOnlyList<string> SelectedScientistVariantIds { get; }
+
+    public IReadOnlyList<string> CandidateDClassVariantIds { get; }
+
+    public IReadOnlyList<string> CandidateScientistVariantIds { get; }
+
+    public IReadOnlyList<string> HumanFallbackReasons { get; }
+
+    public bool MaynardEligible { get; }
 }

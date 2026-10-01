@@ -20,7 +20,7 @@
 
 M01 锁定 `RoundComposition.ScpCount`、`SecurityOpeningPoolCount`、Class-D 和 Scientist 槽位，并持有唯一的 `RoundCoreState.RoundId`。M07 只在开局分配回调中消费这些槽位；M02 中途刷新不会调用 M07 allocator。
 
-`RoleVariantDefinition` 使用稳定 `VariantId`，定义 BaseRole、Faction、初始生命值、被动/主动技能、Badge 和选择约束。`ScpRosterAllocator` 用注入的 `IRandomSource` 做加权抽取，并按 VariantId 应用 `Unique`/`MaxPerRound`。正常 SCP roster 来自原 Round Core roster，通用 SCP-939 项由 `scp939.53`、`scp939.89` 和 `scp939.101` 替代；三者各自最多一次，可以同局出现。全局关闭 SCP Variant 系统，或单独关闭全部三种 939 Variant 时，allocator 使用无技能的 Vanilla SCP-939 fallback；旧的 BaseRole 两只限制已移除。
+`RoleVariantDefinition` 使用稳定 `VariantId`，定义 BaseRole、Faction、初始生命值、被动/主动技能、Badge 和选择约束。`ScpRosterAllocator` 用注入的 `IRandomSource` 做加权抽取，并按 VariantId 应用 `Unique`/`MaxPerRound`。正常 SCP roster 来自原 Round Core roster，通用 SCP-939 项由 `scp939.53`、`scp939.89` 和 `scp939.101` 替代；三者各自最多一次，可以同局出现。全局关闭 SCP Variant 系统，或单独关闭全部三种 939 Variant 时，allocator 使用无技能的 Vanilla SCP-939 fallback；M07 开启时旧的 BaseRole 两只限制已移除。若关闭整个 `RoleVariants.Enabled`，兼容路径继续使用 M01 `ScpRolePolicy`，SCP-939 最多两只、其他 SCP 物种最多各一只。
 
 M07 Security pool 先组成 `floor(N/2)` 个 Guard + Chaos Infiltrator 对；奇数剩余槽留给 Vanilla Facility Guard，fallback code 为 `SecuritySplitOddSlotFallback`。现有 16–45 人编制行的 Security pool 均为偶数。Chaos Infiltrator 使用真实 `ChaosConscript` BaseRole，从回合开始就是 Chaos 阵营。
 

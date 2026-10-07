@@ -4,7 +4,7 @@
 
 它审查的是玩家在一局 SCP:SL 中经历的事件。`L3`、`BIO`、`Target=4`、`MTF_SURFACE`、`E11-SR`、`Timer=60`、`WorldEffect` 和 `Cleanup` 属于 Runtime Specification。参数齐全不等于玩法完整；能被 API 实现也不等于值得加入。
 
-后续的 MTF Mission Identity Matrix、样板事件、社区/服务器/原著调研与 47 张事件复审都使用本规范。本轮不为现有事件打分或裁决。
+单位使命与“为什么是它”由 [MISSION_IDENTITY](MISSION_IDENTITY.md) 定义；本规范回答事件设计如何完整、可玩、可审查。后续样板事件、社区/服务器/原著调研与 47 张事件复审都应同时使用两者。本轮不为现有事件打分或裁决。
 
 ## 1. 设计对象与阶段
 

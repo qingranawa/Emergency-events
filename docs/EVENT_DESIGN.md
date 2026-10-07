@@ -1,8 +1,10 @@
 # 紧急事件插件事件设计稿
 
-> 设计状态：RX 式事件内容规格，面向后续 Event Pack 实现。
+> 设计状态：事件内容规格；Director Header 已按当前本地 M01–M07 契约迁移，未决字段不是可注册配置。
 >
-> 本文允许事件拥有独立的刷新、目标、系统和胜利条件。设计稿完成不代表事件已经注册或通过实服验证；当前代码中已经接入的正式 Event Pack 仍以仓库现行契约为准。
+> 本文保留 47 张事件卡的玩法。当前生产 Event Pack 未注册；规格完成不代表实现或实服验证完成。
+>
+> 本文负责事件身份、目标、人数、装备、地点、关系、胜负、执行前提与实现切片。模块所有权以 [ARCHITECTURE](ARCHITECTURE.md) / [RUNTIME_CONTRACTS](RUNTIME_CONTRACTS.md) 为准；开发接线以 [EVENT_PACK_DEVELOPMENT](EVENT_PACK_DEVELOPMENT.md) 为准，M07 角色以当前源码为准。
 
 ## 0. 总设计：把事件做成可以插入回合的场景
 
@@ -84,33 +86,9 @@ Emergency Events 参考 Gmod RXSEND Breach 的多阵营结构，也吸收 SCP: 5
 
 ### 0.3 刷新流程与事件运行分开
 
-简单事件：
+事件使用统一的启动事务：`Prepare → Reserve → Apply Role → Teleport → Loadout → Relation → HUD/Badge → Commit`。Required 步骤失败时按 Event Pack runtime contract 回滚，只撤销本实例拥有的修改。
 
-~~~text
-选择事件
-→ 选择参与者
-→ 传送到刷新地点
-→ 设置角色和装备
-→ 设置阵营关系
-→ 播放广播
-→ 刷新完成，事件流程结束
-~~~
-
-复杂事件：
-
-~~~text
-选择事件
-→ 选择参与者
-→ 传送到刷新地点
-→ 设置角色和装备
-→ 建立事件系统
-→ 播放广播
-→ 监听目标、阶段和胜负
-→ 事件完成或失败
-→ 清理事件系统
-~~~
-
-事件流程结束只表示 Director 不再占用这次调度位置。参与者仍然继续留在回合里。事件运行状态只有在确实存在持续目标、特殊关系、阶段、计时器或胜负条件时才保留。
+SpawnOnly 在成功刷新后可以结束调度流程；Objective/System/Chain 继续监听目标与阶段。Director 周期完成不等于销毁所有事件所有权：只要参与者仍需要事件身份、关系或显示，相应 participant/resource lease 就必须保留到明示的释放边界。这些 lease 尚待实现，不能用“刷新完成”无条件清理，也不能永久无人管理。
 
 ### 0.4 内容优先原则
 
@@ -134,10 +112,13 @@ D-LRC、Crisis、FDI 和 Event Director 的作用是帮助事件找到合适的�
 
 ### 0.5 条件写法约定
 
-- `L0–L5` 只表示 `EventResponseLevel`，也就是事件对 D-LRC 最低响应等级的要求，不是 Crisis 的严重程度。
-- `BIO`、`SYS`、`CON`、`SEC`、`GOI`、`WAR`、`END` 表示 Crisis Tag；同一行写多个标签时，默认是全部同时成立。
-- `E/D/C/B/A` 表示回合开始时锁定的人口档位；事件启动前只按 `TargetPersonnel`、`MinimumPersonnel` 和实际 Spectator 数量重算可刷人数，不临时切换人口档位。
-- `刷新条件` 由 Event Director 判断；Event Pack 在真正启动前必须重新验证条件，失败就回滚，不消费事件成本或专业响应。
+`L0–L5` 表示 `EventResponseLevel`，要求 D-LRC `FinalLevel` 达标；Crisis 没有 Severity。`BIO/SYS/CON/SEC/GOI/WAR/END` 是独立 Crisis Tags；正文的斜杠或“或”必须按每卡 Alternative Eligibility 解释，不能自动转为 AND。
+
+**Director Revalidation：** M05 使用 latest `DirectorContext` 在候选筛选、Selected 计划重验证、Start 与 Commit 前验证 `RequiredResponseLevel`、`RequiredCrisisTags`、锁定 `PopulationTier`、Available Personnel、Professional Response/Episode、FacilityState、RoundId 和 Evaluation validity。`TryStart` / `RevalidateBeforeCommit` 已提供重验证；`Commit` 的 latestContext 是可选参数，未来调用方必须传入，不能声称任何 Commit 都自动受保护。
+
+**Execution Preconditions：** Event Pack 只检查选中玩家仍可使用、目标房间/物品仍存在、安全 SpawnLocation、Role 转换与装备发放成功、Door/Generator/Warhead 等执行对象可访问、event-exclusive 资源可取得。失败向 M05 报告，按事务回滚。
+
+Event Pack 不得重新计算 D-LRC、Crisis、FDI、PopulationTier、Professional Eligibility 或 Director source arbitration。原始事实存在不表示 M05 已支持额外资格谓词；缺失的 AnyOf / Fact Provider 接线必须保持 Pending。
 
 ### 0.6 人口档位与事件预算
 
@@ -151,13 +132,15 @@ D-LRC、Crisis、FDI 和 Event Director 的作用是帮助事件找到合适的�
 | B | 32–37 | SCP 5–6、设施警卫5、混沌5、D级11–14、科研人员6–7 | 可以形成双组协同或一支复杂目标小队 |
 | A | 38–45 | SCP 6–7、设施警卫6、混沌6、D级13–17、科研人员7–9 | 才允许大型链式事件和多角色编制 |
 
-每张参与者事件卡必须有自己的“人口编制与装备”表。表中人数是该档位的 `TargetPersonnel`，并同时写明职业组成和装备；事件启动时再与实际可用 Spectator 数量取小值，但不得低于该事件的最低人数。系统事件不刷新玩家，必须明确写出“无人员、无装备”。
+每张参与者事件卡必须有自己的“人口编制与装备”表。表中人数是该档位的 `TargetPersonnel`，并同时写明职业组成和装备；M05 按 `MinimumPersonnel` 与 `AllowDownscale` 解析最终人数：允许缩减才取 Target 与 Available 的较小值；禁止缩减则要求足额。原稿没有冻结各档 Minimum 与 AllowDownscale，逐卡标为 PENDING DESIGN，不能把构造器默认值当设计决定。系统事件不刷新玩家，必须明确写出“无人员、无装备”。
 
 装备平衡遵循三个约束：E/D 档不同时发放多件高威胁特殊武器；C 档最多配置一件改变战局的特殊武器；B/A 档才允许两件或以上特殊武器，但必须绑定目标、弹药、冷却或撤离条件。任何一张事件卡都不能因为人口档位变大而只增加血量，必须说明新增人数承担的岗位和装备。
 
 ### 0.7 设计稿与源码边界
 
-本稿已经把事件内容整理成可以交给 Event Pack 开发的规格，但不把规格冒充成已完成的代码。当前仓库已有 Event Director、Crisis、D-LRC、FDI 和回合生命周期框架；生产 Event Pack 仍未注册。表中的 `P0/P1/P2/P3` 是实现优先级，不是完成状态。后续开发必须把每张事件卡的条件、人数、地点、装备、关系、目标和清理逐项接入，并分别完成自动化、隔离服和真人回合验证。
+当前已有 M01–M07 与 M05 框架，生产 Event Pack 未注册。卡片的 `ProductionReady` 只表示可进入正式实现的规格状态，不表示已完成代码；`YES` 需要资格可表达、必要 Provider 已存在、基础设施契约已确定，`NO` 表示仍有设计/Provider/契约待定，`BLOCKED` 表示关键能力被当前 API 阻断。
+
+卡片使用 Event Implementation Slices 描述可分别实现的部分；§8 的 Implementation Wave 只安排开发顺序。旧 P0–P3 不再表示整卡完成度或同时充当阶段。只有一个 Spawn slice 完成时，不得宣称整张 Objective/Chain 卡完成。
 
 ### 0.8 玩家说明与实际承载物
 
@@ -173,7 +156,7 @@ D-LRC、Crisis、FDI 和 Event Director 的作用是帮助事件找到合适的�
 | 奇术节点、现实锚点 | SCP-244-A/B（雾罐） | 指定房间里的罐体 | 记录它属于哪个事件、是否被搬走、两件物品之间的状态 |
 | 生物样本、资料、证据 | SCP-1507 录音带、钥匙卡或自定义物品 | 可以被某个玩家带走的实体 | 拾取、掉落、交接、摧毁和携带者死亡后的处理 |
 | 网络终端 | 放大的硬币（Coin）或自定义物品 | 一件可以拿在手里的“网络模块” | 拾取、携带、交接和使用时改变指定的广播台或改枪台状态 |
-| 工程节点 | 发电机（Generator）或具体的门（Door） | 玩家能走到并操作的门、发电机 | 记录临时故障、修复进度和恢复前的状态快照 |
+| 工程节点 | 发电机（Generator）或具体的门（Door） | 玩家能走到并操作的门、发电机 | 记录临时故障、修复进度与 source-owned resource lease |
 | 核武器目标 | 地下核弹控制杆、地表核弹控制室和核弹状态 | 玩家实际拉动的控制杆或核弹控制流程 | 监听核弹启动、停止、锁定和爆炸 |
 | 人形目标 | 具体玩家、教程角色（Tutorial）或 SCP-049-2 | 一个能移动、受伤、死亡和逃脱的目标 | 临时身份、敌友关系、护送状态和胜负判定 |
 | 区域目标 | 具体房间、走廊、门前区域或地表撤离区 | 玩家能进入或守住的地图位置 | 判断玩家是否在场、人数是否足够和计时是否完成 |
@@ -183,22 +166,49 @@ D-LRC、Crisis、FDI 和 Event Director 的作用是帮助事件找到合适的�
 
 运行时实现优先使用 EXILED 的 `Pickup.CreateAndSpawn(ItemType, Vector3, ...)` 生成地上的物品，再按需要设置 `Pickup.Scale`；如果需要统一管理名称和效果，则使用 Custom Item（自定义物品）并指定一个底层 ItemType。插件监听物品拾取、丢弃、使用、携带者死亡和物品被销毁等状态，就可以实现“抢走终端”“把样本带走”“把面具交给别人”等玩法。相关接口：[EXILED Pickup API](https://exmod-team.github.io/EXILED/api/Exiled.API.Features.Pickups.Pickup.html)、[EXILED CustomItem API](https://exmod-team.github.io/EXILED/api/Exiled.CustomItems.API.Features.CustomItem.html)。
 
+### 0.9 Director Header 与卡片阅读规则
+
+字段名对齐 [EventDefinition](../Director/EventDefinition.cs) / [EventPopulationProfile](../Director/EventPopulationProfile.cs)。`ProductionReady`、Fact Requirements、Alternative Eligibility 和 Implementation Slices 是文档元数据，不是现有 C# 字段。
+
+```yaml
+EventId: <稳定 ID>
+DisplayName: <玩家名称>
+Director:
+  Category: Support | NonSupport | PENDING DESIGN
+  Source: Foundation | Chaos | Goi | ProfessionalCrisisResponse | Internal | PENDING DESIGN
+  RequiredResponseLevel: L0..L5 | PENDING CONDITION MODEL
+  RequiredCrisisTags: [] # 仅 AND；不能把 AnyOf 写入此列表
+  IsEnabled: false # Pending 卡的注册门禁；当前并未注册
+  Priority: PENDING DESIGN
+  Weight: PENDING DESIGN
+  RequiresUndergroundFacility: true | false | PENDING DESIGN
+PopulationProfiles:
+  E: {TargetPersonnel: <人数>, MinimumPersonnel: PENDING DESIGN, AllowDownscale: PENDING DESIGN, CompositionProfileId: PENDING DESIGN, LoadoutProfileId: PENDING DESIGN}
+  # D/C/B/A 同样声明；卡片以五档 Target 表与共同待定字段压缩表示
+ProductionReady: NO
+```
+
+当前 `EventDefinition` 从 Target/Minimum 的 `TierPersonnelPlan` 构造五档只读 Profiles，默认 AllowDownscale=true、两个 Profile ID 为空。类型虽有这些字段，构造器尚无自定义 Profiles 注入入口：`PENDING PROFILE CONFIGURATION CONTRACT`。人数设计表不等于已经存在的 Composition/Loadout 注册表。`RequiresUndergroundFacility=true` 当前只让 M05 在 FacilityState.Destroyed 时拒绝，不证明房间可达或 Spawn 安全；Normal/Lockdown/Evacuation 正式状态来源仍 PROVISIONAL，见 RUNTIME_CONTRACTS。
+
+系统事件写 `Population: None`；不伪造零人 CompositionProfile。当前 EventDefinition 仍要求两份数值 TierPersonnelPlan，如何承载 None 是 `PENDING SYSTEM POPULATION CONTRACT`。
+
+卡内“恢复/删除/清除”均指本实例所有权：释放资源由仲裁决定恢复状态，Hint 只清本 owner fragment，Badge/关系只撤销本 source；不能照字面恢复旧快照、写 Rank 或全局 Clear。
+
+卡内位置/机制表示 Spawn/Scope；阵营关系与攻击关系表示 Relations；设计目标/目标/机制表示 Goal；胜利与失败表示 Outcome；清理表示 Cleanup。纯系统卡不新增阵营，Relations 为 None，伤害作用对象另按卡内机制。所有卡遵守 Event Pack runtime contract，仅列本卡差异。
+
+原始快照来源为 [EvaluationModels.RoundSnapshot](../Evaluation/EvaluationModels.cs) / [SnapshotCollector](../Evaluation/SnapshotCollector.cs)，Crisis 来自 [CrisisAssessment](../Crisis/CrisisAssessment.cs)。新聚合/语义事实的 Provider 未定义前，不用现场遍历重建模块结论。
+
+Fact Requirements 的状态：`IMPLEMENTED` = 上游事实或公共读取能力存在，**不代表 M05 已接入此谓词**；`EVENT_DERIVED` = 明确由事件实例生成/记录，当前生产 producer 未实现，必须声明由哪一实例、哪个阶段先产生；`PENDING_PROVIDER` = 没有已定义来源，不得由后续 Agent 自行发明。事件 Start 才生成的对象不能倒过来用于自身 Candidate 资格。
+
+RequiredCrisisTags 只保存无争议的 AND 门槛。标有 PENDING CONDITION MODEL 的 Alternative Eligibility 必须在模型落地前保持 ProductionReady=NO；Pending Header 不能用空数组替换后注册。CASSIE 全部按 §2.2 的未验证状态处理。
+
 ## 1. 运行时设计
 
 ### 1.1 参与者选择
 
-默认从在线 Spectator 中选择参与者：
+默认从 M05 解析出的合资格 Spectator 计划选择参与者，按 `Prepare → Reserve → Apply Role → Teleport → Loadout → Relation → HUD/Badge → Commit` 执行。Start 必须原子取得 ParticipantLease，避免两个事件选择同一玩家；角色、位置、装备等 Required 步骤失败则回滚本实例拥有的修改。
 
-1. 过滤在线且仍为 Spectator 的玩家；
-2. 检查 MinimumPersonnel 和 TargetPersonnel；
-3. 保存玩家原始角色、位置、物品和称号；
-4. 设置为 Tutorial 或事件指定的承载角色；
-5. 传送到事件 SpawnLocation；
-6. 清空并应用事件装备；
-7. 设置事件 Badge 和关系；
-8. 播放一次事件广播。
-
-如果角色转换、装备添加或传送失败，整次事件回滚，不留下半套装备或错误角色。
+ParticipantLease、SpawnCoordinator 与完整 handoff 尚未实现，见 Event Pack runtime contract。不能直接覆写现有 M07 Variant 玩家；`ConsumesExistingPlayer` 也不是当前 EventDefinition 字段，需要正式 handoff 后才能使用。
 
 ### 1.2 刷新地点
 
@@ -236,7 +246,7 @@ Tutorial 没有 Foundation、Chaos、GOI 或 SCP 的原版敌友关系。事件�
 
 ### 1.4 事件系统模块
 
-后续 Event Pack 可以按需要复用：
+以下是未来 Event Pack 的模块规划，不是已存在的服务注册表。先实现公共底层，再按卡片 slice 接入；不得平行复制当前 M07/HUD/WorldEffect：
 
 | 模块 | 功能 |
 |---|---|
@@ -263,7 +273,7 @@ Tutorial 没有 Foundation、Chaos、GOI 或 SCP 的原版敌友关系。事件�
 - Keycard、Firearm、Armor、治疗物品和 SCP 物品；
 - SCP-049、SCP-049-2、SCP-096、SCP-173 等真实角色；
 - Alpha Warhead、Decontamination、Escape 和 Respawn；
-- CASSIE 和 Player.ShowHint；
+- CASSIE（词库验证后）和现有 SharedPlayerHudService（独立 event owner）；
 - EXILED 的 Player、Warhead、Door、Item 和交互事件。
 
 以下内容必须明确写成插件系统，不能冒充原版状态：
@@ -301,7 +311,7 @@ Random Chambers 完成
 → 事件奖励或下一组随机目标
 ~~~
 
-后续事件不能因为“上一个事件刷新过”就自动合法，仍要重新检查回合、人口、设施状态和可用参与者。
+后续事件不能因为“上一个事件刷新过”就自动合法；M05 重验证回合、人口、设施状态和可用人员，Event Pack 只检查后续阶段执行对象。上图的 successor 名称是玩法分支，不新增正式 Event ID；Chain handoff / Fact Provider 接线仍 Pending。
 
 ## 2. 装备与广播
 
@@ -319,6 +329,8 @@ Random Chambers 完成
 | SCARLET_RITUAL | MTF-E11-SR/AK、SCP-244-A、SCP-1853、Radio、手提灯；仪式强化由插件实现，不发放消耗品替代物 |
 
 ### 2.1.1 游戏物品 ID 对照表
+
+`ItemType.X` 调用名才是实现 Source of Truth，禁止在 Event Pack 硬编码数字。下表数字是 `VERSION SNAPSHOT / NEEDS SERVER VERIFICATION`；本轮未用目标服务器依赖证实其一致性，保留为参考快照。
 
 下表按当前项目使用的 EXILED 9.14.2 依赖和公开 EXILED/NW Documentation 整理。代码中调用的是 `ItemType.X`，其中“数值 ID”是游戏枚举的当前数值；游戏更新可能改变数字，实际插件应优先使用调用名，并在目标服务器重新确认。
 
@@ -400,6 +412,8 @@ Random Chambers 完成
 
 ### 2.2 CASSIE 规则
 
+本稿全部广播为 `CASSIE_VALIDATION_PENDING`。display text/中文字幕与 voice token 分开，必须在目标服务器通过 `cassiewords` 验证 link 内容。文字看起来是英语不证明可播。非法 token 跳过，保留中文字幕/Shared HUD 并记录 `CapabilityUnavailable`；广播默认非 Required，不导致 Start 失败，除非事件后续显式冻结为 Required。
+
 CASSIE 是预录词库系统。组织缩写使用分开的字母：
 
 ~~~text
@@ -432,92 +446,68 @@ DisplayCallsign: ECHO
 
 公开查词参考：[C.A.S.S.I.E. - All Words](https://steamcommunity.com/sharedfiles/filedetails/?id=1577299753)。该页面只用于设计阶段核对；实际服务器以当前版本 `cassiewords` 输出为准。事件广播的字幕可以写完整中文和呼号，但 link 参数内只能放合法 CASSIE 词/短语、字母、数字、NATO 代号和已验证的控制指令。
 
-## 2.3 职业娱乐角色包
+## 2.3 M07 角色集成
 
-本节是本项目的职业娱乐角色基线。角色包负责定义职业身份、血量、装备、技能和刷新条件；事件卡负责把角色或角色小队插入具体回合。角色名称是玩家看到的称号，内部实现必须使用稳定的 Profile ID，不能直接把显示名称当作唯一键。
+M07 拥有 opening allocation、D-Class/Scientist Variant、Chaos Infiltrator、939 Variant、standard SCP augmentation、Ability Runtime、SSS、Shared HUD integration、Badge、WorldEffect、modifier/effect lease 和 role lifecycle。这里不维护第二套技能或数值；定义、行为与可用性以 [RoleVariants](../RoleVariants/) 为准。
 
-### 2.3.1 角色实现约定
+Event Pack 只能引用稳定 Variant/Profile ID，不能在 executor 重写技能、Cooldown、SSS、直接 ShowHint、CustomInfo 或同名 Badge。下表 ID 是当前 M07 标识，不是已经存在的 Event Pack Profile registry。
 
-- 主动技能、被动技能、冷却、范围、持续时间和一次性机会都由插件维护。
-- 能用 SCP:SL 原版物品表达的能力，优先使用真实物品；只在需要自定义数值、触发条件或持续效果时使用插件状态。
-- 角色转换、装备发放和技能初始化必须作为一次原子刷新处理；失败时回滚角色、位置和物品。
-- 技能状态要记录到角色实例，玩家死亡、掉线、切换角色、回合结束和插件禁用时统一清理。
-- 两个角色可以显示相同编号，但内部 Profile ID 必须不同。当前职业包中两个 D-11424 分别使用 D_11424_VETERAN 和 D_11424_LUCKY。
-- 背景介绍、角色称号和技能名称是表现层内容；胜负判定仍须绑定玩家、角色、物品、房间、门、交互、计时器或其他可读取状态。
+`EVENT ATTACH CONTRACT = NOT IMPLEMENTED`：当前 [RoleVariantRuntimeManager.AssignVariant](../RoleVariants/Runtime/RoleVariantRuntimeManager.cs) 是公开 attach 方法，但没有 Spectator→BaseRole 转换、事件配额/ParticipantLease、完整 handoff 与原子回滚。写 ProfileId 不会自动把玩家变成特殊角色。不要绕过 opening 唯一性配额，或直接覆盖已有 M07 玩家。
 
-### 2.3.2 D 级人员加强包
+| Stable Variant/Profile ID | Display Name | Kind | Base Role | M07 Faction | Opening-only? | Can Event Pack Attach? | Status |
+|---|---|---|---|---|---|---|---|
+| `dclass.d9341.survivor` | D-9341 · 幸存者 | Variant | `ClassD` | `ClassD` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `dclass.d11424.veteran` | D-11424 · 老兵 | Variant | `ClassD` | `ClassD` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `dclass.d7294.musician` | D-7294 · 音乐家 | Variant | `ClassD` | `ClassD` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `dclass.d00341.observer` | D-00341 · 观察者 | Variant | `ClassD` | `ClassD` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `dclass.d20384.experimenter` | D-20384 · 实验狂徒 | Variant | `ClassD` | `ClassD` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `dclass.d11424.lucky` | D-11424 · 倒霉幸运儿 | Variant | `ClassD` | `ClassD` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `dclass.d2179.disaster-survivor` | D-2179 · 灾难幸存者 | Variant | `ClassD` | `ClassD` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `dclass.d217.infection-carrier` | D-217 · 感染载体 | Variant | `ClassD` | `ClassD` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `doctor.bright` | Dr. Bright | Variant | `Scientist` | `Foundation` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `doctor.clef` | Dr. Clef | Variant | `Scientist` | `Foundation` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `doctor.kondraki` | Dr. Kondraki | Variant | `Scientist` | `Foundation` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `doctor.gears` | Dr. Gears | Variant | `Scientist` | `Foundation` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `scientist.iceberg` | Dr. Iceberg | Variant | `Scientist` | `Foundation` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `scientist.light` | Dr. Light | Variant | `Scientist` | `Foundation` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `scientist.maynard` | Dr. Maynard · 梅纳德博士 | Variant | `Scientist` | `Scp` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `chaos.infiltrator` | Chaos Infiltrator | Variant | `ChaosConscript` | `Chaos` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `scp939.53` | SCP-939-53 | Variant | `Scp939` | `Scp` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `scp939.89` | SCP-939-89 | Variant | `Scp939` | `Scp` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `scp939.101` | SCP-939-101 | Variant | `Scp939` | `Scp` | 当前 allocation 是 | NOT IMPLEMENTED | 静态实现；未实机验证 |
+| `scp096.augmentation` | SCP-096 | Standard augmentation | `Scp096` | `Scp` | 否；当前原生角色 attach hook | 原生角色 hook 自动接入；非任意 Profile attach | 静态实现；未实机验证 |
+| `scp049.augmentation` | SCP-049 | Standard augmentation | `Scp049` | `Scp` | 否；当前原生角色 attach hook | 原生角色 hook 自动接入；非任意 Profile attach | 静态实现；未实机验证 |
+| `scp106.augmentation` | SCP-106 | Standard augmentation | `Scp106` | `Scp` | 否；当前原生角色 attach hook | 原生角色 hook 自动接入；非任意 Profile attach | 静态实现；未实机验证 |
+| `scp079.augmentation` | SCP-079 | Standard augmentation | `Scp079` | `Scp` | 否；当前原生角色 attach hook | 原生角色 hook 自动接入；非任意 Profile attach | 静态实现；未实机验证 |
+| `scp173.augmentation` | SCP-173 | Standard augmentation | `Scp173` | `Scp` | 否；当前原生角色 attach hook | 原生角色 hook 自动接入；非任意 Profile attach | 静态实现；未实机验证 |
+| `scp0492.augmentation` | SCP-049-2 | Standard augmentation | `Scp0492` | `Scp` | 否；当前原生角色 attach hook | 原生角色 hook 自动接入；非任意 Profile attach | 静态实现；未实机验证 |
 
-| Profile ID | 显示角色 | 刷新条件与数值 | 被动技能 | 主动技能 |
-|---|---|---|---|---|
-| D_9341_SURVIVOR | D-9341「幸存者」 | 开局职业池 | 100 HP；首次受到致命伤害时保留1 HP，并获得5秒、15%移速 | 「紧急逃生」冷却90秒：恢复25 HP，并在8秒内获得30%移速 |
-| D_11424_VETERAN | D-11424「老兵」 | 开局职业池 | 120 HP；武器抗性15% | 「压制射击」冷却60秒：连续射击时获得持续5秒的 SCP-1853效果和15%移速，技能窗口持续8秒 |
-| D_7294_MUSICIAN | D-7294「音乐家」 | 开局职业池 | 100 HP；永久 SCP-1853效果 | 「你滴，音乐家?」冷却90秒：10秒内获得25%移速，并提高威胁度与 SCP-1853效果 |
-| D_00341_OBSERVER | D-00341「观察者」 | 开局职业池 | 80 HP；附近有钥匙卡或物品掉落时收到提示 | 「过载黑客」冷却75秒：强行打开一扇门，包括封锁门；自身进入10秒缓慢 |
-| D_20384_EXPERIMENTER | D-20384「实验狂徒」 | 开局职业池 | 90 HP；首次使用 SCP 特殊物品时免疫其负面效果 | 「高风险试验」冷却120秒：消耗20 HP，随机生成一件 SCP 特殊物品 |
-| D_11424_LUCKY | D-11424「倒霉幸运儿」 | 开局职业池 | 85 HP；受到攻击时有15%概率完全免伤 | 「背水一搏」冷却100秒：15秒内攻击伤害提高20%，但立即损失20 HP |
-| D_2179_DISASTER_SURVIVOR | D-2179「灾难幸存者」 | 开局职业池 | 110 HP；设施进入紧急状态或播放对应 CASSIE 广播时获得10%移速 | 「绝境求生」冷却120秒：恢复15 HP，并在10秒内降低15%所受伤害 |
-| D_217_INFECTED_CARRIER | D-217「感染载体」 | 开局职业池 | 95 HP；死亡时爆炸，对5米内目标造成500 HP伤害，附近死亡人类转化为 SCP-049-2 | 「感染觉醒」冷却90秒：10秒内攻击附带中毒，每秒2 HP，持续5秒 |
+开局原生 SCP roster ID 与以上 standard augmentation ID 不是同一层。augmentation 在当前回合/config 允许时随原生 SCP role attach，包括 049-2 与继任 049；事件不得再实现同名增强。M07 Faction 是模块身份事实，不等于改写原生 Team 或 RoundSummary winner。
 
-D 级职业的共同目标仍然是利用设施内路线逃生。职业技能只改变个人能力，不自动改变 D 级的基础阵营；护送、营救和撤离关系由对应事件卡决定。
+### 2.3.1 M07 Capability Notes
 
-### 2.3.3 科研人员加强包
+| 能力 | 当前边界 |
+|---|---|
+| Bright body possession | API BLOCKED；仅候选与 8 秒复核，PreparedButUnsupported，不执行接管 |
+| Light per-player door interaction speed | API BLOCKED；不能用广播或全局门参数冒充 |
+| 079 blackout capacity removal | API BLOCKED；AP cost 能力与次数上限必须区分 |
+| 106 stamina reduction | UNSUPPORTED BY CURRENT ROLE；速度增强不代表 stamina 支持 |
+| Global Player List gameplay Badge | API BLOCKED；禁止借用 staff/server Rank；Overhead 是独立路径 |
+| 173 撞门 producer | NEEDS LIVE TEST；只增强既有 DamagingDoor，不能宣称普通碰撞必然产生事件 |
+| Maynard safe teleport | 有安全 resolver；真实房间布局/可达性 NEEDS LIVE TEST |
+| 049-2 firearm | ownership/drop/ammo 代码存在；NEEDS LIVE TEST |
 
-#### 四天启
+实机步骤与 L01–L03 证据见 [TESTING / M07 Live Validation Checklist](TESTING.md#m07-live-validation-checklist)。本轮不重新核查原著或实现这些限制项。
 
-四天启职业每局随机选择一名，不与其他四天启同时出现。它们使用原版 Scientist 承载，并通过插件初始化技能。
+### 2.3.2 WorldEffect / Cleanse 集成
 
-| Profile ID | 显示角色 | 数值 | 被动技能 | 主动技能 |
-|---|---|---:|---|---|
-| SCIENTIST_BRIGHT | Dr. Bright | 200 HP | 「意识转移」：死亡后若15米内有人类，8秒后以50 HP附身该目标复活；每局最多2次 | 「异常研究」冷却120秒：随机获得一件 SCP 特殊物品，自身20秒内移速降低10% |
-| SCIENTIST_CLEF | Dr. Clef | 200 HP | 「危险直觉」：SCP 接近时获得10秒 SCP-1344效果，冷却40秒 | 「影遁」冷却90秒：隐身8秒、移速提高15%；攻击或交互会立即解除 |
-| SCIENTIST_KONDRAKI | Dr. Kondraki | 180 HP | 「混乱创造」：击杀敌人恢复10 HP，恢复上限150 HP | 「蝴蝶风暴」冷却100秒：释放幻影蝴蝶，使5米内敌人视野模糊6秒 |
-| SCIENTIST_GEARS | Dr. Gears | 90 HP | 无额外被动 | 「机械重构」冷却75秒：修复一扇损坏或锁死的门，或立即恢复20护甲 |
+SCP-049 使用当前 M07 augmentation；事件处理污染通过公开 WorldEffect/Cleanse contract，不保留旧职业技能/数值表。
 
-#### 其他科研人员
+`Plugin.WorldEffects` 的 [IWorldEffectService](../RoleVariants/WorldEffects/IWorldEffectService.cs) 提供 GetAllEffects/GetEffects/GetEffectsByOwner/TryGet/TryCleanse。BIO/CBRN 优先读取 `Biohazard`、`Contamination`、`Cleanseable` 等 typed tags，不以是否为 049 类实例作为唯一判定。`GetEffects(room, tag)` 与 CleanseRequest 的 AllowedTags 当前是任一位相交，不是 Director 的 AND；是否可清除还检查 IsCleanseable。需要多标签同时满足时由正式 Fact Provider 规定，不能误读 mask。
 
-| Profile ID | 显示角色 | 数值 | 被动技能 | 主动技能 |
-|---|---|---:|---|---|
-| SCIENTIST_ICEBERG | Dr. Iceberg「嘉豪」 | 95 HP | 「冷静推理」：识别到 SCP 时获得5秒 SCP-1344效果，冷却60秒 | 「冻结判断」冷却80秒：10秒内免疫心脏骤停，并获得10%移速 |
-| SCIENTIST_LIGHT | Dr. Light「研究主管」 | 100 HP | 「权威调度」：10米内友方移速提高5%、门交互速度提高10% | 「紧急指令」冷却120秒：全体队友10秒内伤害提高10%、移速提高10%；「我能不能大声说话?」冷却120秒：获得广播麦30秒 |
+[CleanseRequest](../RoleVariants/WorldEffects/CleanseRequest.cs) 使用当前 RoundId、WorldEffectScope room、sourcePlayerId/sourceAbilityId、allowedTags、reason；检查 [CleanseResult](../RoleVariants/WorldEffects/CleanseResult.cs) 的 Status/Success/CleansedInstanceIds/ReasonCode，NoMatchingEffect 不算成功净化。污染不会因原 owner 死亡消失，净化不退款技能 CD。
 
-#### Dr. Maynard
-
-SCIENTIST_MAYNARD 只有在 SCP-079 存在时进入职业池。其初始角色为 Scientist、阵营为 SCP，75 HP，出生于机房，携带手枪和30发子弹。
-
-- 开局随机获得一件 SCP 特殊物品。
-- 「危险研究」：每击杀一个敌对目标，血量上限增加。D 级人员和博士 +2；设施警卫和 Tutorial +3；九尾狐列兵、混沌步枪手和征召兵 +5；九尾狐中士和混沌掠夺者 +6；九尾狐指挥官和混沌压制者 +8；最高300 HP。
-- 「实验事件」冷却90秒：随机传送到一个 SCP 收容间；LCZ 净化后只能传送到 HCZ 随机 SCP 收容间。每次传送附带15秒隐身和贤者模式，期间不能攻击且不受伤害。
-- 「研究成果」冷却60秒：消耗20 HP，随机获得 SCP-2176、SCP-018、SCP-268 或 SCP-1853；特殊角色不发放 SCP-500、糖果或 SCP-207。
-
-Dr. Maynard 的 SCP 阵营关系、传送、继承和研究成果全部由独立事件实例维护，不直接改写普通 Scientist 的原版阵营。
-
-### 2.3.4 SCP 加强包
-
-| Profile ID | 显示角色 | 数值与刷新 | 被动技能 | 主动技能或特殊规则 |
-|---|---|---|---|---|
-| SCP_096_ENHANCED | SCP-096 加强 | 3200 HP | 「Face ID」：狂暴时移速提高13% | 保留原版目标、狂暴和攻击状态 |
-| SCP_049_ENHANCED | SCP-049 加强 | 3700 HP | 「救死扶伤」：无限 SCP-1344效果 | 「瘟疫感染」冷却40秒：前方5米造成20 HP伤害并施加5秒缓慢；目标低于50 HP时立即转为 SCP-049-2 |
-| SCP_939_53 | SCP-939-53 | 2700 HP | 静止3秒后下一次攻击额外造成15%伤害 | 「隐秘潜伏」冷却50秒：获得15秒 SCP-1344效果和 Fade 100%全隐身 |
-| SCP_939_89 | SCP-939-89 | 3200 HP | 攻击命中后使目标移速降低10%，持续3秒 | 保留原版 SCP-939 的隐身、咆哮和移动机制 |
-| SCP_939_101 | SCP-939-101「我复活了，牢大」 | 3000 HP | 脱战3秒后每2秒恢复5 HP；3米内造成0.5秒短暂眩晕；同区域有其他939时，全体移速提高10%、攻击提高3% | 「残肢突袭」冷却45秒：向前冲刺4米，对路径目标造成35 HP并短暂击退 |
-| SCP_106_ENHANCED | SCP-106 加强 | 3200 HP | 「足力健老人鞋」：移速提高15%，精力消耗速度降低5% | 保留原版口袋维度、传送门和腐化机制 |
-| SCP_079_ENHANCED | SCP-079 加强 | 初始等级2 | 「SCP都加强了我也要」：电力消耗降低5%，经验获取增加5；「基金会FVV」：4级后关灯不限次数且不消耗电力；「区域闸总」：5级后区域停电和封锁的电力消耗减半 | 由 SCP-079 原版电力、经验、等级、灯光和区域控制状态驱动 |
-| SCP_173_ENHANCED | SCP-173 加强 | 5000 HP | 「视力疲劳」：眨眼冷却减少30%；「都有份」：每次攻击变为群体伤害，被掐死目标周围2米内玩家损失50 HP | 「我们都在努力的活着」：可以把门撞飞；群伤和门破坏由插件监听攻击与门状态实现 |
-| SCP_049_2_ENHANCED | SCP-049-2 加强 | 全体700 HP | 「时代变了，人类」：出生自带无限子弹手枪且不可丢弃；「作战协同」：SCP-049释放 F 技能后，全体移速提高5%、伤害提高3% | 「立长立贤」：SCP-049 死亡时选择当前血量最高的049-2继承为普通049；下次继承时血量减半，最低250 HP |
-
-SCP-939-53、SCP-939-89 和 SCP-939-101 是三个独立 Profile，不得用显示名称 SCP-939 覆盖彼此。SCP-049-2 的继承必须保存继承次数、当前候选和最低血量限制，回合结束时清除。
-
-### 2.3.5 角色包与事件卡的关系
-
-职业娱乐角色包可以作为开局职业、普通增援职业或事件小队职业使用。事件卡需要额外声明：
-
-- 角色来自开局职业池、原版增援、在线 Spectator 还是既有玩家；
-- 角色使用原版阵营还是 Tutorial 承载；
-- 职业技能是否在该事件中开启；
-- 该职业的目标、攻击关系和撤离方式；
-- 技能效果丢失、角色死亡、玩家掉线和事件取消时的清理方式。
-
-没有在本节列出的角色，可以作为事件名称或背景使用，但不能擅自继承另一个 Profile 的技能、数值或装备。
+当前公共接口可查询/净化，没有 Event Pack 注册 WorldEffect 的公开入口；未来注册与 EventInstance owner 接线为 `PENDING SHARED WORLD EFFECT REGISTRATION CONTRACT`，不得 downcast 后绕过所有权。049/049-2 live role count 是角色威胁事实，污染是环境事实；不得混为 BIO 数量，也不得给原事件偷偷增加新的净化胜利条件。
 
 ## 3. 事件总表
 
@@ -618,9 +608,50 @@ SCP 基金会的 MTF 不是“换一套皮肤的普通九尾狐”。原著中�
 
 NU-7 事件不再只使用一个“2–6人落锤小队”模板。较小人口只刷新一个排级分支；B/A 档才允许两个分支协同，例如 CBRN + 工兵、步兵 + NWS 或侦察 + 重火力。每个分支都有独立的响应等级、人口编制、装备预算和目标对象。
 
-本稿对应的可实现事件卡为：`FOUNDATION_NU7_CBRN`（CBRN）、`FOUNDATION_NU7_INFANTRY_ASSAULT`（步兵）、`FOUNDATION_NU7_ENGINEER_RESPONSE`（工兵）和 `FOUNDATION_NU7_NWS_SECURITY`（核武器安全）。`NU7_HQ`、`NU7_RECON/SUPPORT` 和 `AMTF_HEAVY_SUPPORT` 先作为这些卡的编制/负载标签；只有在确实需要独立目标时再拆成单独事件，避免小人口回合一次刷新整营。
+本稿对应的设计事件卡为：`FOUNDATION_NU7_CBRN`（CBRN）、`FOUNDATION_NU7_INFANTRY_ASSAULT`（步兵）、`FOUNDATION_NU7_ENGINEER_RESPONSE`（工兵）和 `FOUNDATION_NU7_NWS_SECURITY`（核武器安全）。`NU7_HQ`、`NU7_RECON/SUPPORT` 和 `AMTF_HEAVY_SUPPORT` 先作为这些卡的设计编制/负载标签（不是已经注册的 CompositionProfileId/LoadoutProfileId）；只有在确实需要独立目标时再拆成单独事件，避免小人口回合一次刷新整营。
 
 原著参考：[SCP Foundation Mobile Task Forces](https://scp-wiki.wikidot.com/task-forces)。
+
+### 3.3 迁移门禁概览
+
+ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡缺 Priority/Weight，人员卡另缺最低人数/Profile 接线，系统卡缺 None population 承载/adapter。M07 外部能力限制见 §2.3.1，不据此把无依赖的事件误标 BLOCKED。
+
+存在 `PENDING CONDITION MODEL` 的事件如下；其余卡也可能有 PENDING DESIGN/Provider，不能因此视为就绪：
+
+- `GOI_GOC_ASSESSMENT`
+- `GOI_GOC_THAMATURGIC_STRIKE`
+- `GOI_UIU_INVESTIGATION`
+- `GOI_CHAOS_SABOTAGE_CELL`
+- `GOI_SCARLET_KING_RITUAL`
+- `GOI_SERPENTS_HAND_RESCUE`
+- `GOI_GOC_BIO_RECOVERY`
+- `CHAIN_UIU_BIOHYBRID_RAID`
+- `FOUNDATION_NU7_CBRN`
+- `FOUNDATION_ALPHA1_COMMAND`
+- `FOUNDATION_ETA10_VISUAL`
+- `FOUNDATION_ALPHA4_COURIER`
+- `FOUNDATION_GAMMA5_AP5`
+- `FOUNDATION_ALPHA9_SURFACE`
+- `FOUNDATION_TAU5_RECURSION`
+- `FOUNDATION_E11_SWEEP`
+- `FOUNDATION_ZETA9_MOLE_RATS`
+- `FOUNDATION_PSI7_ENGINEERING`
+- `FOUNDATION_SIGMA9_RECON`
+- `FOUNDATION_NU7_INFANTRY_ASSAULT`
+- `FOUNDATION_NU7_ENGINEER_RESPONSE`
+- `FOUNDATION_NU7_NWS_SECURITY`
+- `FOUNDATION_KAPPA10_CYBER_ANOMALY`
+- `FOUNDATION_LAMBDA5_REALITY_STABILIZATION`
+- `FOUNDATION_IOTA10_JURISDICTION`
+- `FOUNDATION_BETA1_COUNTERINFILTRATION`
+- `SYSTEM_ARI_LIGHTS`
+- `SYSTEM_EMERGENCY_EVACUATION`
+- `SYSTEM_079_FACILITY_TAKEOVER`
+- `SYSTEM_DECONTAMINATION_OVERRIDE`
+- `SYSTEM_GENERATOR_CASCADE`
+- `SYSTEM_POCKET_RIFT`
+- `SYSTEM_MEMETIC_BROADCAST`
+- `CHAIN_FACILITY_BLACKOUT`
 
 ## 4. GOI 事件
 
@@ -628,9 +659,36 @@ NU-7 事件不再只使用一个“2–6人落锤小队”模板。较小人口�
 
 Event ID：GOI_FACILITY_ASSAULT
 类型：Objective
-实现层级：P0；当前仓库尚未注册生产 Event Pack，本卡是下一阶段的完整实现规格。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | GOC 攻击组核弹行动 |
+| Category | PENDING DESIGN |
+| Source | Goi |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | [] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | RoundSnapshot.WarheadDetonated；真实 Warhead/Room 读取 API 存在，安全点/控制须由 adapter 验证。 |
+| PENDING_PROVIDER | Ready/Lock/escape adapter 的可用事实与控制权限，不能把 Unlocked 当 Ready。 |
+
+**Alternative Eligibility：** None
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；必要 Provider 待定；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout/Relation；Slice 1: 核弹与区域控制；Slice 2: 锁定后撤离/Outcome。
 
 **设计目标：** 让全球超自然联盟（GOC）的到场真正改变核弹争夺，而不是只多出一队拿枪的人。
 
@@ -654,7 +712,7 @@ Event ID：GOI_FACILITY_ASSAULT
 | 刷新条件 | 已满足本卡 L3 响应等级，核弹尚未爆炸，可用 Spectator 满足当前人口档位 |
 | 刷新地点 | GATE_B_SURFACE；没有地表插入点时使用配置的 GOC 后备点 |
 | 刷新主体 | GOC 攻击组，使用 Tutorial 承载 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 初始与 Foundation Neutral；与 SCP、Chaos 和其他 GOI Hostile |
 | 攻击关系 | 核弹启动前，Foundation 只能在 HCZ_NUKE 攻击 GOC；Warhead.IsLocked 后允许 Foundation 攻击全部 GOC；小组内部禁止友伤 |
@@ -676,9 +734,36 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 
 Event ID：GOI_GOC_ASSESSMENT
 类型：Objective/Chain
-实现层级：P1。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | GOC 评估组侦察 |
+| Category | PENDING DESIGN |
+| Source | Goi |
+| RequiredResponseLevel | PENDING CONDITION MODEL（L3 与 OR 分支冲突） |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | CrisisAssessment GOI/CON、WarheadDetonated。 |
+| EVENT_DERIVED | 本实例扫描目标/进度与 successor request；现有 M05 不读取该成果谓词。 |
+
+**Alternative Eligibility：** L3 与刷新条件中的 OR 冲突。Option A：始终 L3 + qualifying crisis requirement；Option B：L3 OR qualifying crisis path（含 AnyOf(GOI, CON)）。PENDING CONDITION MODEL，需设计决定；不选择其一。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/Relation；Slice 1: 房间扫描；Slice 2: 后续事件 handoff。
 
 **设计目标：** 让GOC先摸清Site-02现在到底乱成什么样，再决定要不要派更重的部队进来。
 
@@ -702,7 +787,7 @@ Event ID：GOI_GOC_ASSESSMENT
 | 刷新条件 | 已满足本卡 L3 响应等级，或 Director 检测到 GOI/CON Active；核弹未爆炸 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | GOC 评估组（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation 初始 Neutral；对 SCP 和敌对 GOI Hostile；被 Foundation 先攻击后转 Hostile |
 | 攻击关系 | 未遭攻击前禁止主动伤害 Foundation；Foundation 先攻击后双方转 Hostile；对 SCP、敌对 GOI 和事件指定目标允许伤害；小组内部禁止友伤 |
@@ -723,9 +808,36 @@ Event ID：GOI_GOC_ASSESSMENT
 
 Event ID：GOI_GOC_THAMATURGIC_STRIKE
 类型：System/Objective
-实现层级：P2。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | GOC 奇术攻击组 |
+| Category | PENDING DESIGN |
+| Source | Goi |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | [] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| EVENT_DERIVED | 猩红之子实例建立的 ritual nodes（须先于本卡 Candidate）。 |
+| PENDING_PROVIDER | 其他异常节点的统一来源/有效期。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(ritual node exists, other anomaly node exists)，或未来统一 Node Provider；不能凭空生成满足候选的节点。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/Relation；Slice 1: 节点交互；Slice 2: 灯光/视觉状态与Outcome。
 
 **设计目标：** 让GOC处理正在成形的奇术，而不是拿着一把裂解器到处找普通SCP。
 
@@ -749,7 +861,7 @@ Event ID：GOI_GOC_THAMATURGIC_STRIKE
 | 刷新条件 | 猩红之子仪式或其他异常节点已经建立 |
 | 刷新地点 | GATE_A_SURFACE，随后前往3个异常节点 |
 | 刷新主体 | GOC 奇术攻击组（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对正在阻止同一异常的 Foundation Neutral；对仪式参与者和敌对 GOI Hostile |
 | 攻击关系 | 对 Foundation 默认禁止伤害，若 Foundation 先攻击或进入节点封锁范围则转 Hostile；对仪式参与者和敌对 GOI 允许伤害；小组内部禁止友伤 |
@@ -770,9 +882,36 @@ Event ID：GOI_GOC_THAMATURGIC_STRIKE
 
 Event ID：GOI_UIU_INVESTIGATION
 类型：Objective
-实现层级：P1。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | FBI 特异事故处调查行动 |
+| Category | PENDING DESIGN |
+| Source | Goi |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| EVENT_DERIVED | 本实例终端/证据/目标标记。 |
+| PENDING_PROVIDER | 可授权调查的违法目标；Badge 名称不是可信资格事实。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(GOI, SEC)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout/Relation；Slice 1: Terminal Objectives；Slice 2: Chain Successor。
 
 **设计目标：** 让特异事故处（UIU）像执法调查队一样进入设施取证，查清基金会或其他组织到底做了什么。
 
@@ -796,7 +935,7 @@ Event ID：GOI_UIU_INVESTIGATION
 | 刷新条件 | 已满足本卡 L4 响应等级，且 GOI/SEC Active；可用观察者达到当前人口档位最低人数 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | UIU（按人口编制表），使用 Tutorial 承载 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 未标记的 Scientist、Class-D 和平民 Neutral；Foundation 武装人员 Neutral；敌对 GOI Hostile |
 | 攻击关系 | UIU 只可主动伤害带有事件违法 Badge 的人类、敌对 GOI 和指定异常目标；对未标记人类禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
@@ -817,9 +956,36 @@ Event ID：GOI_UIU_INVESTIGATION
 
 Event ID：GOI_CHAOS_ALPHA_ASSAULT
 类型：SpawnOnly/Objective
-实现层级：P0。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 混沌 Alpha 重型装备队 |
+| Category | Support |
+| Source | Chaos |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | [] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | 当前快照 Foundation combatants；“可攻击”还需最终 relation policy。 |
+| EVENT_DERIVED | 若启用可选目标，目标清单由本实例记录。 |
+
+**Alternative Eligibility：** None；SpawnOnly 与可选 Objective 分开切片。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定。
+
+**Implementation Slices：** Slice 0: 基础 Spawn/Loadout/Relation；Slice 1: 可选目标/Outcome。
 
 **设计目标：** 让混沌重装队给基金会防线制造正面压力，同时给设施里的D级人员留出逃生机会。
 
@@ -843,7 +1009,7 @@ Event ID：GOI_CHAOS_ALPHA_ASSAULT
 | 刷新条件 | 已满足本卡 L3 响应等级，且 Foundation 存在可攻击力量 |
 | 刷新地点 | CHAOS_SURFACE |
 | 刷新主体 | 混沌 Alpha 重型装备队 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Chaos 和 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile |
 | 攻击关系 | 对 Foundation、MTF、Scientists、SCP 和敌对 GOI 允许主动伤害；对 Chaos/Class-D 禁止伤害；小组内部禁止友伤 |
@@ -863,9 +1029,36 @@ Event ID：GOI_CHAOS_ALPHA_ASSAULT
 
 Event ID：GOI_CHAOS_SABOTAGE_CELL
 类型：Objective
-实现层级：P1。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 混沌破坏小组 |
+| Category | PENDING DESIGN |
+| Source | Chaos |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=4 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | WarheadDetonated；Door/Generator/Intercom 等真实对象读取。 |
+| EVENT_DERIVED | 本实例破坏装置、目标与进度。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SYS, SEC, GOI)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/Relation；Slice 1: 目标装置；Slice 2: 延时破坏与Outcome。
 
 **设计目标：** 让混沌用一件真正能被抢走的破坏装置，瘫痪基金会的重要设施。
 
@@ -889,7 +1082,7 @@ Event ID：GOI_CHAOS_SABOTAGE_CELL
 | 刷新条件 | SYS、SEC 或 GOI 危机，核弹未爆炸 |
 | 刷新地点 | CHAOS_SURFACE |
 | 刷新主体 | 混沌破坏小组（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Chaos 和 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile |
 | 攻击关系 | 对 Foundation、MTF、Scientists、SCP 和敌对 GOI 允许主动伤害；对 Chaos/Class-D 禁止伤害；任何玩家都可以攻击或拆除破坏装置；小组内部禁止友伤 |
@@ -909,9 +1102,35 @@ Event ID：GOI_CHAOS_SABOTAGE_CELL
 
 Event ID：GOI_GRU_P_INTERVENTION
 类型：Objective
-实现层级：P1。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | GRU-P 介入行动 |
+| Category | PENDING DESIGN |
+| Source | Goi |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | [] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| EVENT_DERIVED | 本实例随机合同关系/选定回收物/已启动次数（每局最多3次）；需要 round-scoped history 门禁，不能依赖截断的 recent history 保证全局次数。 |
+
+**Alternative Eligibility：** None；Foundation Support / Chaos Support 是实例关系模板，不把 Source 从 Goi 改成随机枚举。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/合同关系；Slice 1: 物品回收/交接；Slice 2: 次数门禁与Outcome。
 
 **设计目标：** 让GRU-P像接了一份危险合同的外来小队，围绕一个明确物品决定帮谁、躲谁。
 
@@ -935,7 +1154,7 @@ Event ID：GOI_GRU_P_INTERVENTION
 | 刷新条件 | 已满足本卡 L3 响应等级，每局最多3次 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | GRU-P 合同小组（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 刷新时随机选择 Foundation Support 或 Chaos Support，写入本次实例 |
 | 攻击关系 | Support 路线决定唯一 Hostile 阵营；未被选中的人类阵营 Neutral，携带目标物品的一方可被合同小组攻击；小组内部禁止友伤 |
@@ -955,9 +1174,36 @@ Event ID：GOI_GRU_P_INTERVENTION
 
 Event ID：GOI_SCARLET_KING_RITUAL
 类型：System/Objective
-实现层级：P2。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 猩红之子仪式 |
+| Category | PENDING DESIGN |
+| Source | Goi |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=3, D=4, C=5, B=6, A=7 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| EVENT_DERIVED | 本实例容器、ritual state 与目标标记。 |
+| IMPLEMENTED | Room 对象可读取；HCZ_106 存在/安全性为 execution precondition。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(CON, GOI)。SCP Neutral/Friendly 分支仍 PENDING DESIGN。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/Relation；Slice 1: 仪式物与计时；Slice 2: Outcome/节点事实发布。
 
 **设计目标：** 让猩红之子保护一件会被所有人看见、也会被所有人抢走的仪式物品。
 
@@ -981,7 +1227,7 @@ Event ID：GOI_SCARLET_KING_RITUAL
 | 刷新条件 | CON 或 GOI 危机，HCZ_106 可用；可用参与者达到当前人口档位最低人数 |
 | 刷新地点 | TUTORIAL_TOWER；目标区域为 HCZ_106 |
 | 刷新主体 | 猩红之子教会（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 教会成员 Friendly；对 Foundation、Chaos、UIU、GOC 和其他 GOI Hostile；对 SCP 可配置 Neutral 或 Friendly |
 | 攻击关系 | 对 Foundation、Chaos、UIU、GOC 和敌对 GOI 允许主动伤害；仪式保护目标按实例配置；小组内部禁止友伤 |
@@ -1002,9 +1248,37 @@ Event ID：GOI_SCARLET_KING_RITUAL
 
 Event ID：GOI_SERPENTS_HAND_RESCUE
 类型：Objective/System
-实现层级：P2。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 蛇之手救援行动 |
+| Category | PENDING DESIGN |
+| Source | Goi |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | [] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | 当前快照 live SCP count。 |
+| PENDING_PROVIDER | 可回收 SCP 物品的目标分类/数量事实；单有 ItemType 不代表符合回收设计。 |
+| EVENT_DERIVED | 本实例选择目标与临时传送点。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(live SCP >= 1, recoverable SCP items >= 2)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/目标关系；Slice 1: 物品或SCP救援；Slice 2: 临时传送/撤离。
 
 **设计目标：** 让蛇之手真正帮助异常和SCP物品逃出去，而不是变成另一支进设施杀人的队伍。
 
@@ -1028,7 +1302,7 @@ Event ID：GOI_SERPENTS_HAND_RESCUE
 | 刷新条件 | 场上存在至少1名 SCP，或有2个可回收 SCP 物品 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | 蛇之手（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对选定 SCP Friendly；对 Foundation、MTF、UIU Hostile；对 Chaos Neutral |
 | 攻击关系 | 对选定 SCP 和携带救援物品的成员禁止伤害；对 Foundation、MTF、UIU 允许主动伤害；对 Chaos 只有在受到攻击或其阻拦救援时转 Hostile；小组内部禁止友伤 |
@@ -1048,9 +1322,39 @@ Event ID：GOI_SERPENTS_HAND_RESCUE
 
 Event ID：GOI_GOC_BIO_RECOVERY
 类型：Objective
-实现层级：P1。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | GOC 生物样本回收 |
+| Category | PENDING DESIGN |
+| Source | Goi |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | [BIO] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | 当前快照 049/049-2 与 M07 WorldEffect tags。 |
+| PENDING_PROVIDER | “大量049-2”阈值（PENDING DESIGN）。 |
+| EVENT_DERIVED | 本实例 Sample。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: BIO AND AnyOf(049 alive, 049-2 count 达到待定阈值)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/Relation；Slice 1: Sample/护送；Slice 2: 环境污染接口/Outcome。
+
+环境污染接口：按 §2.3.2 / Event Pack runtime contract 查询 typed WorldEffect tags，净化用公开 Cleanse contract。角色数量与环境污染分开；保持本卡目标，不自动增加净化胜利条件。
 
 **设计目标：** 让GOC生物回收组围绕一份会掉在地上的生物样本展开争夺。
 
@@ -1074,7 +1378,7 @@ Event ID：GOI_GOC_BIO_RECOVERY
 | 刷新条件 | BIO 危机，SCP-049 或大量 SCP-049-2 存在，核弹未爆炸 |
 | 刷新地点 | GATE_B_SURFACE |
 | 刷新主体 | GOC 生物回收组（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对未武装 Foundation 人员 Neutral；对 SCP-049、SCP-049-2 和敌对 GOI Hostile |
 | 攻击关系 | 对 SCP-049、SCP-049-2、敌对 GOI 和抢夺 Sample 的人允许主动伤害；对未武装 Foundation 人员禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
@@ -1094,9 +1398,38 @@ Event ID：GOI_GOC_BIO_RECOVERY
 
 Event ID：CHAIN_UIU_BIOHYBRID_RAID
 类型：Chain
-实现层级：P2。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | UIU 生物混合体突袭 |
+| Category | PENDING DESIGN |
+| Source | Goi |
+| RequiredResponseLevel | PENDING CONDITION MODEL（L4 与 OR 分支冲突） |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | BIO 与角色快照、WorldEffect tags。 |
+| EVENT_DERIVED | 前置 UIU 终端最后阶段发现的 hybrid target（先发布再 Candidate）、本实例终端/Sample/049-2 标记；chain fact consumer 未实现。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(BIO AND L4, prior terminal discovers hybrid)。第二路径是否仍强制 L4 需设计决定，不能暗中增加全局门槛。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/Relation；Slice 1: 终端/Sample/混合体阶段；Slice 2: Chain handoff。
+
+环境污染接口：按 §2.3.2 / Event Pack runtime contract 查询 typed WorldEffect tags，净化用公开 Cleanse contract。角色数量与环境污染分开；保持本卡目标，不自动增加净化胜利条件。
 
 **设计目标：** 把UIU的调查推进成一场真正有前后变化的生物混合体突袭。
 
@@ -1120,7 +1453,7 @@ Event ID：CHAIN_UIU_BIOHYBRID_RAID
 | 刷新条件 | BIO Active 且已满足本卡 L4 响应等级，或资料窃取终端在最后阶段发现生物混合体目标 |
 | 刷新地点 | GATE_A_SURFACE，目标房间随机选择 |
 | 刷新主体 | UIU（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对未标记 Foundation 人员 Neutral；对实验目标、敌对 GOI 和失控 SCP Hostile |
 | 攻击关系 | 对实验目标、敌对 GOI 和失控 SCP 允许主动伤害；对未标记 Foundation 人员禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
@@ -1142,9 +1475,39 @@ Event ID：CHAIN_UIU_BIOHYBRID_RAID
 
 Event ID：FOUNDATION_NU7_CBRN
 类型：SpawnOnly/Objective
-实现层级：P0。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | NU-7“落锤” CBRN 代号作战小组 |
+| Category | Support |
+| Source | PENDING DESIGN |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | 049/049-2 snapshot 与 M07 WorldEffect tags。 |
+| PENDING_PROVIDER | CBRN role-count threshold（数值 PENDING DESIGN）。 |
+| EVENT_DERIVED | 本实例 CBRNProtocol/目标；不是当前 M07 同名技能。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(CON AND BIO, role count 达到 CBRN threshold)。普通 Foundation 与 ProfessionalCrisisResponse 路径需分别决定，不能将列表强制设为 [CON,BIO]。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/代号/Loadout；Slice 1: CBRN角色目标；Slice 2: 环境污染/Cleanse 边界。
+
+环境污染接口：按 §2.3.2 / Event Pack runtime contract 查询 typed WorldEffect tags，净化用公开 Cleanse contract。角色数量与环境污染分开；保持本卡目标，不自动增加净化胜利条件。
 
 **设计目标：** 让NU-7的CBRN小组处理真正的生物污染，成为一支有专业任务的小队。
 
@@ -1168,7 +1531,7 @@ Event ID：FOUNDATION_NU7_CBRN
 | 刷新条件 | CON + BIO 同时活动，或场上 SCP-049/SCP-049-2 达到 CBRN 阈值 |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | NU-7 CBRN 排下属的一支代号作战小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对 SCP、Chaos 和敌对 GOI Hostile |
 | 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists 和 Facility Guard 禁止伤害；小组内部禁止友伤 |
@@ -1221,9 +1584,37 @@ Event ID：FOUNDATION_NU7_CBRN
 
 Event ID：FOUNDATION_ALPHA1_COMMAND
 类型：Objective
-实现层级：P1。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Alpha-1“红右手”指挥安全行动 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | GOI、RoundSnapshot.WarheadUnlocked。 |
+| PENDING_PROVIDER | Foundation command chain needs restoration / 可授权目标。 |
+| EVENT_DERIVED | 本实例控制区与进度。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(GOI, WarheadUnlocked, command chain needs restoration)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/指挥关系；Slice 1: 核弹占领/指挥目标；Slice 2: Outcome。
 
 **设计目标：** 让Alpha-1处理基金会内部最重要的命令和核弹风险，而不是普通清场。
 
@@ -1247,7 +1638,7 @@ Event ID：FOUNDATION_ALPHA1_COMMAND
 | 刷新条件 | GOI 活动、核弹已解锁，或 Foundation 指挥链需要恢复 |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Alpha-1（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对敌对 GOI Hostile；对 SCP 按 Foundation 关系 |
 | 攻击关系 | 对敌对 GOI 和事件锁定 SCP 允许主动伤害；对 Foundation、MTF、Scientists 和 Facility Guard 禁止伤害；核弹拦截阶段只允许目标区域内的阻止动作；小组内部禁止友伤 |
@@ -1267,9 +1658,38 @@ Event ID：FOUNDATION_ALPHA1_COMMAND
 
 Event ID：FOUNDATION_BETA7_BIO
 类型：Objective
-实现层级：P1。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Beta-7“疯帽商”生物危机响应 |
+| Category | Support |
+| Source | PENDING DESIGN |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING DESIGN |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | snapshot 049-2 count >= 6、049 alive 与 M07 WorldEffect tags。 |
+| EVENT_DERIVED | 本实例目标计数。角色数量门槛虽可读取，当前 EventDefinition 无该 Fact predicate。 |
+
+**Alternative Eligibility：** None（原门槛为049-2>=6）。PENDING DESIGN：采用 Foundation 普通响应，还是 ProfessionalCrisisResponse 并正式决定 BIO 强制门槛；不能擅自加 BIO。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 049/049-2角色目标；Slice 2: WorldEffect查询/Cleanse边界。
+
+环境污染接口：按 §2.3.2 / Event Pack runtime contract 查询 typed WorldEffect tags，净化用公开 Cleanse contract。角色数量与环境污染分开；保持本卡目标，不自动增加净化胜利条件。
 
 **设计目标：** 让Beta-7负责生物危机的收尾：压住049-2，再把049重新关回去。
 
@@ -1293,7 +1713,7 @@ Event ID：FOUNDATION_BETA7_BIO
 | 刷新条件 | 场上 SCP-049-2 数量不少于6名 |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Beta-7（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | Foundation Friendly；SCP-049 和 SCP-049-2 Hostile；其他 GOI 按 Foundation 关系 |
 | 攻击关系 | 只对 SCP-049、SCP-049-2 和事件指定敌对 GOI 允许主动伤害；对 Foundation 人员禁止伤害；小组内部禁止友伤 |
@@ -1313,9 +1733,36 @@ Event ID：FOUNDATION_BETA7_BIO
 
 Event ID：FOUNDATION_ETA10_VISUAL
 类型：Objective
-实现层级：P1。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | ETA-10“非礼勿视”视觉危机响应 |
+| Category | Support |
+| Source | PENDING DESIGN |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING DESIGN |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | 当前快照 096/173 alive。 |
+| EVENT_DERIVED | 本实例目标与协作标记；SCP-1344 物品不是新的危机类别。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(096 alive, 173 alive)。PENDING DESIGN：普通 Foundation 或专业响应；不存在 Visual CrisisTag，不能自造或替换为 CON。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/1344 Loadout；Slice 1: 视觉目标/Outcome。
 
 **设计目标：** 让ETA-10处理“看见就会出事”的视觉危机，帮助其他人安全接近096或173。
 
@@ -1339,7 +1786,7 @@ Event ID：FOUNDATION_ETA10_VISUAL
 | 刷新条件 | 场上存在 SCP-096 或 SCP-173 |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | ETA-10（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | Foundation Friendly；相关 SCP Hostile；其他 GOI 按 Foundation 关系 |
 | 攻击关系 | 对目标 SCP 和正在破坏收容的敌对 GOI 允许主动伤害；对 Foundation 人员禁止伤害；不得把 SCP-1344 的视觉信息当作额外伤害判定；小组内部禁止友伤 |
@@ -1359,9 +1806,38 @@ Event ID：FOUNDATION_ETA10_VISUAL
 
 Event ID：FOUNDATION_ALPHA4_COURIER
 类型：Objective
-实现层级：P1；Site-02 的运输回收适配。
 
 响应等级：L2（要求 D-LRC FinalLevel ≥ L2）。
+Project Adaptation：Site-02 的运输回收适配。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Alpha-4“Pony Express”异常物运输回收 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L2 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | 已存在的指定异常物/资料包及运送权限。 |
+| EVENT_DERIVED | 明确前置事件生成的包可成为目标；本实例交接/携带状态与 round-once 记录。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(CON, GOI) AND target exists；同回合最多一次的 M05 fact gate 未接入。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 回收/交接；Slice 2: 逃脱与次数门禁。
 
 **设计目标：** 让Alpha-4执行异常物运输和回收，把一件货安全送出去。
 
@@ -1385,7 +1861,7 @@ Event ID：FOUNDATION_ALPHA4_COURIER
 | 刷新条件 | CON/GOI Active 且已满足本卡 L2 响应等级，存在指定异常物或资料包；同一回合最多一次 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | Alpha-4“Pony Express”运输回收小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、Scientists 和 Facility Guard Friendly；对持有目标的敌对 GOI、目标守卫和主动阻拦者 Hostile |
 | 攻击关系 | 只对事件标记的目标守卫和敌对 GOI 允许主动伤害；对未武装 Foundation 人员和非目标平民禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
@@ -1405,9 +1881,36 @@ Event ID：FOUNDATION_ALPHA4_COURIER
 
 Event ID：FOUNDATION_DELTA5_SWEEP
 类型：Objective
-实现层级：P1。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Delta-5“前线奔跑者”深度掩护回收 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | [GOI] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=4 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | hostile GOI object / transport ownership。 |
+| EVENT_DERIVED | 前置事件的具体物品可供本实例引用；本实例掩护标记与交接状态。 |
+
+**Alternative Eligibility：** None；不能仅凭 GOI 角色/物品名推出被授权目标。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/掩护关系；Slice 1: 物品回收/交接；Slice 2: Outcome。
 
 **设计目标：** 让Delta-5抢在敌对GOI之前拿走它们想要的异常物。
 
@@ -1431,7 +1934,7 @@ Event ID：FOUNDATION_DELTA5_SWEEP
 | 刷新条件 | GOI Active 且已满足本卡 L3 响应等级，存在被敌对 GOI 标记或正在运输的异常物/资料包 |
 | 刷新地点 | GATE_A_SURFACE 或事件指定的 RANDOM_SAFE_ROOM |
 | 刷新主体 | Delta-5“Front Runners”深度掩护细胞 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation Friendly；对目标敌对 GOI 和目标守卫 Hostile；对无关人员 Neutral |
 | 攻击关系 | 只对事件标记的目标守卫、敌对 GOI 和持有目标者允许主动伤害；不因“可疑”自动扩大伤害范围；小组内部禁止友伤 |
@@ -1451,9 +1954,37 @@ Event ID：FOUNDATION_DELTA5_SWEEP
 
 Event ID：FOUNDATION_GAMMA5_AP5
 类型：System/Objective
-实现层级：P2。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Gamma-5“红鲱鱼”AP-5 信息行动 |
+| Category | PENDING DESIGN |
+| Source | Foundation |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | snapshot 敌对人员原始数量。 |
+| PENDING_PROVIDER | “人数较多”阈值与 hostile faction 口径。 |
+| EVENT_DERIVED | 本实例真假目标/每局最多一次记录。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(GOI, hostile count 达到待定门槛)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Relation；Slice 1: AP-5信息与目标；Slice 2: 次数门禁/Outcome。
 
 **设计目标：** 让Gamma-5用假消息拖住敌人，同时守住一条真的撤离路线。
 
@@ -1477,7 +2008,7 @@ Event ID：FOUNDATION_GAMMA5_AP5
 | 刷新条件 | GOI 危机或敌对势力人数较多，每局最多1次 |
 | 刷新地点 | EZ_INTERCOM |
 | 刷新主体 | Gamma-5（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | Foundation Friendly；敌对 GOI Hostile |
 | 攻击关系 | 对敌对 GOI 允许主动伤害；对 Foundation、人类幸存者和真实撤离路线保护对象禁止伤害；小组内部禁止友伤 |
@@ -1497,9 +2028,36 @@ Event ID：FOUNDATION_GAMMA5_AP5
 
 Event ID：FOUNDATION_QRT
 类型：SpawnOnly
-实现层级：P0。
 
 响应等级：L2（要求 D-LRC FinalLevel ≥ L2）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 基金会快速反应部队 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L2 |
+| RequiredCrisisTags（AND） | PENDING DESIGN |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | D-LRC FinalLevel/EventResponseLevel 与 Active Crisis Tags 分别可读取。 |
+| PENDING_PROVIDER | Head of Foundation 授权/自动资格组合；不能从 keycard 自行推断指挥权限。 |
+
+**Alternative Eligibility：** PENDING DESIGN：自动路径具体 Tags 与组合；Manual Trigger 单独定义，不是普通 auto eligibility，也不默认 bypass L2/成本。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout/Relation；Slice 1: Manual/auto入口契约验证。
 
 **设计目标：** 提供一支能够马上补上缺口的快速反应队，让设施防线重新有人守。
 
@@ -1520,10 +2078,10 @@ Event ID：FOUNDATION_QRT
 
 | 字段 | 设计 |
 |---|---|
-| 刷新条件 | Head of Foundation/管理员调用，或高等级 Crisis 触发 |
+| 刷新条件 | Manual Trigger：Head of Foundation/管理员调用；自动路径的 D-LRC FinalLevel/EventResponseLevel 与 Active Crisis Tags 分开声明，具体 Tags/组合为 PENDING DESIGN |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | QRT（按人口编制表），从在线 Spectator 中选择 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | Foundation Friendly；敌对 GOI 和 SCP Hostile |
 | 攻击关系 | 对敌对 GOI 和 SCP 允许主动伤害；对 Foundation、MTF、Scientists 和 Facility Guard 禁止伤害；小组内部禁止友伤 |
@@ -1543,9 +2101,37 @@ Event ID：FOUNDATION_QRT
 
 Event ID：FOUNDATION_ALPHA9_SURFACE
 类型：Objective
-实现层级：P2。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Alpha-9“最后的希望”人形异常协同 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | approved cooperative humanoid anomaly / authorization。 |
+| IMPLEMENTED | Warhead.IsLocked 可读取，原生 Scientist/M07身份不可冒充已批准目标。 |
+| EVENT_DERIVED | 本实例协作标记/护送；已有玩家需 handoff。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(CON, GOI) AND approved target exists。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定；Tutorial Round End/身份契约 Pending。
+
+**Implementation Slices：** Slice 0: Spawn/协作关系；Slice 1: handoff/护送；Slice 2: Outcome。
 
 **设计目标：** 让Alpha-9执行它最特别的任务：带着一个愿意合作的人形异常逃出设施。
 
@@ -1569,7 +2155,7 @@ Event ID：FOUNDATION_ALPHA9_SURFACE
 | 刷新条件 | CON/GOI Active 且已满足本卡 L4 响应等级，存在被批准的合作人形异常目标；核弹未锁定 |
 | 刷新地点 | GATE_B_SURFACE，随后前往目标所在房间 |
 | 刷新主体 | Alpha-9“Last Hope”人形异常协同小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、Scientists 和协同目标 Friendly；对敌对 GOI、失控 SCP 和未标记人类 Hostile；协同目标不自动成为全体 SCP 的友军 |
 | 攻击关系 | 对事件标记的敌对 GOI 和失控目标允许主动伤害；对协同目标、Foundation 人员和普通幸存者禁止伤害；小组内部禁止友伤 |
@@ -1589,9 +2175,36 @@ Event ID：FOUNDATION_ALPHA9_SURFACE
 
 Event ID：FOUNDATION_TAU5_RECURSION
 类型：Objective/System
-实现层级：P2。
 
 响应等级：L5（要求 D-LRC FinalLevel ≥ L5）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Tau-5“轮回”复生行动 |
+| Category | Support |
+| Source | ProfessionalCrisisResponse |
+| RequiredResponseLevel | L5 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| EVENT_DERIVED | 前置事件的 thaumaturgic nodes 可作为明确目标；本实例复生次数/WaveIndex。 |
+| PENDING_PROVIDER | 其他奇术/灵能节点；Director allows resurrection 的授权事实/模型（现无该字段）。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SYS, CON) AND node exists AND resurrection allowed。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 节点目标；Slice 2: 限定续命与Outcome。
 
 **设计目标：** 让Tau-5处理奇术或灵能异常，并把有限复生变成玩家真正能感受到的代价。
 
@@ -1615,7 +2228,7 @@ Event ID：FOUNDATION_TAU5_RECURSION
 | 刷新条件 | SYS/CON Active 且已满足本卡 L5 响应等级，存在奇术/灵能异常节点，且 Director 允许特殊复生 |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Tau-5“Samsara”奇术节点响应小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对奇术节点守卫、失控 SCP 和敌对 GOI Hostile |
 | 攻击关系 | 只对节点守卫、失控 SCP 和敌对 GOI 允许主动伤害；对无关 Foundation 人员禁止伤害；复生成员沿用同一关系矩阵；小组内部禁止友伤 |
@@ -1636,9 +2249,36 @@ Event ID：FOUNDATION_TAU5_RECURSION
 
 Event ID：FOUNDATION_E11_SWEEP
 类型：SpawnOnly/Objective
-实现层级：P0。
 
 响应等级：L2（要求 D-LRC FinalLevel ≥ L2）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Epsilon-11 常规清扫 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L2 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | M05 ordinary Foundation source arbitration、CON assessment。 |
+| EVENT_DERIVED | 若选择可选 Objective，本实例目标。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL：CON OR Director ordinary Foundation response；普通无 Tags 路径可用，但是否另有 crisis 分支需冻结，不能直接只注册 [CON]。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending。
+
+**Implementation Slices：** Slice 0: 基础 Spawn/Loadout/Relation；Slice 1: 可选清扫目标。
 
 **设计目标：** 作为最普通、最可靠的基金会清扫队，处理眼前的SCP和敌对武装。
 
@@ -1662,7 +2302,7 @@ Event ID：FOUNDATION_E11_SWEEP
 | 刷新条件 | 普通 CON 危机或 Director 选择基础 Foundation 响应 |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Epsilon-11（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | Foundation Friendly；SCP、Chaos 和 GOI Hostile |
 | 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists、Facility Guard 和待救援人员禁止伤害；小组内部禁止友伤 |
@@ -1682,9 +2322,37 @@ Event ID：FOUNDATION_E11_SWEEP
 
 Event ID：FOUNDATION_ZETA9_MOLE_RATS
 类型：Objective/System
-实现层级：P2。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Zeta-9“鼹鼠”地下渗透 |
+| Category | Support |
+| Source | PENDING DESIGN |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | Room/HCZ 是否存在可读取。 |
+| PENDING_PROVIDER | “HCZ危机”指的资格事实（HCZ 不是 CrisisTag）。 |
+| EVENT_DERIVED | 本实例路线与传送点。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL：原文 HCZ OR SYS；需先定义 HCZ 事实，不能猜成 CON。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 白名单路线/传送；Slice 2: 目标Outcome。
 
 **设计目标：** 让Zeta-9处理地下和封闭路线里的异常，让“鼹鼠”真的体现在走法上。
 
@@ -1708,7 +2376,7 @@ Event ID：FOUNDATION_ZETA9_MOLE_RATS
 | 刷新条件 | HCZ 或 SYS 危机，HCZ 仍可访问 |
 | 刷新地点 | HCZ_NUKE 或 HCZ 电梯区域 |
 | 刷新主体 | Zeta-9（按人口编制表） |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | Foundation Friendly；SCP、Chaos 和 GOI Hostile |
 | 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists 和 Facility Guard 禁止伤害；小组内部禁止友伤 |
@@ -1728,9 +2396,36 @@ Event ID：FOUNDATION_ZETA9_MOLE_RATS
 
 Event ID：FOUNDATION_PSI7_ENGINEERING
 类型：Objective
-实现层级：P1。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Psi-7“Home Improvement”异常建筑处理 |
+| Category | Support |
+| Source | ProfessionalCrisisResponse |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | configured anomalous room group 的异常标记/有效性；配置存在不等于已有异常。 |
+| EVENT_DERIVED | 本实例处理目标与房间机制。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(CON, SYS) AND anomalous room group accessible。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 建筑目标；Slice 2: 门灯资源/Outcome。
 
 **设计目标：** 让Psi-7处理一处异常建筑空间，而不是把它写成普通发电机维修队。
 
@@ -1754,7 +2449,7 @@ Event ID：FOUNDATION_PSI7_ENGINEERING
 | 刷新条件 | CON/SYS Active 且已满足本卡 L3 响应等级，且配置的异常建筑房间组合仍可访问 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | Psi-7“Home Improvement”异常建筑处理小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对异常建筑内的失控目标和主动阻拦的敌对 GOI Hostile |
 | 攻击关系 | 只对事件标记的建筑守卫、异常目标和敌对 GOI 允许主动伤害；对未标记 Foundation 人员禁止伤害；小组内部禁止友伤 |
@@ -1774,9 +2469,36 @@ Event ID：FOUNDATION_PSI7_ENGINEERING
 
 Event ID：FOUNDATION_SIGMA9_RECON
 类型：Objective
-实现层级：P1。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Sigma-9“Valkyries”空中支援标定 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | false |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=4 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | hostile surface assembly / air anomaly marker；当前 surface combatant count 不能替代具名集结点。 |
+| EVENT_DERIVED | 本实例标定区/支援回调。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(GOI, CON) AND AnyOf(hostile assembly, air anomaly marker)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 地表标定；Slice 2: 支援效果/Outcome。
 
 **设计目标：** 让Sigma-9做地表空中支援的前进标定，把它和普通室内侦察区分开。
 
@@ -1800,7 +2522,7 @@ Event ID：FOUNDATION_SIGMA9_RECON
 | 刷新条件 | GOI/CON Active 且已满足本卡 L3 响应等级，且地表存在敌对集结点或空中异常标记 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | Sigma-9“Valkyries”前进空中支援标定小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对地表敌对 GOI、异常空中目标和事件标记守卫 Hostile |
 | 攻击关系 | 只对事件标记的地表目标允许主动伤害；未完成标定前不扩大交战范围；对 Foundation 人员禁止伤害；小组内部禁止友伤 |
@@ -1820,9 +2542,38 @@ Event ID：FOUNDATION_SIGMA9_RECON
 
 Event ID：FOUNDATION_NU7_INFANTRY_ASSAULT
 类型：Objective
-实现层级：P1；NU-7 营级编制的步兵分支适配。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+Project Adaptation：NU-7 营级编制的步兵分支适配。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | NU-7 步兵连设施夺回 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | [GOI] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | 指定区域 armed hostile humans count / facility capture marker；snapshot 总人数不等于持械区域聚合。 |
+| EVENT_DERIVED | 本实例占领区与进度。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: GOI AND AnyOf(area armed hostile >=4, facility capture marker)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 区域目标；Slice 2: 占领Outcome。
 
 **设计目标：** 让NU-7的步兵分支专门处理武装GOI入侵和设施夺回。
 
@@ -1846,7 +2597,7 @@ Event ID：FOUNDATION_NU7_INFANTRY_ASSAULT
 | 刷新条件 | GOI Active 且已满足本卡 L4 响应等级，且指定区域存在至少4名武装敌对人类或设施夺取标记 |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | NU-7 步兵分支；按人口档位表现为排级至连级部署 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对事件标记的敌对 GOI 和武装暴乱者 Hostile；对 SCP 仅按任务标记或自卫处理 |
 | 攻击关系 | 只对事件标记的敌对 GOI、武装暴乱者和主动攻击者允许主动伤害；对未武装平民与无关 Foundation 人员禁止主动伤害；小组内部禁止友伤 |
@@ -1866,9 +2617,39 @@ Event ID：FOUNDATION_NU7_INFANTRY_ASSAULT
 
 Event ID：FOUNDATION_NU7_ENGINEER_RESPONSE
 类型：Objective
-实现层级：P1；NU-7 战斗工兵排适配。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+Project Adaptation：NU-7 战斗工兵排适配。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | NU-7 战斗工兵响应 |
+| Category | Support |
+| Source | ProfessionalCrisisResponse |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | Door/Generator 原始对象可读取。 |
+| PENDING_PROVIDER | marked damaged/blocked facility node 语义与来源。 |
+| EVENT_DERIVED | 本实例工程目标/进度。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SYS, CON) AND marked node exists。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 工程交互；Slice 2: 资源恢复/Outcome。
 
 **设计目标：** 让NU-7工兵把被破坏的门和发电机重新交回基金会控制。
 
@@ -1892,7 +2673,7 @@ Event ID：FOUNDATION_NU7_ENGINEER_RESPONSE
 | 刷新条件 | SYS/CON Active 且已满足本卡 L3 响应等级，且至少一个 Door、Generator 或设施节点被标记为损坏/封锁 |
 | 刷新地点 | GATE_A_SURFACE 或 EZ_INTERCOM |
 | 刷新主体 | NU-7 战斗工兵排 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对破坏节点的敌对 GOI Hostile；对无关 SCP Neutral，除非其进入目标区造成威胁 |
 | 攻击关系 | 对事件标记的破坏者和目标区内主动攻击者允许主动伤害；保护操作员和未武装人员；小组内部禁止友伤 |
@@ -1912,9 +2693,39 @@ Event ID：FOUNDATION_NU7_ENGINEER_RESPONSE
 
 Event ID：FOUNDATION_NU7_NWS_SECURITY
 类型：Objective
-实现层级：P1；NU-7 核武器专家组适配。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+Project Adaptation：NU-7 核武器专家组适配。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | NU-7 核武器安全分支 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | RoundSnapshot.WarheadActive / 原始核弹对象。 |
+| PENDING_PROVIDER | Ready 状态模型及 illegal control contest/operation authorization；Ready不是Unlocked。 |
+| EVENT_DERIVED | 本实例控制区与允许操作员。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(Ready, Starting, GOI illegal control contest)，仍需全局 L4。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 控制区/操作权限；Slice 2: WarheadAdapter/Outcome。
 
 **设计目标：** 让NU-7核武器专家组专门处理核弹控制权被敌对GOI争夺的情况。
 
@@ -1938,7 +2749,7 @@ Event ID：FOUNDATION_NU7_NWS_SECURITY
 | 刷新条件 | 核弹处于 Ready/Starting，或 GOI 正在非法争夺核弹控制权；响应等级至少 L4 |
 | 刷新地点 | MTF_SURFACE，目标为 HCZ_NUKE 或 SURFACE_NUKE |
 | 刷新主体 | NU-7 核武器专家组与近身警戒分队 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对非法操作员与进入控制区的敌对 GOI Hostile；对 SCP 仅在其威胁核武器时交战 |
 | 攻击关系 | 只对非法操作员、事件标记的控制区入侵者和主动攻击者允许主动伤害；对合法操作人员与未武装人员禁止主动伤害；小组内部禁止友伤 |
@@ -1958,9 +2769,38 @@ Event ID：FOUNDATION_NU7_NWS_SECURITY
 
 Event ID：FOUNDATION_MU4_CYBER_RESPONSE
 类型：Objective
-实现层级：P1；电子传输异常适配。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+Project Adaptation：电子传输异常适配。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Mu-4“Debuggers”电子异常响应 |
+| Category | Support |
+| Source | ProfessionalCrisisResponse |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | [SYS] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=4 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | 两个 abnormal Intercom/Workstation/transmission node 的标记。 |
+| EVENT_DERIVED | 本实例日志物与交互目标；启动后产物不能反向满足自身 Candidate。 |
+
+**Alternative Eligibility：** None；SYS门槛明确，额外节点 predicate 仍未接入。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 日志/节点交互；Slice 2: Outcome。
 
 **设计目标：** 让Mu-4处理异常电子设备，但让玩家实际拿的是一件会被抢走的电子模块。
 
@@ -1984,7 +2824,7 @@ Event ID：FOUNDATION_MU4_CYBER_RESPONSE
 | 刷新条件 | SYS Active 且已满足本卡 L3 响应等级，且存在两个被标记的异常 Intercom、Workstation 或传输节点 |
 | 刷新地点 | EZ_INTERCOM |
 | 刷新主体 | Mu-4“Debuggers”电子异常响应小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对篡改节点的敌对 GOI Hostile；对未标记人员 Neutral |
 | 攻击关系 | 只对事件标记的篡改者、目标守卫和主动攻击者允许主动伤害；对操作终端的无武装人员禁止主动伤害；小组内部禁止友伤 |
@@ -2004,9 +2844,38 @@ Event ID：FOUNDATION_MU4_CYBER_RESPONSE
 
 Event ID：FOUNDATION_KAPPA10_CYBER_ANOMALY
 类型：Objective/System
-实现层级：P2；AIC/网络异常的插件系统。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+Project Adaptation：AIC/网络异常的插件系统。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Kappa-10“Skynet”网络异常处理 |
+| Category | Support |
+| Source | ProfessionalCrisisResponse |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | [SYS] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=4 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | AIC session / research network / anomalous session marker。 |
+| EVENT_DERIVED | 本实例 AICSession 阶段与载体；不是实际网络接管事实。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: SYS AND AnyOf(AIC, research network, anomalous session marker)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 会话/载体目标；Slice 2: 阶段Outcome。
 
 **设计目标：** 让Kappa-10处理一台被异常智能接管的设备或一段被污染的研究资料。
 
@@ -2030,7 +2899,7 @@ Event ID：FOUNDATION_KAPPA10_CYBER_ANOMALY
 | 刷新条件 | SYS Active 且已满足本卡 L4 响应等级，且存在 AIC、研究网络或异常会话标记 |
 | 刷新地点 | EZ_INTERCOM |
 | 刷新主体 | Kappa-10“Skynet”AIC 联络与网络异常小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对被标记的 AIC 载体、网络守卫和敌对 GOI Hostile；对普通玩家 Neutral |
 | 攻击关系 | 只对事件标记目标和主动攻击者允许主动伤害；对无关科研人员与未武装人员禁止主动伤害；小组内部禁止友伤 |
@@ -2050,9 +2919,38 @@ Event ID：FOUNDATION_KAPPA10_CYBER_ANOMALY
 
 Event ID：FOUNDATION_LAMBDA5_REALITY_STABILIZATION
 类型：Objective/System
-实现层级：P2；现实稳定插件系统。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+Project Adaptation：现实稳定插件系统。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Lambda-5“White Rabbits”现实稳定行动 |
+| Category | Support |
+| Source | ProfessionalCrisisResponse |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | reality instability nodes（两处、可达、有效期）。 |
+| EVENT_DERIVED | 本实例白名单 RoomPair、交互物与稳定进度。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SYS, CON) AND two reachable instability nodes。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: RoomPair/节点；Slice 2: 稳定Outcome。
 
 **设计目标：** 让Lambda-5处理两件会让路线错乱的现实异常物品。
 
@@ -2076,7 +2974,7 @@ Event ID：FOUNDATION_LAMBDA5_REALITY_STABILIZATION
 | 刷新条件 | SYS/CON Active 且已满足本卡 L4 响应等级，且存在两个可达的现实不稳定节点 |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Lambda-5“White Rabbits”现实稳定小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对节点内失控目标和敌对 GOI Hostile；对普通 SCP 按当前任务标记处理 |
 | 攻击关系 | 只对事件标记的节点守卫和主动攻击者允许主动伤害；对无关 Foundation 人员禁止主动伤害；小组内部禁止友伤 |
@@ -2096,9 +2994,38 @@ Event ID：FOUNDATION_LAMBDA5_REALITY_STABILIZATION
 
 Event ID：FOUNDATION_THETA90_TOPOLOGY
 类型：Objective/System
-实现层级：P2；异常拓扑插件系统。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+Project Adaptation：异常拓扑插件系统。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Theta-90“Angle Grinders”拓扑异常处理 |
+| Category | Support |
+| Source | ProfessionalCrisisResponse |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | [CON] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=4 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | topology abnormal room group。 |
+| EVENT_DERIVED | 本实例锚点与路线记录；不能通过门名字认定异常拓扑。 |
+
+**Alternative Eligibility：** None；CON门槛明确，异常房间组 predicate 未接入。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: 锚点/路线；Slice 2: Topology Outcome。
 
 **设计目标：** 让Theta-90处理一条走不对就会回到原点的异常路线。
 
@@ -2122,7 +3049,7 @@ Event ID：FOUNDATION_THETA90_TOPOLOGY
 | 刷新条件 | CON Active 且已满足本卡 L4 响应等级，且存在可用的拓扑异常房间组 |
 | 刷新地点 | RANDOM_SAFE_ROOMS |
 | 刷新主体 | Theta-90“Angle Grinders”拓扑调查小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对拓扑区内的失控目标和敌对 GOI Hostile；对无关人员 Neutral |
 | 攻击关系 | 只对事件标记目标和主动攻击者允许主动伤害；不因玩家进入异常房间就自动变成敌人；小组内部禁止友伤 |
@@ -2142,9 +3069,38 @@ Event ID：FOUNDATION_THETA90_TOPOLOGY
 
 Event ID：FOUNDATION_IOTA10_JURISDICTION
 类型：Objective
-实现层级：P1；卧底执法和证据移交适配。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+Project Adaptation：卧底执法和证据移交适配。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Iota-10“Damn Feds”证据管辖移交 |
+| Category | PENDING DESIGN |
+| Source | Foundation |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | [GOI] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=4 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | jurisdiction handoff / hostile GOI evidence chain /授权交接人员。 |
+| EVENT_DERIVED | 前置事件生成的 evidence package 可引用，本实例交接/日志。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: GOI AND AnyOf(evidence package, jurisdiction marker, hostile GOI evidence chain)。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/授权关系；Slice 1: 证据交接；Slice 2: Outcome。
 
 **设计目标：** 让Iota-10负责把异常证据从现场带到指定管辖方手中。
 
@@ -2168,7 +3124,7 @@ Event ID：FOUNDATION_IOTA10_JURISDICTION
 | 刷新条件 | GOI Active 且已满足本卡 L3 响应等级，且存在异常证据包、管辖移交标记或敌对 GOI 证据链 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | Iota-10“Damn Feds”卧底执法与证据移交小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对已授权的 Foundation 交接人员 Friendly；对无关 Foundation、Scientists 和 Facility Guard Neutral；对证据持有的敌对 GOI Hostile |
 | 攻击关系 | 只对事件标记的敌对 GOI、拒绝移交且主动攻击者允许主动伤害；对普通平民和未武装 Foundation 人员禁止主动伤害；小组内部禁止友伤 |
@@ -2188,9 +3144,38 @@ Event ID：FOUNDATION_IOTA10_JURISDICTION
 
 Event ID：FOUNDATION_OMEGA1_ETHICS_REVIEW
 类型：Objective
-实现层级：P2；基金会内部目标事件。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+Project Adaptation：基金会内部目标事件。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Omega-1“Law’s Left Hand”基金会伦理审查 |
+| Category | PENDING DESIGN |
+| Source | PENDING DESIGN |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | [SEC] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | authorized ethics review target / Director authorization；当前 EventDefinition/DirectorContext 无此授权字段。 |
+| EVENT_DERIVED | 本实例授权确认与审查日志。 |
+
+**Alternative Eligibility：** None；Source=Foundation还是Internal、Category、Restrained能力与授权者为 PENDING DESIGN。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/审查关系；Slice 1: 授权/目标；Slice 2: 审查Outcome。
 
 **设计目标：** 让Omega-1调查被伦理委员会点名的基金会人员或项目。
 
@@ -2214,7 +3199,7 @@ Event ID：FOUNDATION_OMEGA1_ETHICS_REVIEW
 | 刷新条件 | SEC Active 且已满足本卡 L4 响应等级，且存在经 Director 授权的审查目标 |
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Omega-1“Law’s Left Hand”伦理执行小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对未被标记的 Foundation、MTF、Scientists 和 Facility Guard Friendly；对审查目标在授权确认前 Neutral，确认后 Hostile/Restrained；对敌对 GOI 按 Foundation 关系 |
 | 攻击关系 | 只有授权确认后的审查目标、协助其逃逸的敌对人员和主动攻击者可被主动伤害；禁止无差别攻击基金会人员；小组内部禁止友伤 |
@@ -2234,9 +3219,38 @@ Event ID：FOUNDATION_OMEGA1_ETHICS_REVIEW
 
 Event ID：FOUNDATION_MU13_INCORPOREAL
 类型：Objective
-实现层级：P2；无形异常插件系统。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+Project Adaptation：无形异常插件系统。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Mu-13“Ghostbusters”无形异常追踪 |
+| Category | Support |
+| Source | ProfessionalCrisisResponse |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | [CON] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=4, A=5 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | incorporeal/adaptive target marker。 |
+| EVENT_DERIVED | 明示前置实例 PhaseTarget 可引用，本实例锚点/暴露窗口；普通 Fade 不是无形目标事实。 |
+
+**Alternative Eligibility：** None；额外 target predicate 未接入。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/Loadout；Slice 1: PhaseTarget/锚点；Slice 2: 暴露与Outcome。
 
 **设计目标：** 让Mu-13追捕一个只有在短时间内能被看见和伤害的异常目标。
 
@@ -2260,7 +3274,7 @@ Event ID：FOUNDATION_MU13_INCORPOREAL
 | 刷新条件 | CON Active 且已满足本卡 L4 响应等级，且存在无形、非实体或自适应异常目标标记 |
 | 刷新地点 | MTF_SURFACE 或 RANDOM_SAFE_ROOM |
 | 刷新主体 | Mu-13“Ghostbusters”无形异常追踪小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 Facility Guard Friendly；对事件标记的无形异常 Hostile；对未标记人类和普通隐身状态 Neutral |
 | 攻击关系 | 仅在异常目标处于 Exposed 状态时允许主动伤害；对无关玩家、普通 SCP 和未标记隐身者禁止主动伤害；小组内部禁止友伤 |
@@ -2280,9 +3294,38 @@ Event ID：FOUNDATION_MU13_INCORPOREAL
 
 Event ID：FOUNDATION_BETA1_COUNTERINFILTRATION
 类型：Objective
-实现层级：P2；基金会内部反渗透适配。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+Project Adaptation：基金会内部反渗透适配。
+
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | Beta-1“Cauterizers”反渗透行动 |
+| Category | Support |
+| Source | Foundation |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| PopulationProfiles.TargetPersonnel | E=1, D=2, C=3, B=4, A=4 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | confirmed infiltration / information leak /授权目标；不能从 M07 Chaos Infiltrator 身份直接推导已确认渗透。 |
+| EVENT_DERIVED | 本实例证据/终端与核验成果。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SEC, GOI) AND confirmed infiltration/leak。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Spawn/授权关系；Slice 1: 证据/终端核验；Slice 2: Outcome。
 
 **设计目标：** 让Beta-1查出混进基金会内部的敌对GOI成员，把泄密证据带回来。
 
@@ -2306,7 +3349,7 @@ Event ID：FOUNDATION_BETA1_COUNTERINFILTRATION
 | 刷新条件 | SEC/GOI Active 且已满足本卡 L4 响应等级，且存在已确认的渗透或信息泄露标记 |
 | 刷新地点 | EZ_INTERCOM 或 GATE_A_SURFACE |
 | 刷新主体 | Beta-1“Cauterizers”反渗透小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 对未标记 Foundation、MTF、Scientists 和 Facility Guard Friendly；对确认的渗透者、泄密协助者和敌对 GOI Hostile；未完成核验前对嫌疑人 Neutral |
 | 攻击关系 | 只有完成核验的目标、主动攻击者和明确协助逃逸者可被主动伤害；禁止依据外观或钥匙卡单独处决；小组内部禁止友伤 |
@@ -2327,13 +3370,42 @@ Event ID：FOUNDATION_BETA1_COUNTERINFILTRATION
 
 Event ID：SYSTEM_ARI_DOOR_OVERRIDE
 类型：System
-实现层级：P1。
 
 响应等级：L2（要求 D-LRC FinalLevel ≥ L2）。
 
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | ARI 远程门禁接管 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L2 |
+| RequiredCrisisTags（AND） | [SYS] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | SYS assessment、真实 Door 读取。 |
+| PENDING_PROVIDER | Manual Trigger 的授权入口（独立设计）。 |
+| EVENT_DERIVED | 本实例门资源 lease 与计时。 |
+
+**Alternative Eligibility：** None；Manual Trigger 独立于 SYS auto 路径，不默认为可 bypass。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: 门状态exclusive lease；Slice 1: 计时/释放。
+
 **设计目标：** 让ARI短时间接管几扇现有的门，改变路线后再把门还原。
 
-**设计理由：** 门本身就是游戏里的对象。系统事件只需保存门原来的状态，玩家就能立刻看出哪里被接管，也不会留下地图改坏的后遗症。
+**设计理由：** 门本身就是游戏里的对象。系统事件通过 source-owned 门状态 lease 修改现有对象，玩家能立刻看出哪里被接管；释放按仲裁恢复有效状态，不能以旧快照覆盖另一活动事件。
 
 **简要玩法：** 事件开始时，几扇门突然按照错误的顺序开关，原本能走的路线被截断，另一条路线被迫打开。玩家可以趁门再次打开时穿过去，也可以等基金会把控制权抢回来。时间结束或事件被取消后，门恢复成原来的状态。
 
@@ -2348,7 +3420,7 @@ Event ID：SYSTEM_ARI_DOOR_OVERRIDE
 | 限制 | SCP-079、SCP-106 收容门和核弹流程相关门逐项配置 |
 | 胜利 | 目标门状态持续到计时结束；系统事件不拥有阵营胜利 |
 | 失败 | 目标门已被摧毁、设施进入核爆清理或插件无法取得门状态快照 |
-| 清理 | 按快照恢复门的打开、关闭和锁定状态 |
+| 清理 | 释放本实例 Door lease，由资源仲裁决定恢复状态；不得用快照覆盖另一 owner |
 
 广播：
 
@@ -2360,9 +3432,38 @@ Event ID：SYSTEM_ARI_DOOR_OVERRIDE
 
 Event ID：SYSTEM_ARI_LIGHTS
 类型：System
-实现层级：P1。
 
 响应等级：L2（要求 D-LRC FinalLevel ≥ L2）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | ARI 灯光与电力异常 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L2 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | SYS、Room lights 原始对象。 |
+| EVENT_DERIVED | 前置 Generator Cascade outcome 与本实例灯光 lease。 |
+| PENDING_PROVIDER | Manual Trigger 授权入口。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SYS, generator cascade)，Manual Trigger 单列。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: 区域灯光exclusive lease；Slice 1: 阶段恢复。
 
 **设计目标：** 制造一段有范围的停电，让玩家在看不清路的情况下重新决定怎么走。
 
@@ -2381,7 +3482,7 @@ Event ID：SYSTEM_ARI_LIGHTS
 | 限制 | 不直接篡改核弹、应急发电机和 SCP-079 核心状态 |
 | 胜利 | 系统效果持续到计时结束 |
 | 失败 | 局部灯光接口不可用且配置禁止全设施模式，或设施进入不可恢复状态 |
-| 清理 | 恢复灯光原状态，删除灯光回调 |
+| 清理 | 释放本实例灯光 lease，由资源仲裁恢复有效状态，删除本实例回调 |
 
 广播：
 
@@ -2393,9 +3494,38 @@ Event ID：SYSTEM_ARI_LIGHTS
 
 Event ID：SYSTEM_EMERGENCY_EVACUATION
 类型：System
-实现层级：P1。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 设施紧急疏散协议 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | END/CON、RoundSnapshot.WarheadActive/WarheadDetonated。 |
+| PENDING_PROVIDER | evacuation eligibility、具体 warhead 状态、CON路径的 D-LRC 门槛（PENDING DESIGN）；Manual Trigger 入口。 |
+| EVENT_DERIVED | 本实例疏散区与 timer。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(END, qualifying warhead state, CON AND 待定D-LRC门槛)。不能定义 Crisis Severity。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: 疏散区/HUD；Slice 1: 区域计时/Outcome。
 
 **设计目标：** 把回合最后的撤离目标说清楚，让玩家知道现在该往哪里跑。
 
@@ -2408,7 +3538,7 @@ Event ID：SYSTEM_EMERGENCY_EVACUATION
 
 | 字段 | 设计 |
 |---|---|
-| 触发条件 | END、核弹、严重 CON 或管理员调用 |
+| 触发条件 | END、核弹、CON Active 与待定 D-LRC 门槛（PENDING DESIGN） 或管理员调用 |
 | 作用范围 | 全设施 |
 | 机制 | CASSIE 广播、Surface 逃生点 Hint、可选区域计时；广播本身不改变玩家角色和原版回合状态 |
 | 目标 | 引导玩家离开指定区域，或为当前事件提供一个明确的插件撤离点 |
@@ -2426,9 +3556,38 @@ Event ID：SYSTEM_EMERGENCY_EVACUATION
 
 Event ID：SYSTEM_079_FACILITY_TAKEOVER
 类型：System
-实现层级：P2。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 系统级设施接管 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | 079 live/level 原始 snapshot。 |
+| PENDING_PROVIDER | “特定状态”门槛（PENDING DESIGN）。 |
+| EVENT_DERIVED | 本实例门/灯/广播阶段。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SYS, qualifying 079 state)。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: 门灯广播leases；Slice 1: 阶段目标/恢复。
 
 **设计目标：** 模拟一次SCP-079风格的设施接管，让门、灯和广播一起和玩家作对。
 
@@ -2459,9 +3618,37 @@ Event ID：SYSTEM_079_FACILITY_TAKEOVER
 
 Event ID：SYSTEM_DECONTAMINATION_OVERRIDE
 类型：System
-实现层级：P2。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | LCZ 净化协议提前启动 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | BIO/CON、LCZ 原始对象与净化状态可读取。 |
+| PENDING_PROVIDER | 正式 Decontamination adapter 的启动权限/可操作事实；不得重算危机。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(BIO, CON)。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: 净化exclusive control；Slice 1: 倒计时/释放（不逆转已开始净化）。
 
 **设计目标：** 让LCZ提前进入净化，逼着里面的人立刻做出撤离选择。
 
@@ -2492,9 +3679,38 @@ Event ID：SYSTEM_DECONTAMINATION_OVERRIDE
 
 Event ID：SYSTEM_GENERATOR_CASCADE
 类型：System/Objective
-实现层级：P1。
 
 响应等级：L2（要求 D-LRC FinalLevel ≥ L2）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 应急发电机级联故障 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L2 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | SYS与 Generator 原始状态。 |
+| PENDING_PROVIDER | abnormal generator fact 与 Manual Trigger 入口。 |
+| EVENT_DERIVED | 本实例级联进度/失败事实。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SYS, abnormal generator)，Manual Trigger 单列。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Generator Objectives；Slice 1: 灯光leases；Slice 2: Outcome事实。
 
 **设计目标：** 让几台真实发电机接连出问题，把设施压力逐步推高。
 
@@ -2526,9 +3742,37 @@ Event ID：SYSTEM_GENERATOR_CASCADE
 
 Event ID：SYSTEM_POCKET_RIFT
 类型：System
-实现层级：P2。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 空间裂隙 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| EVENT_DERIVED | 指定前置异常阶段事实与本实例 room pair/触发区。 |
+| PENDING_PROVIDER | 没有具名前置实例时的 anomaly stage 来源。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(CON, GOI, qualifying anomaly stage)。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: 安全RoomPair/触发区；Slice 1: 传送/计时。
 
 **设计目标：** 让一条短暂的空间裂隙成为玩家可以看见、可以搬走、也可以关闭的异常。
 
@@ -2560,9 +3804,37 @@ Event ID：SYSTEM_POCKET_RIFT
 
 Event ID：SYSTEM_MEMETIC_BROADCAST
 类型：System
-实现层级：P2。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 认知危害广播 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | PENDING DESIGN |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| EVENT_DERIVED | 指定前置认知危害阶段与本实例分组/假目标。 |
+| PENDING_PROVIDER | 未声明前置实例时的 memetic stage 来源。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SYS, GOI, memetic hazard stage)。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: CASSIE/Shared HUD；Slice 1: 分组信息/Outcome。
 
 **设计目标：** 让玩家在真假广播之间做选择，但保证真目标是一个能被携带和交接的东西。
 
@@ -2594,9 +3866,37 @@ Event ID：SYSTEM_MEMETIC_BROADCAST
 
 Event ID：SYSTEM_DEADMAN_SWITCH
 类型：System/Objective
-实现层级：P2。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 核弹死手协议 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L4 |
+| RequiredCrisisTags（AND） | [] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| PENDING_PROVIDER | Warhead Ready 模型、指定 controller identity/authorization 与 Manual Trigger 入口。 |
+| EVENT_DERIVED | 本实例 deadman timer；不能把原生解锁当 Ready。 |
+
+**Alternative Eligibility：** None（自动路径 Ready AND 指定控制者存在；Manual Trigger 单列）。自动门槛的额外 Fact predicate 未接入。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Warhead exclusive control；Slice 1: controller/deadman timer。
 
 **设计目标：** 让指定控制者死亡后留下一个可以被基金会及时拆掉的核弹后果。
 
@@ -2627,9 +3927,36 @@ Event ID：SYSTEM_DEADMAN_SWITCH
 
 Event ID：CHAIN_RANDOM_CHAMBERS
 类型：Chain
-实现层级：P2。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 随机房间行动 |
+| Category | PENDING DESIGN |
+| Source | PENDING DESIGN |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | [] |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
+| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| IMPLEMENTED | 当前响应等级 >=L3 与 Room 对象可读取。 |
+| EVENT_DERIVED | 本实例阵营模板、目标房间、金币/续命代币与进度；player对象需ParticipantLease。 |
+
+**Alternative Eligibility：** None；“L3或更高”统一为>=L3，不是 AnyOf。具体身份 Source/Category 与 continuation 为 PENDING DESIGN。
+
+**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 Profile 接线未定。
+
+**Implementation Slices：** Slice 0: Spawn/阵营模板；Slice 1: 随机房间目标；Slice 2: 限定续命/Chain。
 
 **设计目标：** 把随机房间行动做成一串能实际完成的房间任务，而不是随机抽几个抽象名词。
 
@@ -2653,7 +3980,7 @@ Event ID：CHAIN_RANDOM_CHAMBERS
 | 刷新条件 | 已满足本卡 L3 响应等级或由 Director 选择更高等级，可用 Spectator 达到当前人口档位最低人数，且至少一个目标房间可用 |
 | 刷新地点 | TUTORIAL_TOWER，随后进入3个随机安全房间 |
 | 刷新主体 | Foundation、UIU、GOC 或 GOI 小组 |
-| 人员数量 | 按上方“人口编制与装备”表读取 TargetPersonnel；与可用 Spectator 取小值，不低于该事件最低人数。 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
 | 阵营关系 | 按实例阵营模板初始化，目标房间内的指定对象写入本次事件成员关系 |
 | 攻击关系 | RelationMatrix 随实例阵营确定；指定敌对目标可主动伤害，非目标人类初始 Neutral，遭受攻击后转 Hostile，小组内部禁止友伤 |
@@ -2674,9 +4001,37 @@ Event ID：CHAIN_RANDOM_CHAMBERS
 
 Event ID：CHAIN_FACILITY_BLACKOUT
 类型：Chain/System
-实现层级：P2。
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+
+#### Director Header
+
+| 字段 | 规格 |
+|---|---|
+| DisplayName | 设施黑障扩散 |
+| Category | NonSupport |
+| Source | Internal |
+| RequiredResponseLevel | L3 |
+| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
+| IsEnabled | false（未注册；Pending 注册门禁） |
+| Priority / Weight | 均 PENDING DESIGN |
+| RequiresUndergroundFacility | true |
+| Population | None（无人员、无装备）；数值计划接线 PENDING SYSTEM POPULATION CONTRACT |
+| PopulationProfiles / TargetPersonnel / MinimumPersonnel | N/A（内容规格）；当前构造器承载方式 Pending，不伪造0人CompositionProfile |
+| Relations | None（不新增阵营；影响对象按下方机制） |
+
+#### Fact Requirements
+
+| 状态 | 事实与来源 |
+|---|---|
+| EVENT_DERIVED | 前置 Generator Cascade failure / ARI stage，及本实例扩散状态。 |
+| PENDING_PROVIDER | 无具名实例时的 ARI gate/链式入口。 |
+
+**Alternative Eligibility：** PENDING CONDITION MODEL: AnyOf(SYS, generator cascade, ARI stage)。
+
+**ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
+
+**Implementation Slices：** Slice 0: Room light/door leases；Slice 1: 扩散阶段；Slice 2: Outcome/恢复。
 
 **设计目标：** 让停电从一片区域慢慢扩大到整座设施，玩家每一阶段都有机会把它压回去。
 
@@ -2696,7 +4051,7 @@ Event ID：CHAIN_FACILITY_BLACKOUT
 | 反制 | Foundation/Psi-7 激活指定发电机或完成修复进度 |
 | 胜利 | Foundation 完成恢复，或黑障自然结束 |
 | 失败 | 全阶段完成后进入 SYSTEM_EMERGENCY_EVACUATION |
-| 清理 | 恢复灯光、门状态、Hint 和阶段回调 |
+| 清理 | 释放本实例灯光/门 lease，清除本 owner HUD 与阶段回调 |
 
 广播：
 
@@ -2751,60 +4106,25 @@ Event ID：CHAIN_FACILITY_BLACKOUT
 
 ## 8. 实现顺序
 
-### P0：刷新层
+### Implementation Wave 0 — Event Pack Foundation
 
-- GOI_FACILITY_ASSAULT 的明确出生点和撤离适配。
-- FOUNDATION_NU7_CBRN。
-- FOUNDATION_E11_SWEEP。
-- FOUNDATION_QRT。
-- GOI_CHAOS_ALPHA_ASSAULT。
-- GOI_UIU_INVESTIGATION 的基础刷新部分。
+先定义/实现 EventInstance、ParticipantLease、SpawnCoordinator、LoadoutService、RelationMatrix 基础版、Shared HUD integration、Cleanup/Rollback、EventResourceOwnership 基础版与 RuntimeHarness。解决 Profile configuration、shared Badge、Tutorial Round End 等门禁；不注册 47 张生产事件。
 
-### P1：目标层
+### Implementation Wave 1 — SpawnOnly vertical slices
 
-- FOUNDATION_BETA7_BIO。
-- FOUNDATION_ETA10_VISUAL。
-- FOUNDATION_ALPHA1_COMMAND。
-- GOI_GOC_ASSESSMENT。
-- GOI_GOC_BIO_RECOVERY。
-- GOI_CHAOS_SABOTAGE_CELL。
-- FOUNDATION_ALPHA4_COURIER。
-- FOUNDATION_NU7_INFANTRY_ASSAULT。
-- FOUNDATION_NU7_ENGINEER_RESPONSE。
-- FOUNDATION_NU7_NWS_SECURITY。
-- FOUNDATION_MU4_CYBER_RESPONSE。
-- FOUNDATION_IOTA10_JURISDICTION。
-- FOUNDATION_PSI7_ENGINEERING。
-- FOUNDATION_SIGMA9_RECON。
+优先 `FOUNDATION_E11_SWEEP` 的 Spawn slice、`FOUNDATION_QRT` 的 Spawn slice。先冻结其 Pending eligibility/人数门槛。再用 `GOI_CHAOS_ALPHA_ASSAULT` 的基础 Spawn slice 验证自定义承载/关系/HUD/Badge/cleanup；若实际承载不需要 Tutorial，则另用 `GOI_UIU_INVESTIGATION` 的明确 Spawn slice 验证 Tutorial，自身终端与 Chain 仍未完成。不能把 slice 成功冒充整卡 ProductionReady/完成。
 
-### P2：系统层
+### Implementation Wave 2 — First Objective
 
-- GOI_SCARLET_KING_RITUAL。
-- GOI_GOC_THAMATURGIC_STRIKE。
-- GOI_SERPENTS_HAND_RESCUE。
-- CHAIN_UIU_BIOHYBRID_RAID。
-- FOUNDATION_TAU5_RECURSION。
-- FOUNDATION_ALPHA9_SURFACE。
-- FOUNDATION_KAPPA10_CYBER_ANOMALY。
-- FOUNDATION_LAMBDA5_REALITY_STABILIZATION。
-- FOUNDATION_THETA90_TOPOLOGY。
-- FOUNDATION_OMEGA1_ETHICS_REVIEW。
-- FOUNDATION_MU13_INCORPOREAL。
-- FOUNDATION_BETA1_COUNTERINFILTRATION。
-- FOUNDATION_ZETA9_MOLE_RATS。
-- FOUNDATION_GAMMA5_AP5。
-- CHAIN_RANDOM_CHAMBERS。
+`FOUNDATION_BETA7_BIO`：先明确 ordinary/professional gate，使用真实 049/049-2 状态与 BIO 事实；接入 WorldEffect/Cleanse 的明确边界，目标清楚，不依赖复杂终端网络。保持原胜负设计，污染处理需独立声明，不自动扩充目标。
 
-### P3：设施层
+### Implementation Wave 3
 
-- SYSTEM_ARI_DOOR_OVERRIDE。
-- SYSTEM_ARI_LIGHTS。
-- SYSTEM_GENERATOR_CASCADE。
-- CHAIN_FACILITY_BLACKOUT。
-- SYSTEM_POCKET_RIFT。
-- SYSTEM_DECONTAMINATION_OVERRIDE。
-- SYSTEM_DEADMAN_SWITCH。
-- SYSTEM_MEMETIC_BROADCAST。
+再进入 GOC Assessment、Chaos Sabotage、NU-7 CBRN、Alpha-4 与工程事件；先解决 AnyOf/Fact Provider 与资源仲裁，再实现目标。
+
+### Later
+
+Warhead-heavy、Topology、Reality、Chain、Memetic、Tau-5、Scarlet King 与复杂 GOI 事件后置。`GOI_FACILITY_ASSAULT` 保留完整玩法，但涉及 WarheadAdapter、conditional relation、HCZ/Surface control、escape adapter、objective lifecycle 与 round ending，适合 WarheadAdapter 成熟后的 vertical validation，不作为首个 production event。
 
 ## 9. 参考资料与转译原则
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using EmergencyEvents.Evaluation;
 using EmergencyEvents.RoundCore;
 
@@ -30,6 +31,14 @@ public sealed class MajorWaveRecord
         List<int> copiedIds = memberIds is null ? new List<int>() : new List<int>(memberIds);
         MemberIds = copiedIds.AsReadOnly();
     }
+
+    private readonly HashSet<int> eliminated = new HashSet<int>();
+
+    public bool MarkEliminated(int playerId) => MemberIds.Contains(playerId) && eliminated.Add(playerId);
+
+    public bool IsSurvivor(int playerId, bool alive, string currentTeam, string? currentRole = null) => alive
+        && MemberIds.Contains(playerId) && !eliminated.Contains(playerId)
+        && WaveSurvivorPolicy.IsOriginalSide(Faction, currentTeam, currentRole);
 
     public string WaveId { get; }
 
@@ -182,12 +191,17 @@ public sealed class MajorWaveHistory
             }
         }
 
+        // A later wave creates a new life, even if a death event was missed.
+        List<int> newMembers = memberIds?.Distinct().ToList() ?? new List<int>();
+        foreach (MajorWaveRecord previous in records)
+            foreach (int member in newMembers) previous.MarkEliminated(member);
+
         MajorWaveRecord record = new MajorWaveRecord(
             waveId,
             faction,
             populationTier,
             actualSpawnedCount,
-            memberIds,
+            newMembers,
             startedAt,
             completedAt,
             scpCombatEquivalentAtCompletion);
@@ -225,4 +239,15 @@ public sealed class MajorWaveHistory
         LastMajorWave = null;
         PreviousMajorWave = null;
     }
+}
+
+/// <summary>Side families allow same-life promotions, but exclude civilian Foundation roles.</summary>
+public static class WaveSurvivorPolicy
+{
+    public static bool IsOriginalSide(string waveFaction, string currentTeam, string? currentRole = null) => waveFaction switch
+    {
+        "NtfWave" => currentTeam == "FoundationForces" && (currentRole is null || currentRole.StartsWith("Ntf", StringComparison.Ordinal)),
+        "ChaosWave" => currentTeam == "ChaosInsurgency" && (currentRole is null || currentRole.StartsWith("Chaos", StringComparison.Ordinal)),
+        _ => false,
+    };
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EmergencyEvents.RoleVariants.Abilities;
+using EmergencyEvents.RoleVariants.Presentation;
 using Exiled.API.Enums;
 using Exiled.API.Features;
 using Exiled.API.Features.Roles;
@@ -9,7 +10,7 @@ using Exiled.API.Features.Roles;
 namespace EmergencyEvents.RoleVariants.Runtime;
 
 /// <summary>Applies composed, source-owned M07 speed leases to the current FPC role.</summary>
-public sealed class M07MovementModifierService
+public sealed class M07MovementModifierService : IAbilityHudStatusProvider
 {
     private readonly Dictionary<int, PlayerLease> players = new Dictionary<int, PlayerLease>();
 
@@ -93,6 +94,20 @@ public sealed class M07MovementModifierService
                 Apply(lease);
             }
         }
+    }
+
+    public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
+    {
+        List<string> lines = new List<string>();
+        if (players.TryGetValue(playerId, out PlayerLease? lease))
+            foreach (var pair in lease.Sources)
+            {
+                string? name = AbilityHudPresentation.SourceName(pair.Key);
+                if (name is null || !pair.Value.ExpiresAt.HasValue) continue;
+                string? line = AbilityHudPresentation.TimedStatus(name, pair.Value.ExpiresAt.Value, now);
+                if (line is not null) lines.Add(line);
+            }
+        return lines;
     }
 
     private static void Apply(PlayerLease lease)

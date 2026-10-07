@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using EmergencyEvents.RoleVariants.Abilities;
+using EmergencyEvents.RoleVariants.Definitions;
+
+namespace EmergencyEvents.RoleVariants.Presentation;
+
+public interface IAbilityHudStatusProvider
+{
+    IReadOnlyList<string> GetHudStatusLines(int playerId, double now);
+}
+
+public static class AbilityHudPresentation
+{
+    public static bool ShouldRefresh(double assignedAt, double now, double nextRefreshAt, bool compactPublished, bool force) =>
+        force || now >= nextRefreshAt || compactPublished == IsDetailed(assignedAt, now);
+
+    public static string Build(PlayerVariantState state, double now, Func<ActiveAbilitySlot, string> describeSlot, IEnumerable<string> statuses)
+    {
+        bool detailed = IsDetailed(state.AssignedAt, now);
+        RoleVariantDefinition definition = state.Definition;
+        List<string> lines = new List<string> { definition.HintIdentity };
+        if (detailed)
+        {
+            lines.Add($"身份：{GetIdentityDescription(definition)}");
+            lines.Add("主动技能：");
+        }
+        foreach (ActiveAbilityDefinition ability in definition.ActiveAbilities.OrderBy(ability => ability.Slot))
+        {
+            string status = AbilityHudPresentation.Cooldown(state.CooldownRemaining(ability.AbilityId, now));
+            lines.Add($"[{describeSlot(ability.Slot)}] {ability.DisplayName} · {status}");
+            if (detailed && !string.IsNullOrWhiteSpace(ability.ShortDescription)) lines.Add(ability.ShortDescription);
+        }
+        if (definition.ActiveAbilities.Count == 0) lines.Add("主动技能：无");
+        if (definition.PassiveAbilities.Count == 0) lines.Add("被动技能：无");
+        else if (detailed)
+        {
+            lines.Add("被动技能：");
+            foreach (PassiveAbilityDefinition ability in definition.PassiveAbilities)
+            {
+                lines.Add(ability.DisplayName);
+                if (!string.IsNullOrWhiteSpace(ability.ShortDescription)) lines.Add(ability.ShortDescription);
+            }
+        }
+        else lines.Add("被动 · " + string.Join("、", definition.PassiveAbilities.Select(ability => ability.DisplayName)));
+
+        lines.AddRange(statuses.Where(line => !string.IsNullOrWhiteSpace(line)).Distinct());
+        return string.Join("\n", lines);
+    }
+
+    public static string GetIdentityDescription(RoleVariantDefinition definition) => definition.Faction switch
+    {
+        RoleFaction.Scp => "SCP 阵营特殊身份",
+        RoleFaction.Foundation => "基金会特殊身份",
+        RoleFaction.Chaos => "混沌分裂者开局职业",
+        RoleFaction.ClassD => "D级人员特殊身份",
+        _ => "特殊身份",
+    };
+
+    public static bool IsDetailed(double assignedAt, double now) => now < assignedAt + 8d;
+    public static string Cooldown(double remaining) => remaining <= 0d ? "就绪" : $"{Math.Ceiling(remaining):0}s";
+    public static string? TimedStatus(string name, double expiresAt, double now) => now < expiresAt ? $"{name} · 生效中 {Math.Ceiling(expiresAt - now):0}s" : null;
+    public static string? Warning(string reason) => reason switch
+    {
+        "AbilityCooldown" => "冷却中", "AbilityUnavailable" or "VariantUnavailable" => "当前技能不可用",
+        "InventoryFull" => "背包已满", "HealthRequirement" => "生命值不足",
+        "DoorUnavailable" or "DoorTargetUnavailable" or "NoTarget" => "当前没有有效目标",
+        "VoiceRoutingUnavailable" => "当前广播不可用",
+        "UnsupportedByCurrentRole" => "当前角色不支持该效果",
+        "AbilityRejected" => "条件不满足",
+        _ => null,
+    };
+    public static string? SourceName(string id) => id switch
+    {
+        "dclass.d9341.survival_instinct" => "求生本能加速",
+        "dclass.d9341.emergency_escape" => "紧急逃生",
+        "dclass.d11424.suppression_fire" => "压制射击强化",
+        "dclass.d7294.musician" => "音乐强化",
+        "dclass.d11424.last_stand" => "背水一搏",
+        "dclass.d2179.survive_extremity" => "绝境求生",
+        "dclass.d217.infection_awakening" => "感染觉醒",
+        "doctor.clef.shadow_escape" => "影遁",
+        "doctor.bright.anomalous_research" => "异常研究减速",
+        "scientist.iceberg.frozen_judgment" => "冻结判断",
+        _ => null,
+    };
+}

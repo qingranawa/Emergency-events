@@ -14,7 +14,7 @@ using UnityEngine;
 namespace EmergencyEvents.RoleVariants.Runtime;
 
 /// <summary>EXILED effects and bounded movement for the 939 active abilities.</summary>
-public sealed class Scp939ActiveAbilityService
+public sealed class Scp939ActiveAbilityService : IAbilityHudStatusProvider
 {
     private readonly RoleVariantConfig config;
     private readonly Func<int, RoleFaction?> factionOverride;
@@ -97,6 +97,16 @@ public sealed class Scp939ActiveAbilityService
         {
             Log.Warn($"[EmergencyEvents][M07][EffectCleanupFailed] Player={playerId};Effect=Fade;Reason={exception.GetType().Name}");
         }
+    }
+
+    public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
+    {
+        if (stealthEffects.TryGetValue(playerId, out StealthEffectState? state))
+        {
+            string? line = AbilityHudPresentation.TimedStatus("隐秘潜伏", state.ExpiresAt, now);
+            if (line is not null) return new[] { line };
+        }
+        return Array.Empty<string>();
     }
 
     private bool ActivateStealth(PlayerVariantState state, double now)

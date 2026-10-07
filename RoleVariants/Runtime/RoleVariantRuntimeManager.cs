@@ -18,7 +18,6 @@ namespace EmergencyEvents.RoleVariants.Runtime;
 public sealed class RoleVariantRuntimeManager
 {
     private const float RuntimeIntervalSeconds = 0.25f;
-    private const double IdentityHintDurationSeconds = 8d;
     private readonly RoleVariantConfig config;
     private readonly SharedPlayerHudService hud;
     private readonly Func<bool> isEmergencyEventsActive;
@@ -171,7 +170,6 @@ public sealed class RoleVariantRuntimeManager
         PlayerVariantState state = new PlayerVariantState(roundId, player.Id, definition, Now);
         VariantRuntimeEntry entry = new VariantRuntimeEntry(player, state);
         entry.OriginalMaxHealth = player.MaxHealth;
-        entry.IdentityExpiresAt = state.AssignedAt + IdentityHintDurationSeconds;
         players[player.Id] = entry;
 
         try
@@ -205,8 +203,10 @@ public sealed class RoleVariantRuntimeManager
                 LogWarn(roundId, "PassiveRegistrationFailed", $"Player={player.Id};Variant={variantId};Reason={exception.GetType().Name}");
             }
 
-            PublishIdentity(entry, Now);
-            UpdateAbilityHud(entry, Now);
+            // Register already refreshes this target. An alignment override also
+            // changes this player as a viewer of all other targets (Maynard).
+            if (definition.HumanVariantKind == HumanVariantKind.SpecialAlignment) badges.RefreshAll();
+            UpdateAbilityHud(entry, Now, force: true);
             EnsureRuntimeLoop();
             LogInfo(roundId, "VariantAssigned", $"Player={player.Id};Variant={variantId};BaseRole={definition.BaseRoleId};Health={definition.InitialHealth?.ToString() ?? "DEFAULT"};ActiveSlots={activeSlots.Length}");
             return true;
@@ -303,21 +303,19 @@ public sealed class RoleVariantRuntimeManager
     public void HandlePlayerJoined(int playerId)
     {
         long scheduledRoundId = currentRoundId;
-        Timing.CallDelayed(0.1f, () =>
+        foreach (float delay in new[] { 0.1f, 0.75f })
         {
-            if (currentRoundId == scheduledRoundId
-                && CanRun(scheduledRoundId)
-                && GetPlayer(playerId) is { IsConnected: true })
+            Timing.CallDelayed(delay, () =>
             {
                 Player? player = GetPlayer(playerId);
-                if (player is { IsAlive: true })
-                {
-                    AttachCurrentScpAugmentation(player, scheduledRoundId);
-                }
-
+                if (currentRoundId != scheduledRoundId || player is not { IsConnected: true }) return;
+                // Hide unused M07 slots even in the lobby or a suspended round.
+                bindings.RefreshClient(player);
+                if (!CanRun(scheduledRoundId)) return;
+                if (player.IsAlive) AttachCurrentScpAugmentation(player, scheduledRoundId);
                 badges.RefreshAll();
-            }
-        });
+            });
+        }
     }
 
     public void HandlePlayerLeft(int playerId)
@@ -570,6 +568,8 @@ public sealed class RoleVariantRuntimeManager
         LogInfo(oldRoundId, "RuntimeCleanup", $"Reason={reason}");
     }
 
+    public void DisposeBindings() => bindings.Dispose();
+
     private void RegisterDefinitions()
     {
         IReadOnlyList<RoleVariantDefinition> scps = RoleVariantCatalog.CreateCurrentPhase1ScpRoster();
@@ -781,7 +781,8 @@ public sealed class RoleVariantRuntimeManager
 
     private void HandleAbilityInput(Player player, long roundId, ActiveAbilitySlot slot)
     {
-        if (!CanRun(roundId) || !players.TryGetValue(player.Id, out VariantRuntimeEntry? entry))
+        if (!player.IsConnected || !player.IsAlive || !CanRun(roundId) || !players.TryGetValue(player.Id, out VariantRuntimeEntry? entry)
+            || !entry.State.IsActive(currentRoundId) || entry.State.RoundId != roundId)
         {
             LogDebug(roundId, "AbilityRejected", $"Player={player.Id};Slot={slot};Reason=VariantUnavailable");
             return;
@@ -797,96 +798,30 @@ public sealed class RoleVariantRuntimeManager
             LogDebug(roundId, "AbilityRejected", $"Player={player.Id};Variant={entry.State.Definition.VariantId};Ability={result.AbilityId ?? "NONE"};Slot={slot};Reason={result.ReasonCode};Cooldown={result.CooldownRemaining:0.#}");
         }
 
+        string? warning = result.Activated ? null : AbilityHudPresentation.Warning(result.ReasonCode);
+        if (warning is not null)
+            hud.Publish(player.Id, "M07", "ability-warning", PlayerHudChannel.Warning, warning, priority: 80, durationSeconds: 2d);
+        else hud.Clear(player.Id, "M07", "ability-warning");
         UpdateAbilityHud(entry, Now, force: true);
-    }
-
-    private void PublishIdentity(VariantRuntimeEntry entry, double now)
-    {
-        RoleVariantDefinition definition = entry.State.Definition;
-        string passiveLines = definition.PassiveAbilities.Count == 0
-            ? "被动技能：无"
-            : "被动技能：\n" + string.Join("\n", definition.PassiveAbilities.Select(ability => ability.DisplayName));
-        string activeLines = definition.ActiveAbilities.Count == 0
-            ? "主动技能：无"
-            : "主动技能：\n" + string.Join("\n", definition.ActiveAbilities.Select(ability =>
-            {
-                double remaining = entry.State.CooldownRemaining(ability.AbilityId, now);
-                string status = remaining <= 0d ? "READY" : $"{Math.Ceiling(remaining):0}s";
-                return $"[{bindings.DescribeSlot(entry.Player.Id, ability.Slot)}] {ability.DisplayName} · {status}";
-            }));
-        string identity = $"{definition.HintIdentity}\n身份：{GetIdentityDescription(definition)}\n{activeLines}\n{passiveLines}";
-        hud.Publish(
-            entry.Player.Id,
-            "M07",
-            "identity",
-            PlayerHudChannel.RoleIdentity,
-            AppendAugmentationStatus(entry.Player.Id, identity, now),
-            priority: 60,
-            durationSeconds: Math.Max(0d, entry.IdentityExpiresAt - now));
     }
 
     private void UpdateAbilityHud(VariantRuntimeEntry entry, double now, bool force = false)
     {
-        if (now < entry.State.AssignedAt + IdentityHintDurationSeconds)
-        {
-            if (force)
-            {
-                PublishIdentity(entry, now);
-            }
-
-            return;
-        }
-
-        if (!force && entry.CompactHudPublished && now < entry.NextAbilityHudRefreshAt)
-        {
-            return;
-        }
-
-        List<string> lines = new List<string> { entry.State.Definition.HintIdentity };
-        foreach (ActiveAbilityDefinition ability in entry.State.Definition.ActiveAbilities.OrderBy(ability => ability.Slot))
-        {
-            double remaining = entry.State.CooldownRemaining(ability.AbilityId, now);
-            string status = remaining <= 0d ? "READY" : $"{Math.Ceiling(remaining):0}s";
-            lines.Add($"[{bindings.DescribeSlot(entry.Player.Id, ability.Slot)}] {ability.DisplayName}  {status}");
-        }
-
-        if (entry.State.Definition.ActiveAbilities.Count == 0)
-        {
-            lines.Add("主动技能：无");
-        }
-
-        if (entry.State.Definition.PassiveAbilities.Count > 0)
-        {
-            lines.Add("被动 · " + string.Join("、", entry.State.Definition.PassiveAbilities.Select(ability => ability.DisplayName)));
-        }
-
-        string? augmentationStatus = scpAugmentations.GetHudStatus(entry.Player.Id, now);
-        if (!string.IsNullOrWhiteSpace(augmentationStatus))
-        {
-            lines.Add(augmentationStatus!);
-        }
-
-        hud.Publish(entry.Player.Id, "M07", "abilities", PlayerHudChannel.ActiveAbilities, string.Join("\n", lines), priority: 30);
-        entry.CompactHudPublished = true;
+        if (!AbilityHudPresentation.ShouldRefresh(entry.State.AssignedAt, now, entry.NextAbilityHudRefreshAt, entry.CompactHudPublished, force)) return;
+        bool detailed = AbilityHudPresentation.IsDetailed(entry.State.AssignedAt, now);
+        IEnumerable<string> statuses = movementModifiers.GetHudStatusLines(entry.Player.Id, now)
+            .Concat(modifierLeases.GetHudStatusLines(entry.Player.Id, now))
+            .Concat(dClassAbilities.GetHudStatusLines(entry.Player.Id, now))
+            .Concat(scientistAbilities.GetHudStatusLines(entry.Player.Id, now))
+            .Concat(activeAbilities.GetHudStatusLines(entry.Player.Id, now))
+            .Concat(passiveAbilities.GetHudStatusLines(entry.Player.Id, now))
+            .Concat(scpAugmentations.GetHudStatusLines(entry.Player.Id, now));
+        string content = AbilityHudPresentation.Build(entry.State, now, slot => bindings.DescribeSlot(entry.Player.Id, slot), statuses);
+        // Replace one persistent fragment atomically. No expiry gap or two-stage render.
+        hud.Publish(entry.Player.Id, "M07", "identity", detailed ? PlayerHudChannel.RoleIdentity : PlayerHudChannel.ActiveAbilities,
+            content, priority: detailed ? 60 : 30);
+        entry.CompactHudPublished = !detailed;
         entry.NextAbilityHudRefreshAt = now + 1d;
-    }
-
-    private static string GetIdentityDescription(RoleVariantDefinition definition)
-    {
-        return definition.Faction switch
-        {
-            RoleFaction.Scp => "SCP 阵营特殊身份",
-            RoleFaction.Foundation => "Foundation 特殊身份",
-            RoleFaction.Chaos => "Chaos 阵营开局职业",
-            RoleFaction.ClassD => "D-Class 特殊身份",
-            _ => "特殊身份",
-        };
-    }
-
-    private string AppendAugmentationStatus(int playerId, string content, double now)
-    {
-        string? status = scpAugmentations.GetHudStatus(playerId, now);
-        return string.IsNullOrWhiteSpace(status) ? content : content + "\n" + status;
     }
 
     private RoleFaction? GetFactionOverride(int playerId)
@@ -982,7 +917,6 @@ public sealed class RoleVariantRuntimeManager
         public Player Player { get; }
         public PlayerVariantState State { get; }
         public float OriginalMaxHealth { get; set; }
-        public double IdentityExpiresAt { get; set; }
         public bool CompactHudPublished { get; set; }
         public double NextAbilityHudRefreshAt { get; set; }
         public bool PreserveAfterDeath { get; set; }

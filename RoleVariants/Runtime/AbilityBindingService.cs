@@ -19,6 +19,7 @@ public sealed class AbilityBindingService : IDisposable
     private readonly Dictionary<ActiveAbilitySlot, KeybindSetting> definitions = new Dictionary<ActiveAbilitySlot, KeybindSetting>();
     private SettingBase[] registered = Array.Empty<SettingBase>();
     private bool disposed;
+    public Action<int,long,int,ActiveAbilitySlot,double>? InputObserved { get; set; }
 
     public AbilityBindingService()
     {
@@ -80,6 +81,7 @@ public sealed class AbilityBindingService : IDisposable
         try
         {
             Log.Debug($"[EmergencyEvents][M07][AbilityBindingInput] Player={player.Id};RoundId={binding.RoundId};Slot={slot}");
+            InputObserved?.Invoke(player.Id,binding.RoundId,received.Id,slot,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()/1000d);
             binding.OnPressed(player, binding.RoundId, slot);
         }
         catch (Exception exception)

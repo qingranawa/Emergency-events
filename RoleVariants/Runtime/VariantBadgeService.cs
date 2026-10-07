@@ -13,13 +13,16 @@ namespace EmergencyEvents.RoleVariants.Runtime;
 public sealed class VariantBadgeService
 {
     private readonly Func<int, RoleFaction?> factionOverride;
+    private readonly Func<bool> diagnosticsEnabled;
     private readonly Dictionary<int, VariantBadgeDefinition> targets = new Dictionary<int, VariantBadgeDefinition>();
     private readonly Dictionary<(int ViewerId, int TargetId), BadgeProjectionSnapshot> previousInfo = new Dictionary<(int, int), BadgeProjectionSnapshot>();
+    private readonly Dictionary<(int ViewerId,int TargetId),BadgeProjectionSnapshot> appliedInfo = new Dictionary<(int,int),BadgeProjectionSnapshot>();
     private readonly HashSet<int> reportedListProjectionGaps = new HashSet<int>();
 
-    public VariantBadgeService(Func<int, RoleFaction?>? factionOverride = null)
+    public VariantBadgeService(Func<int, RoleFaction?>? factionOverride = null,Func<bool>? diagnosticsEnabled = null)
     {
         this.factionOverride = factionOverride ?? (_ => null);
+        this.diagnosticsEnabled=diagnosticsEnabled ?? (()=>false);
     }
 
     public void Register(Player target, VariantBadgeDefinition badge)
@@ -65,7 +68,25 @@ public sealed class VariantBadgeService
     {
         ClearAllProjections();
         targets.Clear();
+        appliedInfo.Clear();
         reportedListProjectionGaps.Clear();
+    }
+
+    public IReadOnlyList<string> GetDiagnostics(int targetId)
+    {
+        Player? target=GetPlayer(targetId);
+        if (target is null) return new[]{"BadgeTarget=Disconnected"};
+        targets.TryGetValue(targetId,out VariantBadgeDefinition? badge);
+        return Player.Enumerable.Where(v=>v.IsConnected).OrderBy(v=>v.Id).Select(viewer=>
+        {
+            bool allies=FactionIdentity.AreAllies(viewer.Role.Type.ToString(),factionOverride(viewer.Id),target.Role.Type.ToString(),factionOverride(target.Id));
+            bool expected=badge is not null && VariantBadgePolicy.ShouldShowOverhead(badge,viewer.Id==targetId,allies);
+            bool applied=appliedInfo.TryGetValue((viewer.Id,targetId),out BadgeProjectionSnapshot? projected);
+            int mask=projected?.Mask ?? (int)target.InfoArea;
+            string info=(projected?.Text ?? target.CustomInfo ?? string.Empty).Replace("\n"," ").Replace("\r"," ");
+            if (info.Length>80) info=info.Substring(0,80);
+            return $"BadgeViewer={viewer.Id};Target={targetId};Expected={expected};Policy={badge?.Visibility.ToString() ?? "NONE"};Self={viewer.Id==targetId};Allies={allies};ProjectedByM07={applied};ProjectedCustomInfo={info};CustomInfoFlag={(mask & (int)PlayerInfoArea.CustomInfo)!=0};RankUntouchedByM07=true;ClientReceipt=Unverified";
+        }).ToArray();
     }
 
     private void ProjectTarget(Player target)
@@ -94,7 +115,9 @@ public sealed class VariantBadgeService
 
                 try
                 {
-                    ApplyProjection(viewer, target, previousInfo[identity].Project(badge.Text, true, (int)PlayerInfoArea.CustomInfo));
+                    BadgeProjectionSnapshot projected=previousInfo[identity].Project(badge.Text,true,(int)PlayerInfoArea.CustomInfo);
+                    ApplyProjection(viewer,target,projected);
+                    if (diagnosticsEnabled()) appliedInfo[identity]=projected;
                     Log.Debug($"[EmergencyEvents][M07][BadgeProjectionApplied] Viewer={viewer.Id};Target={target.Id}");
                 }
                 catch (Exception exception)
@@ -164,6 +187,7 @@ public sealed class VariantBadgeService
         }
 
         previousInfo.Remove(identity);
+        appliedInfo.Remove(identity);
     }
 
     private static Player? GetPlayer(int id) => Player.Enumerable.FirstOrDefault(player => player.Id == id);

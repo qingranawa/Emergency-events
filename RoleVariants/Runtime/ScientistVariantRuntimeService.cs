@@ -165,7 +165,7 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         }
     }
 
-    public bool HandleDied(DiedEventArgs ev, long roundId)
+    public bool HandleDied(DiedEventArgs ev, long roundId, Vector3? deathPosition)
     {
         if (ev is null)
         {
@@ -196,7 +196,7 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         if (states.TryGetValue(ev.Player.Id, out ScientistState? dead) && dead.Variant.IsActive(roundId)
             && Is(dead, "doctor.bright"))
         {
-            bool hasCandidate = PrepareBrightTransfer(dead, roundId);
+            bool hasCandidate = deathPosition.HasValue && PrepareBrightTransfer(dead, roundId,deathPosition.Value);
             dead.PreserveAfterDeath = hasCandidate;
             return hasCandidate;
         }
@@ -486,11 +486,24 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
                     return false;
                 }
 
+                bool resolved=MaynardSafeTeleportResolver.TryResolve(player,room,out Vector3 safePoint,out string teleportReport);
+                if (config.ValidationDiagnosticsEnabled) LogDebug(variant.RoundId,"MaynardTeleportProbe",$"Player={player.Id};Room={room.Type};Center={room.Position};Accepted={resolved};{teleportReport}");
+                if (!resolved) { reason="SafeTeleportPointUnavailable"; return false; }
                 Vector3 previousPosition=player.Position;
                 if (!RequiredAbilityEffects.TryApply(out reason,
                     new RequiredAbilityStep(() => effects.Acquire(player,abilityId,EffectType.Fade,255,now+config.MaynardSafeModeDurationSeconds), () => effects.Release(player.Id,abilityId)),
-                    new RequiredAbilityStep(() => { player.Teleport(room.Position); return true; }, () => player.Teleport(previousPosition)))) return false;
+                    new RequiredAbilityStep(() => { player.Teleport(safePoint); return true; }, () => player.Teleport(previousPosition)))) return false;
                 state.SafeMode.Start(variant.RoundId,now+config.MaynardSafeModeDurationSeconds);
+                if (config.ValidationDiagnosticsEnabled)
+                {
+                    long expectedRound=variant.RoundId;
+                    var expectedRole=player.Role;
+                    Timing.CallDelayed(0.1f,()=>
+                    {
+                        if (config.ValidationDiagnosticsEnabled && isRoundCurrent(expectedRound) && player.IsConnected && ReferenceEquals(player.Role,expectedRole))
+                            LogDebug(expectedRound,"MaynardTeleportProbe",$"Player={player.Id};Phase=AfterTeleport;Room={room.Type};Resolved={safePoint};Actual={player.Position}");
+                    });
+                }
                 LogInfo(variant.RoundId, "MaynardExperimentRoomSelected", $"Player={player.Id};RoomType={room.Type};Zone={room.Zone};Duration={config.MaynardSafeModeDurationSeconds:0.#}");
                 break;
             }
@@ -521,11 +534,11 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         return true;
     }
 
-    private bool PrepareBrightTransfer(ScientistState bright, long roundId)
+    private bool PrepareBrightTransfer(ScientistState bright, long roundId,Vector3 deathPosition)
     {
         Player? candidate = Player.Enumerable
             .Where(target => target.Id != bright.Player.Id && target.IsConnected && target.IsAlive && target.IsHuman)
-            .Select(target => new { Target = target, Distance = Vector3.Distance(bright.Player.Position, target.Position) })
+            .Select(target => new { Target = target, Distance = Vector3.Distance(deathPosition, target.Position) })
             .Where(candidate => candidate.Distance <= config.BrightTransferRadiusMeters)
             .OrderBy(candidate => candidate.Distance)
             .Select(candidate => candidate.Target)
@@ -539,7 +552,7 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         int targetId = candidate.Id;
         int brightId = bright.Player.Id;
         bright.TransferCandidateId = targetId;
-        LogInfo(roundId, "BrightTransferCandidate", $"Bright={brightId};Target={targetId};Distance={Vector3.Distance(bright.Player.Position, candidate.Position):0.00};State=AwaitingValidation");
+        LogInfo(roundId, "BrightTransferCandidate", $"Bright={brightId};Target={targetId};Distance={Vector3.Distance(deathPosition, candidate.Position):0.00};State=AwaitingValidation");
         Timing.CallDelayed((float)config.BrightTransferDelaySeconds, () =>
         {
             if (!isRoundCurrent(roundId) || !states.TryGetValue(brightId, out ScientistState? current) || !ReferenceEquals(current, bright))

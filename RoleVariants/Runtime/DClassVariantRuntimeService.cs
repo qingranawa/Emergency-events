@@ -241,7 +241,14 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
         }
     }
 
-    public void HandleDied(DiedEventArgs ev, long roundId)
+    public string GetPoisonDiagnostics(int sourceId,int targetId)
+    {
+        if (!states.TryGetValue(sourceId,out DClassState? source) || !source.Poison.TryGetSnapshot(targetId,out int ticks,out double next))
+            return $"PoisonSource={sourceId};Target={targetId};Active=false;SourceId={PoisonSourceId}";
+        return $"PoisonSource={sourceId};Target={targetId};Active=true;RemainingTicks={ticks};NextTick={next:0.###};DamagePerTick={config.InfectionPoisonDamagePerSecond};SourceId={PoisonSourceId}";
+    }
+
+    public void HandleDied(DiedEventArgs ev, long roundId, Vector3? deathPosition)
     {
         if (ev is null)
         {
@@ -275,7 +282,7 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
         if (states.TryGetValue(ev.Player.Id, out DClassState? source) && source.Variant.IsActive(roundId)
             && Is(source, "dclass.d217.infection-carrier"))
         {
-            DetonateCarrier(source, roundId);
+            if (deathPosition.HasValue) DetonateCarrier(source, roundId,deathPosition.Value);
         }
     }
 
@@ -547,14 +554,14 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
         return true;
     }
 
-    private void DetonateCarrier(DClassState source, long roundId)
+    private void DetonateCarrier(DClassState source, long roundId,Vector3 deathPosition)
     {
         source.ExplosionState.Begin();
         source.ExplosionTargets.Clear();
         foreach (Player target in Player.Enumerable)
         {
             if (!target.IsConnected || !target.IsAlive || target.Id == source.Player.Id
-                || Vector3.Distance(source.Player.Position, target.Position) > config.InfectionExplosionRadiusMeters)
+                || Vector3.Distance(deathPosition, target.Position) > config.InfectionExplosionRadiusMeters)
             {
                 continue;
             }

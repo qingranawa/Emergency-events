@@ -541,14 +541,14 @@ public sealed class ScpAugmentationRuntimeService : IAbilityHudStatusProvider
         ev.Damage = Math.Max(ev.Damage, door.Health);
     }
 
-    public void HandlePlayerDied(DiedEventArgs ev)
+    public void HandlePlayerDied(DiedEventArgs ev,Vector3? deathPosition)
     {
         if (ev is null || ev.Player is null || !isRoundCurrent(roundId))
         {
             return;
         }
 
-        Handle173Collateral(ev);
+        if (deathPosition.HasValue) Handle173Collateral(ev,deathPosition.Value);
         // ChangingRole may detach the augmentation before the Died callback reaches
         // this service. The old role on the death event is the authoritative fact.
         if (ev.TargetOldRole == RoleTypeId.Scp049 && config.Scp049EnhancementEnabled && config.Scp0492EnhancementEnabled)
@@ -725,7 +725,7 @@ public sealed class ScpAugmentationRuntimeService : IAbilityHudStatusProvider
         apply((float)Math.Max(0d, adjusted));
     }
 
-    private void Handle173Collateral(DiedEventArgs ev)
+    private void Handle173Collateral(DiedEventArgs ev,Vector3 deathPosition)
     {
         if (resolving173Collateral || ev.Attacker is null || ev.Attacker.Role.Type != RoleTypeId.Scp173
             || !IsCurrentAugmentation(ev.Attacker, Scp173Id, roundId)
@@ -735,7 +735,7 @@ public sealed class ScpAugmentationRuntimeService : IAbilityHudStatusProvider
             return;
         }
 
-        Vector3 origin = ev.Player.Position;
+        Vector3 origin = deathPosition;
         int primaryId = ev.Player.Id;
         HashSet<int> damaged = new HashSet<int>();
         resolving173Collateral = true;

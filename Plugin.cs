@@ -81,6 +81,8 @@ public sealed partial class Plugin : Plugin<Config>
 
     public RoleVariantRuntimeManager? RoleVariants => roleVariantRuntimeManager;
 
+    public ReinforcementManager? Reinforcement => reinforcementManager;
+
     public IWorldEffectService? WorldEffects => roleVariantRuntimeManager?.WorldEffects;
 
     public SharedPlayerHudService? SharedHud => sharedHudService;
@@ -166,6 +168,7 @@ public sealed partial class Plugin : Plugin<Config>
         ServerEvents.RoundEnded += OnRoundEnded;
         PlayerEvents.Joined += OnPlayerJoined;
         PlayerEvents.Left += OnPlayerLeft;
+        PlayerEvents.Dying += OnPlayerDying;
         PlayerEvents.Died += OnPlayerDied;
         PlayerEvents.ChangingRole += OnChangingRole;
         PlayerEvents.Hurting += OnPlayerHurting;
@@ -210,6 +213,7 @@ public sealed partial class Plugin : Plugin<Config>
         ServerEvents.RoundEnded -= OnRoundEnded;
         PlayerEvents.Joined -= OnPlayerJoined;
         PlayerEvents.Left -= OnPlayerLeft;
+        PlayerEvents.Dying -= OnPlayerDying;
         PlayerEvents.Died -= OnPlayerDied;
         PlayerEvents.ChangingRole -= OnChangingRole;
         PlayerEvents.Hurting -= OnPlayerHurting;
@@ -386,6 +390,8 @@ public sealed partial class Plugin : Plugin<Config>
         SchedulePopulationEvaluation();
         facilityDisorderManager?.HandlePlayerLeft();
     }
+
+    private void OnPlayerDying(DyingEventArgs ev) => roleVariantRuntimeManager?.HandleDying(ev);
 
     private void OnPlayerDied(DiedEventArgs ev)
     {

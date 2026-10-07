@@ -5,6 +5,7 @@ using System.Collections;
 using EmergencyEvents.RoleVariants.Presentation;
 using Exiled.API.Features;
 using MEC;
+using EmergencyEvents.RoleVariants.Validation;
 
 namespace EmergencyEvents.RoleVariants.Runtime;
 
@@ -16,6 +17,16 @@ public sealed class SharedPlayerHudService
     private CoroutineHandle refreshHandle;
     private bool isRunning;
     private long loopGeneration;
+    private readonly ValidationObservationStore observations=new ValidationObservationStore();
+    public Func<bool> DiagnosticsEnabled { get; set; } = ()=>false;
+    public void ClearDiagnostics(int playerId)=>observations.ClearPlayer(playerId);
+    public void ClearDiagnosticObservations()=>observations.Clear();
+    public IReadOnlyList<string> GetDiagnostics(int playerId)
+    {
+        double now=Now;
+        return composer.SnapshotFragments(playerId,now).Select(f=>$"HudOwner={f.Owner};Key={f.Key};Channel={f.Channel};Priority={f.Priority};Expires={f.ExpiresAt?.ToString("0.###") ?? "INF"}")
+            .Concat(observations.Snapshot(playerId)).ToArray();
+    }
 
     public void Start()
     {
@@ -40,6 +51,7 @@ public sealed class SharedPlayerHudService
         loopGeneration++;
         composer.ClearOwner("M07");
         composer.ClearOwner("M06.O4");
+        observations.Clear();
         foreach (Player player in Player.Enumerable.Where(candidate => candidate.IsConnected).ToArray())
         {
             RenderPlayer(player, Now);
@@ -55,6 +67,7 @@ public sealed class SharedPlayerHudService
         int priority,
         double? durationSeconds = null)
     {
+        if (DiagnosticsEnabled()) observations.Record(true,playerId,"LastPublish",$"At={Now:0.###};Owner={owner};Key={key};Channel={channel}");
         double? expiresAt = durationSeconds.HasValue ? Now + Math.Max(0d, durationSeconds.Value) : null;
         composer.Upsert(playerId, new HudFragment(owner, key, channel, text, priority, expiresAt));
         Player? player = FindPlayer(playerId);
@@ -111,6 +124,13 @@ public sealed class SharedPlayerHudService
         try
         {
             player.ShowHint(rendered, RefreshSeconds + 0.25f);
+            if (DiagnosticsEnabled())
+            {
+                uint hash=2166136261;
+                foreach(char c in rendered) hash=unchecked((hash ^ c)*16777619);
+                string preview=rendered.Replace("\n"," ").Replace("\r"," ");
+                observations.Record(true,player.Id,"LastShowHint",$"At={now:0.###};TextHash={hash:x8};Preview={preview.Substring(0,Math.Min(100,preview.Length))};ClientReceipt=Unverified");
+            }
         }
         catch (Exception exception)
         {

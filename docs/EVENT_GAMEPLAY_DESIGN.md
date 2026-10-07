@@ -290,6 +290,8 @@ Complexity Budget 衡量内容/状态/分支数量，不代表 EventResponseLeve
 
 Rare Scenario 必须低频、有强且可说明的前置条件、明显区别于常规回合、玩家容易识别其重要性，并能证明额外复杂度的必要性。其前置事实、触发上限、失败和清理仍需明确；“Rare”不能成为绕开 RoundEnd、M05、资源 owner 或测试的理由。本规范不预先认定任何现有/未来事件一定属于 Rare。
 
+外部调研方法、来源/证据分级和 Research Dossier 以 [EVENT_RESEARCH_PROTOCOL](EVENT_RESEARCH_PROTOCOL.md) 为准；本规范定义设计标准，二者不重复维护。
+
 ## 6. Research Evidence 与研究问题
 
 Gate C 之前，每份设计都留存以下字段。当前尚未开展的调研统一写 `NOT RESEARCHED`，不得用常识、搜索摘要或未核证的记忆伪造结论。

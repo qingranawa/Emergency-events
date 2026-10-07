@@ -8,6 +8,8 @@
 >
 > Foundation/GOI 的单位部署理由与任务边界见 [MISSION_IDENTITY](MISSION_IDENTITY.md)；该矩阵是仓库现有设计归纳，不替代外部原著研究。
 
+> 五张独立 Gameplay Design 样板见 [EVENT_GAMEPLAY_SAMPLES](EVENT_GAMEPLAY_SAMPLES.md)。样板待研究，未替换本文件事件卡或改变生产准入状态。
+
 ## 0. 总设计：把事件做成可以插入回合的场景
 
 Emergency Events 参考 Gmod RXSEND Breach 的多阵营结构，也吸收 SCP: 5K 的调查、突袭、阶段目标、随机房间、团队续命和撤离玩法。

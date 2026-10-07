@@ -4,7 +4,7 @@
 >
 > 本文保留 47 张事件卡的玩法。当前生产 Event Pack 未注册；规格完成不代表实现或实服验证完成。
 >
-> 本文负责事件身份、目标、人数、装备、地点、关系、胜负、执行前提与实现切片。模块所有权以 [ARCHITECTURE](ARCHITECTURE.md) / [RUNTIME_CONTRACTS](RUNTIME_CONTRACTS.md) 为准；开发接线以 [EVENT_PACK_DEVELOPMENT](EVENT_PACK_DEVELOPMENT.md) 为准，M07 角色以当前源码为准。
+> 新事件的 Gameplay Design 准入规则见 [EVENT_GAMEPLAY_DESIGN](EVENT_GAMEPLAY_DESIGN.md)；本文负责事件身份、目标、人数、装备、地点、关系、胜负、执行前提与实现切片。模块所有权以 [ARCHITECTURE](ARCHITECTURE.md) / [RUNTIME_CONTRACTS](RUNTIME_CONTRACTS.md) 为准；开发接线以 [EVENT_PACK_DEVELOPMENT](EVENT_PACK_DEVELOPMENT.md) 为准，M07 角色以当前源码为准。
 
 ## 0. 总设计：把事件做成可以插入回合的场景
 

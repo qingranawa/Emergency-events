@@ -41,6 +41,7 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
     private readonly Func<int, RoleFaction?> factionOverride;
     private readonly Func<long, bool> isRoundCurrent;
     private readonly Dictionary<int, ScientistState> states = new Dictionary<int, ScientistState>();
+    public Action<int>? HudRefreshRequested { get; set; }
     private readonly Dictionary<int, double> lightOrderEndsAt = new Dictionary<int, double>();
     private readonly Dictionary<int, HashSet<int>> lightOrderTargets = new Dictionary<int, HashSet<int>>();
     private readonly Dictionary<int, HashSet<int>> butterflyStormTargets = new Dictionary<int, HashSet<int>>();
@@ -135,7 +136,7 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         if (ev.Attacker is not null && states.TryGetValue(ev.Attacker.Id, out ScientistState? attacker)
             && attacker.Variant.IsActive(roundId) && Is(attacker, "doctor.clef"))
         {
-            ReleaseClefStealth(attacker.Player.Id);
+            NotifyPlayerAction(attacker.Player.Id, ClefAction.Attack);
         }
 
         if (ev.Player is not null && states.TryGetValue(ev.Player.Id, out ScientistState? target)
@@ -160,7 +161,7 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         if (ev?.Attacker is not null && states.TryGetValue(ev.Attacker.Id, out ScientistState? attacker)
             && attacker.Variant.IsActive(roundId) && Is(attacker, "doctor.clef"))
         {
-            ReleaseClefStealth(attacker.Player.Id);
+            NotifyPlayerAction(attacker.Player.Id, ClefAction.Attack);
         }
     }
 
@@ -217,31 +218,20 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         LogDebug(roundId, "EffectBlocked", $"Player={ev.Player.Id};Ability=scientist.iceberg.frozen_judgment;Effect=CardiacArrest");
     }
 
-    public void HandleShooting(ShootingEventArgs ev, long roundId)
-    {
-        if (ev?.Player is not null && states.TryGetValue(ev.Player.Id, out ScientistState? state)
-            && state.Variant.IsActive(roundId) && Is(state, "doctor.clef"))
-        {
-            ReleaseClefStealth(ev.Player.Id);
-        }
-    }
+    public void HandleShooting(ShootingEventArgs ev, long roundId) => NotifyPlayerAction(ev.Player.Id,ClefAction.Shooting);
+    public void HandleInteractingDoor(InteractingDoorEventArgs ev, long roundId) => NotifyPlayerAction(ev.Player.Id,ClefAction.InteractingDoor);
+    public void HandleUsingItem(UsingItemEventArgs ev, long roundId) => NotifyPlayerAction(ev.Player.Id,ClefAction.UsingItem);
+    public void HandleThrownProjectile(ThrownProjectileEventArgs ev, long roundId) => NotifyPlayerAction(ev.Player.Id,ClefAction.ThrownProjectile);
+    public void HandleDroppingItem(DroppingItemEventArgs ev, long roundId) => NotifyPlayerAction(ev.Player.Id,ClefAction.DroppingItem);
+    public void HandleDamagingDoor(DamagingDoorEventArgs ev, long roundId) => NotifyPlayerAction(ev.Player.Id,ClefAction.DamagingDoor);
 
-    public void HandleInteractingDoor(InteractingDoorEventArgs ev, long roundId)
+    public void NotifyPlayerAction(int playerId, ClefAction action)
     {
-        if (ev?.Player is not null && states.TryGetValue(ev.Player.Id, out ScientistState? state)
-            && state.Variant.IsActive(roundId) && Is(state, "doctor.clef"))
-        {
-            ReleaseClefStealth(ev.Player.Id);
-        }
-    }
-
-    public void HandleUsingItem(UsingItemEventArgs ev, long roundId)
-    {
-        if (ev?.Player is not null && states.TryGetValue(ev.Player.Id, out ScientistState? state)
-            && state.Variant.IsActive(roundId) && Is(state, "doctor.clef"))
-        {
-            ReleaseClefStealth(ev.Player.Id);
-        }
+        if (!states.TryGetValue(playerId,out ScientistState? state) || !state.Variant.IsActive(state.Variant.RoundId)
+            || !Is(state,"doctor.clef") || !state.Stealth.TryBreak(action,Now)) return;
+        try { ReleaseClefStealth(playerId); }
+        finally { HudRefreshRequested?.Invoke(playerId); }
+        LogDebug(state.Variant.RoundId,"ClefStealthBroken",$"Player={playerId};Action={action}");
     }
 
     public bool HandleChangingRole(ChangingRoleEventArgs ev)
@@ -286,9 +276,12 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
 
     public void Cleanup(int playerId)
     {
+        foreach (ScientistState source in states.Values) source.Contacts.Remove(playerId);
         if (states.TryGetValue(playerId, out ScientistState? state))
         {
             states.Remove(playerId);
+            state.Contacts.Clear();
+            state.Stealth.Clear();
             if (butterflyStormTargets.TryGetValue(playerId, out HashSet<int>? stormTargets))
             {
                 butterflyStormTargets.Remove(playerId);
@@ -405,20 +398,24 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
             case "doctor.bright.anomalous_research":
             {
                 ResearchScpItem? item = researchItems.Select(random);
-                if (!item.HasValue || player.IsInventoryFull || !TryGiveResearchItem(player, item.Value, variant.RoundId))
+                if (!item.HasValue || player.IsInventoryFull)
                 {
                     reason = player.IsInventoryFull ? "InventoryFull" : "ResearchItemUnavailable";
                     return false;
                 }
 
-                movement.Set(player, abilityId, config.BrightResearchSlowMultiplier, now + GetActiveDuration(state, abilityId));
+                if (!RequiredAbilityEffects.TryApply(out reason,
+                    new RequiredAbilityStep(() => movement.Set(player,abilityId,config.BrightResearchSlowMultiplier,now+GetActiveDuration(state,abilityId)), () => movement.Release(player.Id,abilityId)),
+                    new RequiredAbilityStep(() => TryGiveResearchItem(player,item.Value,variant.RoundId), () => {}))) return false;
                 break;
             }
             case "doctor.clef.shadow_escape":
             {
                 double duration = GetActiveDuration(state, abilityId);
-                effects.Acquire(player, abilityId, EffectType.Fade, 255, now + duration);
-                movement.Set(player, abilityId, config.ClefStealthMultiplier, now + duration);
+                if (!RequiredAbilityEffects.TryApply(out reason,
+                    new RequiredAbilityStep(() => effects.Acquire(player,abilityId,EffectType.Fade,255,now+duration), () => effects.Release(player.Id,abilityId)),
+                    new RequiredAbilityStep(() => movement.Set(player,abilityId,config.ClefStealthMultiplier,now+duration), () => movement.Release(player.Id,abilityId)))) return false;
+                state.Stealth.Start(now+duration);
                 break;
             }
             case "doctor.kondraki.butterfly_storm":
@@ -433,6 +430,8 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
                     }
                 }
 
+                if (affected.Count == 0) { reason="NoValidTarget"; return false; }
+                // Per-target failures may degrade the AOE; at least one actual effect is required.
                 butterflyStormTargets[player.Id] = affected;
                 break;
             }
@@ -443,14 +442,18 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
                     break;
                 }
 
-                player.AddAhp((float)config.GearsFallbackAhp);
+                float previousAhp=player.ArtificialHealth;
+                if (!RequiredAbilityEffects.TryApply(out reason,
+                    new RequiredAbilityStep(() => { player.AddAhp((float)config.GearsFallbackAhp); return player.ArtificialHealth > previousAhp; }, () => player.ArtificialHealth=previousAhp))) return false;
                 break;
             case "scientist.iceberg.frozen_judgment":
-                state.FrozenJudgmentEndsAt = now + GetActiveDuration(state, abilityId);
-                movement.Set(player, abilityId, config.IcebergJudgmentSpeedMultiplier, state.FrozenJudgmentEndsAt);
+                double judgmentEndsAt=now+GetActiveDuration(state,abilityId);
+                if (!RequiredAbilityEffects.TryApply(out reason,
+                    new RequiredAbilityStep(() => movement.Set(player,abilityId,config.IcebergJudgmentSpeedMultiplier,judgmentEndsAt), () => movement.Release(player.Id,abilityId)))) return false;
+                state.FrozenJudgmentEndsAt=judgmentEndsAt;
                 break;
             case "scientist.light.emergency_orders":
-                ApplyLightOrders(state, now + GetActiveDuration(state, abilityId));
+                if (!ApplyLightOrders(state,now+GetActiveDuration(state,abilityId),out reason)) return false;
                 break;
             case "scientist.light.loud_speech":
             {
@@ -483,9 +486,11 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
                     return false;
                 }
 
-                player.Teleport(room.Position);
-                state.SafeMode.Start(variant.RoundId, now + config.MaynardSafeModeDurationSeconds);
-                effects.Acquire(player, abilityId, EffectType.Fade, 255, now + config.MaynardSafeModeDurationSeconds);
+                Vector3 previousPosition=player.Position;
+                if (!RequiredAbilityEffects.TryApply(out reason,
+                    new RequiredAbilityStep(() => effects.Acquire(player,abilityId,EffectType.Fade,255,now+config.MaynardSafeModeDurationSeconds), () => effects.Release(player.Id,abilityId)),
+                    new RequiredAbilityStep(() => { player.Teleport(room.Position); return true; }, () => player.Teleport(previousPosition)))) return false;
+                state.SafeMode.Start(variant.RoundId,now+config.MaynardSafeModeDurationSeconds);
                 LogInfo(variant.RoundId, "MaynardExperimentRoomSelected", $"Player={player.Id};RoomType={room.Type};Zone={room.Zone};Duration={config.MaynardSafeModeDurationSeconds:0.#}");
                 break;
             }
@@ -593,22 +598,17 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
             }
 
             insideNow.Add(target.Id);
-            if (source.InsideScpIds.Contains(target.Id) || !HasLineOfSight(source.Player, target))
+            if (!source.Contacts.Observe(target.Id,true,HasLineOfSight(source.Player,target),now))
             {
                 continue;
             }
 
-            if (!source.ProximityCooldown.TryTrigger(now, cooldown))
-            {
-                continue;
-            }
-
-            effects.Acquire(source.Player, sourceId, EffectType.Scp1344, 1, now + effectDuration);
+            if (!effects.Acquire(source.Player, sourceId, EffectType.Scp1344, 1, now + effectDuration)) continue;
+            source.Contacts.Commit(target.Id,now,cooldown);
             LogInfo(source.Variant.RoundId, "ProximityPassiveTriggered", $"Player={source.Player.Id};Target={target.Id};Ability={sourceId};Effect=Scp1344;Duration={effectDuration:0.#}");
         }
 
-        source.InsideScpIds.Clear();
-        source.InsideScpIds.UnionWith(insideNow);
+        source.Contacts.Retain(insideNow);
     }
 
     private void UpdateLightAura(double now)
@@ -656,26 +656,23 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         lightAuraTargets.UnionWith(currentTargets);
     }
 
-    private void ApplyLightOrders(ScientistState source, double expiresAt)
+    private bool ApplyLightOrders(ScientistState source,double expiresAt,out string reason)
     {
-        int sourceId = source.Player.Id;
+        int sourceId=source.Player.Id;
         ReleaseLightOrders(sourceId);
-        HashSet<int> affected = new HashSet<int>();
-        foreach (Player target in Player.Enumerable)
+        var targets=Player.Enumerable.Where(target => target.IsConnected && target.IsAlive && IsAlly(source.Player,target)).ToArray();
+        if (targets.Length == 0) { reason="NoValidTarget"; return false; }
+        var steps=new List<RequiredAbilityStep>();
+        foreach (Player target in targets)
         {
-            if (!target.IsConnected || !target.IsAlive || !IsAlly(source.Player, target))
-            {
-                continue;
-            }
-
-            affected.Add(target.Id);
-            modifiers.SetMultiplier(target.Id, LightOrderSource(sourceId), VariantModifierKind.DamageOutput, config.LightEmergencyDamageMultiplier, expiresAt);
-            movement.Set(target, LightOrderSource(sourceId), config.LightEmergencySpeedMultiplier, expiresAt);
+            steps.Add(new RequiredAbilityStep(() => movement.Set(target,LightOrderSource(sourceId),config.LightEmergencySpeedMultiplier,expiresAt), () => movement.Release(target.Id,LightOrderSource(sourceId))));
+            steps.Add(new RequiredAbilityStep(() => { modifiers.SetMultiplier(target.Id,LightOrderSource(sourceId),VariantModifierKind.DamageOutput,config.LightEmergencyDamageMultiplier,expiresAt); return true; }, () => modifiers.Release(target.Id,LightOrderSource(sourceId))));
         }
-
-        lightOrderTargets[sourceId] = affected;
-        lightOrderEndsAt[sourceId] = expiresAt;
-        LogInfo(source.Variant.RoundId, "AbilityActivated", $"Player={sourceId};Ability=scientist.light.emergency_orders;Targets={affected.Count};Duration={expiresAt - Now:0.#}");
+        if (!RequiredAbilityEffects.TryApply(out reason,steps.ToArray())) return false;
+        lightOrderTargets[sourceId]=new HashSet<int>(targets.Select(target => target.Id));
+        lightOrderEndsAt[sourceId]=expiresAt;
+        LogInfo(source.Variant.RoundId,"AbilityActivated",$"Player={sourceId};Ability=scientist.light.emergency_orders;Targets={targets.Length};Duration={expiresAt-Now:0.#}");
+        return true;
     }
 
     private void UpdateLightOrders(double now)
@@ -785,23 +782,16 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
 
         RaycastHit[] hits = Physics.RaycastAll(origin, difference / distance, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
-        foreach (RaycastHit hit in hits)
+        return OrderedLineOfSight.HasSight(hits.Select(hit =>
         {
-            if (hit.collider is null)
-            {
-                continue;
-            }
-
-            Player? hitPlayer = Player.Get(hit.collider.gameObject);
-            if (hitPlayer is null || hitPlayer.Id == source.Id)
-            {
-                continue;
-            }
-
-            return hitPlayer.Id == target.Id;
-        }
-
-        return false;
+            if (hit.collider is null || hit.collider.isTrigger) return SightHit.Trigger;
+            // Player colliders can be on child objects; resolve the owning hub via hierarchy.
+            ReferenceHub? hub = hit.collider.GetComponentInParent<ReferenceHub>();
+            Player? hitPlayer = hub is null ? null : Player.Get(hub);
+            if (hitPlayer?.Id == source.Id) return SightHit.Source;
+            if (hitPlayer?.Id == target.Id) return SightHit.Target;
+            return hitPlayer is null ? SightHit.Environment : SightHit.OtherPlayer;
+        }));
     }
 
     private bool IsEnemy(Player source, Player target) => !IsAlly(source, target);
@@ -942,8 +932,8 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
 
         public Player Player { get; }
         public PlayerVariantState Variant { get; }
-        public HashSet<int> InsideScpIds { get; } = new HashSet<int>();
-        public ProximityCooldownState ProximityCooldown { get; } = new ProximityCooldownState();
+        public ProximityContactState Contacts { get; } = new ProximityContactState();
+        public ClefStealthState Stealth { get; } = new ClefStealthState();
         public BrightTransferState Transfer { get; } = new BrightTransferState();
         public MaynardSafeModeState SafeMode { get; } = new MaynardSafeModeState();
         public bool PreserveAfterDeath { get; set; }

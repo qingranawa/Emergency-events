@@ -19,11 +19,13 @@ namespace EmergencyEvents.RoleVariants.Runtime;
 public sealed class Scp939PassiveAbilityService : IAbilityHudStatusProvider
 {
     private readonly RoleVariantConfig config;
+    private readonly M07OwnedEffectService effects;
     private readonly Func<int, RoleFaction?> factionOverride;
     private readonly Dictionary<int, PassiveRuntimeEntry> players = new Dictionary<int, PassiveRuntimeEntry>();
 
-    public Scp939PassiveAbilityService(RoleVariantConfig config, Func<int, RoleFaction?>? factionOverride = null)
+    public Scp939PassiveAbilityService(RoleVariantConfig config, M07OwnedEffectService effects, Func<int, RoleFaction?>? factionOverride = null)
     {
+        this.effects = effects ?? throw new ArgumentNullException(nameof(effects));
         this.config = config ?? throw new ArgumentNullException(nameof(config));
         this.factionOverride = factionOverride ?? (_ => null);
     }
@@ -131,11 +133,7 @@ public sealed class Scp939PassiveAbilityService : IAbilityHudStatusProvider
         source.Suppression.OnSuccessfulEnemyHit(ev.Player.Id, now);
         source.SuppressedTargets.Add(ev.Player.Id);
         int slowIntensity = Math.Max(1, Math.Min(255, (int)Math.Round(config.Scp93989SlowFraction * 100d)));
-        ev.Player.EnableEffect(
-            EffectType.Slowness,
-            (byte)slowIntensity,
-            (float)config.Scp93989SlowDurationSeconds,
-            addDurationIfActive: false);
+        effects.Acquire(ev.Player,SlowSource(attackerPlayer.Id),EffectType.Slowness,(byte)slowIntensity,now+config.Scp93989SlowDurationSeconds);
         Log.Debug($"[EmergencyEvents][M07][RoundId={roundId}][PassiveApplied] Ability=scp939.89.wild_suppression;Source={attackerPlayer.Id};Target={ev.Player.Id};Duration={config.Scp93989SlowDurationSeconds:0.#}");
     }
 
@@ -178,38 +176,14 @@ public sealed class Scp939PassiveAbilityService : IAbilityHudStatusProvider
     /// <summary>Clears M07 effects attached to a player who is changing role, dying, or leaving.</summary>
     public void ClearTargetEffects(int targetId)
     {
-        bool clearSlow = false;
-        bool clearFear = false;
         foreach (PassiveRuntimeEntry source in players.Values)
         {
-            if (source.SuppressedTargets.Remove(targetId))
-            {
-                clearSlow = true;
-            }
-
+            source.SuppressedTargets.Remove(targetId);
             source.Suppression?.RemoveTarget(targetId);
-            if (source.FearedTargets.Remove(targetId))
-            {
-                clearFear = true;
-            }
-
+            source.FearedTargets.Remove(targetId);
             source.FearRadius?.Forget(targetId);
-        }
-
-        Player? target = GetPlayer(targetId);
-        if (target is null || !target.IsConnected)
-        {
-            return;
-        }
-
-        if (clearSlow)
-        {
-            DisableEffect(0, target, targetId, EffectType.Slowness);
-        }
-
-        if (clearFear)
-        {
-            DisableEffect(0, target, targetId, EffectType.Ensnared);
+            effects.Release(targetId,SlowSource(source.Player.Id));
+            effects.Release(targetId,FearSource(source.Player.Id));
         }
     }
 
@@ -230,28 +204,8 @@ public sealed class Scp939PassiveAbilityService : IAbilityHudStatusProvider
             Log.Debug($"[EmergencyEvents][M07][MovementCleanupFailed] Player={playerId};Reason={exception.GetType().Name}");
         }
 
-        double now = Now;
-        foreach (int targetId in entry.SuppressedTargets)
-        {
-            Player? target = GetPlayer(targetId);
-            if (target is null || !target.IsConnected || HasOtherActiveSlow(targetId, now))
-            {
-                continue;
-            }
-
-            DisableEffect(entry.State.RoundId, target, targetId, EffectType.Slowness);
-        }
-
-        foreach (KeyValuePair<int, double> fearedTarget in entry.FearedTargets)
-        {
-            Player? target = GetPlayer(fearedTarget.Key);
-            if (target is null || !target.IsConnected || fearedTarget.Value <= now || HasOtherActiveFear(fearedTarget.Key, now))
-            {
-                continue;
-            }
-
-            DisableEffect(entry.State.RoundId, target, fearedTarget.Key, EffectType.Ensnared);
-        }
+        effects.ReleaseSource(SlowSource(playerId));
+        effects.ReleaseSource(FearSource(playerId));
 
         entry.Ambush?.Reset();
         entry.Suppression?.Clear();
@@ -283,7 +237,7 @@ public sealed class Scp939PassiveAbilityService : IAbilityHudStatusProvider
                 continue;
             }
 
-            target.EnableEffect(EffectType.Ensnared, (byte)1, (float)config.Scp939101FearDurationSeconds, addDurationIfActive: false);
+            effects.Acquire(target,FearSource(entry.Player.Id),EffectType.Ensnared,1,now+config.Scp939101FearDurationSeconds);
             entry.FearedTargets[targetId] = now + config.Scp939101FearDurationSeconds;
         }
     }
@@ -305,16 +259,6 @@ public sealed class Scp939PassiveAbilityService : IAbilityHudStatusProvider
         {
             entry.FearedTargets.Remove(targetId);
         }
-    }
-
-    private bool HasOtherActiveSlow(int targetId, double now)
-    {
-        return players.Values.Any(other => other.Suppression is not null && other.Suppression.IsActive(targetId, now));
-    }
-
-    private bool HasOtherActiveFear(int targetId, double now)
-    {
-        return players.Values.Any(other => other.FearedTargets.TryGetValue(targetId, out double expiresAt) && expiresAt > now);
     }
 
     private void UpdateSynergy(PassiveRuntimeEntry entry)
@@ -370,17 +314,8 @@ public sealed class Scp939PassiveAbilityService : IAbilityHudStatusProvider
         entry.SpeedLease = null;
     }
 
-    private static void DisableEffect(long roundId, Player target, int targetId, EffectType effect)
-    {
-        try
-        {
-            target.DisableEffect(effect);
-        }
-        catch (Exception exception)
-        {
-            Log.Debug($"[EmergencyEvents][M07][RoundId={roundId}][EffectCleanupFailed] Player={targetId};Effect={effect};Reason={exception.GetType().Name}");
-        }
-    }
+    private static string SlowSource(int playerId) => $"scp939.89.wild_suppression:{playerId}";
+    private static string FearSource(int playerId) => $"scp939.101.fear_spread:{playerId}";
 
     private static bool Is939101(PassiveRuntimeEntry entry) =>
         string.Equals(entry.State.Definition.VariantId, "scp939.101", StringComparison.Ordinal);

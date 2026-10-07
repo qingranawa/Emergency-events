@@ -97,7 +97,7 @@ public static class RoleVariantCatalog
             },
             ActiveAbilities = new List<ActiveAbilityDefinition>
             {
-                new ActiveAbilityDefinition("scp939.53.hidden_lurking", "隐秘潜伏", ActiveAbilitySlot.ActiveSlot1, 50d, 15d, "短暂隐身。"),
+                new ActiveAbilityDefinition("scp939.53.hidden_lurking", "隐秘潜伏", ActiveAbilitySlot.ActiveSlot1, 50d, 15d, "进入隐身并获得 SCP-1344 效果，持续 15 秒。"),
             },
             Badge = new VariantBadgeDefinition("SCP-939-53", BadgeVisibility.AlliesOnly, showOverhead: true, showInPlayerList: false),
             Weight = 1d,

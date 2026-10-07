@@ -70,6 +70,7 @@ public static class AbilityHudPresentation
         "UnsupportedByCurrentRole" => "当前角色不支持该效果",
         "AbilityRejected" => "条件不满足",
         "EffectUnavailable" or "ActivationFailed" => "技能未能生效：效果不可用",
+        "SafeTeleportPointUnavailable" => "当前房间没有可用的安全传送点",
         "NoValidTarget" => "当前无有效目标",
         _ => null,
     };

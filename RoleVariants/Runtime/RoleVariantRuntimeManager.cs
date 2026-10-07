@@ -13,6 +13,8 @@ using Exiled.API.Features;
 using Exiled.API.Extensions;
 using Exiled.Events.EventArgs.Player;
 using MEC;
+using UnityEngine;
+using EmergencyEvents.RoleVariants.Validation;
 
 namespace EmergencyEvents.RoleVariants.Runtime;
 
@@ -41,13 +43,18 @@ public sealed class RoleVariantRuntimeManager
     private bool runtimeLoopRunning;
     private long runtimeLoopGeneration;
     private long currentRoundId;
+    private readonly ValidationObservationStore validationObservations = new ValidationObservationStore();
+    private readonly PendingDeathContexts<Vector3> deaths = new PendingDeathContexts<Vector3>();
 
     public RoleVariantRuntimeManager(RoleVariantConfig config, SharedPlayerHudService hud, Func<bool> isEmergencyEventsActive)
     {
         this.config = config ?? throw new ArgumentNullException(nameof(config));
         this.hud = hud ?? throw new ArgumentNullException(nameof(hud));
         this.isEmergencyEventsActive = isEmergencyEventsActive ?? throw new ArgumentNullException(nameof(isEmergencyEventsActive));
-        badges = new VariantBadgeService(GetFactionOverride);
+        hud.DiagnosticsEnabled=()=>config.ValidationDiagnosticsEnabled;
+        bindings.InputObserved=(playerId,roundId,settingId,slot,at)=>validationObservations.Record(config.ValidationDiagnosticsEnabled,playerId,"SSSReceived",
+            $"RoundId={roundId};Slot={slot};ReceivedSettingId={settingId};PressEdgeAt={at:0.###}");
+        badges = new VariantBadgeService(GetFactionOverride,()=>config.ValidationDiagnosticsEnabled);
         passiveAbilities = new Scp939PassiveAbilityService(config, ownedEffects, GetFactionOverride);
         activeAbilities = new Scp939ActiveAbilityService(config, ownedEffects, GetFactionOverride);
         researchItems = new ResearchScpItemPool(config.ResearchScp207Enabled, config.ResearchScp018Enabled, config.ResearchScp268Enabled, config.ResearchScp1853Enabled);
@@ -116,6 +123,25 @@ public sealed class RoleVariantRuntimeManager
             .ToList();
         diagnostics.AddRange(scpAugmentations.GetDiagnostics(now));
         return diagnostics.AsReadOnly();
+    }
+
+    public IReadOnlyList<string> GetValidationDiagnostics(int? playerId=null,int? poisonSourceId=null)
+    {
+        if (!config.ValidationDiagnosticsEnabled) return new[]{"M07Validation=DISABLED;Enable RoleVariants.ValidationDiagnosticsEnabled only on the test server."};
+        double now=Now;
+        var lines=new List<string>{$"M07Validation=ENABLED;RoundId={currentRoundId};Active={IsActive};Variants={players.Count};MovementLeasePlayers={movementModifiers.LeaseCount};EffectLeaseKeys={ownedEffects.LeaseCount};ModifierLeases={modifierLeases.Count};WorldEffects={WorldEffects.ActiveEffectCount}"};
+        if (!playerId.HasValue) { lines.AddRange(GetDiagnostics().Take(32)); return lines; }
+        int id=playerId.Value;
+        lines.AddRange(GetDiagnostics().Where(line=>line.StartsWith($"Player={id};",StringComparison.Ordinal)));
+        if (players.TryGetValue(id,out VariantRuntimeEntry? entry)) lines.Add($"HUDStage={(AbilityHudPresentation.IsDetailed(entry.State.AssignedAt,now) ? "Detailed" : "Compact")}");
+        lines.AddRange(validationObservations.Snapshot(id));
+        lines.AddRange(hud.GetDiagnostics(id));
+        lines.AddRange(badges.GetDiagnostics(id));
+        lines.AddRange(movementModifiers.GetDiagnostics(id,now));
+        lines.AddRange(modifierLeases.GetDiagnostics(id,now));
+        lines.AddRange(ownedEffects.GetDiagnostics(id,now));
+        if (poisonSourceId.HasValue) lines.Add(dClassAbilities.GetPoisonDiagnostics(poisonSourceId.Value,id));
+        return lines;
     }
 
     public bool TryGetState(int playerId, out PlayerVariantState? state)
@@ -273,6 +299,7 @@ public sealed class RoleVariantRuntimeManager
 
     public void HandleChangingRole(ChangingRoleEventArgs ev)
     {
+        if (ev.Reason != Exiled.API.Enums.SpawnReason.Died) deaths.ClearPlayer(ev.Player.Id);
         bool preserveDClassDeathEvent = dClassAbilities.HandleChangingRole(ev);
         bool preserveBright = scientistAbilities.HandleChangingRole(ev);
         if (!preserveDClassDeathEvent && !preserveBright)
@@ -325,6 +352,9 @@ public sealed class RoleVariantRuntimeManager
 
     public void HandlePlayerLeft(int playerId)
     {
+        deaths.ClearPlayer(playerId);
+        validationObservations.ClearPlayer(playerId);
+        hud.ClearDiagnostics(playerId);
         badges.RemoveViewer(playerId);
         CleanupPlayer(playerId, "Disconnect");
     }
@@ -359,13 +389,25 @@ public sealed class RoleVariantRuntimeManager
         }
     }
 
+    public void HandleDying(DyingEventArgs ev)
+    {
+        if (!CanRun(currentRoundId) || !ev.IsAllowed) { deaths.ClearPlayer(ev.Player.Id); return; }
+        if (config.ValidationDiagnosticsEnabled) LogDebug(currentRoundId,"M07ProbeDeathPosition",$"Phase=Dying;Player={ev.Player.Id};Role={ev.Player.Role.Type};Position={ev.Player.Position};Attacker={ev.Attacker?.Id};Damage={Exiled.API.Extensions.DamageTypeExtensions.GetDamageType(ev.DamageHandler)}");
+        deaths.Capture(new DeathContext<Vector3>(ev.Player.Id,currentRoundId,ev.Player.Position,
+            ev.Player.Role.Type.ToString(),ev.Attacker?.Id,Exiled.API.Extensions.DamageTypeExtensions.GetDamageType(ev.DamageHandler).ToString(),Now));
+    }
+
     public void HandleDied(DiedEventArgs ev)
     {
         if (CanRun(currentRoundId))
         {
-            dClassAbilities.HandleDied(ev, currentRoundId);
-            bool preserveBright = scientistAbilities.HandleDied(ev, currentRoundId);
-            scpAugmentations.HandlePlayerDied(ev);
+            deaths.TryConsume(ev.Player.Id,currentRoundId,Now,out DeathContext<Vector3>? death);
+            Vector3? deathPosition = death?.Position;
+            if (config.ValidationDiagnosticsEnabled) LogDebug(currentRoundId,"M07ProbeDeathPosition",$"Phase=Died;Player={ev.Player.Id};Captured={deathPosition};Current={ev.Player.Position};RoleAtDeath={death?.RoleAtDeath};CapturedAt={death?.CapturedAt:0.###}");
+            if (!deathPosition.HasValue) LogWarn(currentRoundId,"DeathContextUnavailable",$"Player={ev.Player.Id};Role={ev.TargetOldRole}");
+            dClassAbilities.HandleDied(ev, currentRoundId,deathPosition);
+            bool preserveBright = scientistAbilities.HandleDied(ev, currentRoundId,deathPosition);
+            scpAugmentations.HandlePlayerDied(ev,deathPosition);
             if (players.TryGetValue(ev.Player.Id, out VariantRuntimeEntry? entry))
             {
                 entry.PreserveAfterDeath = preserveBright;
@@ -423,6 +465,12 @@ public sealed class RoleVariantRuntimeManager
 
     public void HandleDamagingDoor(DamagingDoorEventArgs ev)
     {
+        if (ValidationProbePolicy.ShouldRecord173Door(config.ValidationDiagnosticsEnabled,ev.Player?.Role.Type.ToString() ?? string.Empty))
+        {
+            string observation=$"RoundId={currentRoundId};Attacker={ev.Player!.Id};Role={ev.Player.Role.Type};DoorType={ev.Door.Type};DoorHealth={(ev.Door is Exiled.API.Features.Doors.BreakableDoor breakable ? breakable.Health.ToString() : "NA")};Damage={ev.Damage};DamageSource={ev.DamageType};Position={ev.Player.Position};DoorPosition={ev.Door.Position};Allowed={ev.IsAllowed};Phase=BeforeM07Boost";
+            validationObservations.Record(true,ev.Player.Id,"173DoorDamage",observation);
+            LogDebug(currentRoundId,"M07Probe173DoorDamage",observation);
+        }
         if (CanRun(currentRoundId)) scientistAbilities.HandleDamagingDoor(ev,currentRoundId);
         scpAugmentations.Handle173DamagingDoor(ev);
     }
@@ -565,6 +613,8 @@ public sealed class RoleVariantRuntimeManager
             CleanupPlayer(playerId, reason);
         }
 
+        deaths.Clear();
+        validationObservations.Clear();
         bindings.Clear();
         badges.Clear();
         dClassAbilities.CleanupRound();
@@ -574,6 +624,7 @@ public sealed class RoleVariantRuntimeManager
         ownedEffects.Clear();
         modifierLeases.Clear();
         hud.ClearOwner("M07");
+        hud.ClearDiagnosticObservations();
         StopRuntimeLoopIfEmpty();
         long oldRoundId = currentRoundId;
         currentRoundId = 0;
@@ -730,6 +781,7 @@ public sealed class RoleVariantRuntimeManager
         while (runtimeLoopRunning && generation == runtimeLoopGeneration && CanRun(expectedRoundId))
         {
             double now = Now;
+            deaths.Prune(now);
             movementModifiers.Tick(now);
             ownedEffects.Tick(now);
             modifierLeases.PruneExpired(now);
@@ -796,11 +848,13 @@ public sealed class RoleVariantRuntimeManager
         if (!player.IsConnected || !player.IsAlive || !CanRun(roundId) || !players.TryGetValue(player.Id, out VariantRuntimeEntry? entry)
             || !entry.State.IsActive(currentRoundId) || entry.State.RoundId != roundId)
         {
+            validationObservations.Record(config.ValidationDiagnosticsEnabled,player.Id,"SSSActivation",$"At={Now:0.###};RoundId={roundId};Slot={slot};Activated=false;Reason=VariantUnavailable");
             LogDebug(roundId, "AbilityRejected", $"Player={player.Id};Slot={slot};Reason=VariantUnavailable");
             return;
         }
 
         AbilityActivationResult result = abilityRuntime.TryActivate(entry.State, roundId, slot, Now, abilityRegistry);
+        validationObservations.Record(config.ValidationDiagnosticsEnabled,player.Id,"SSSActivation",$"At={Now:0.###};RoundId={roundId};Slot={slot};Activated={result.Activated};Reason={result.ReasonCode};Cooldown={result.CooldownRemaining:0.###}");
         if (result.Activated)
         {
             LogInfo(roundId, "AbilityActivated", $"Player={player.Id};Variant={entry.State.Definition.VariantId};Ability={result.AbilityId};Slot={slot};Cooldown={result.CooldownRemaining:0.#}");

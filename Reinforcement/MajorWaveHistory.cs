@@ -34,6 +34,8 @@ public sealed class MajorWaveRecord
 
     private readonly HashSet<int> eliminated = new HashSet<int>();
 
+    public bool IsEliminated(int playerId) => eliminated.Contains(playerId);
+
     public bool MarkEliminated(int playerId) => MemberIds.Contains(playerId) && eliminated.Add(playerId);
 
     public bool IsSurvivor(int playerId, bool alive, string currentTeam, string? currentRole = null) => alive

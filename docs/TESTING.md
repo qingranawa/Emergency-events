@@ -118,3 +118,98 @@ RuntimeHarness 默认用于隔离验证，不代表真人 Gameplay。Probe 注�
 5. 真实 DLL 的隔离服加载与日志检查（若改动 Runtime Adapter）。
 
 自动化结果、构建结果、RuntimeHarness 结果和真人验证必须分开报告，不得用自动化 PASS 声称真人 UI、输入 UX 或回合平衡已完成。
+
+## M07 Live Validation Checklist
+
+本批自动化：462/462（原有 432 + 新增 30）；正式插件与 RuntimeHarness 构建因真实 server refs 缺失仍 BLOCKED，运行适配层与 Unity Physics 未由纯逻辑项目编译/执行。L01：FIXED STATICALLY；L02/L03：NEEDS LIVE TEST。
+
+本节针对 `80cde26`、`d2f99be` 后的首次真实服务器验证。纯逻辑测试通过不能替代游戏客户端或正式 server-reference build。将每个场景分别记录为 PASS / FAIL / NOT RUN，附插件提交、SCP:SL/EXILED 版本、RoundId、玩家 ID、命令输出与客户端截图；NOT RUN 不算 PASS。
+
+### 测试服与只读 probe
+
+- 使用隔离的真实 SCP:SL Dedicated Server，EXILED **9.14.2** 及其匹配游戏版本；先以实际 Managed 引用构建并确认插件、RuntimeHarness 均无加载异常。不要把纯逻辑测试 DLL 当插件装入。
+- 至少三个真实客户端：目标、自身/同阵营观察者、敌方观察者。SSS 多玩家和 reconnect 必须使用不同会话；多 939、波次测试可分回合进行。
+- 仅测试服启用 `RoleVariants.ValidationDiagnosticsEnabled: true`（YAML 使用服务器实际生成的对应字段），并启用插件 `Debug` 以收集事件日志。默认关闭。安装现有 RuntimeHarness DLL；命令在服务器 **GameConsole/LocalAdmin** 执行，正式 `ee` RA 命令没有新增玩法入口。
+
+```text
+m07_runtime_probe
+m07_validation_probe
+m07_validation_probe <targetPlayerId>
+m07_validation_probe <poisonTargetId> <d217SourceId>
+ee wave history <waveId> detail
+```
+
+前三种 probe 输出 RoundId、active、Variant/augmentation、主动槽与 CD；指定玩家还输出 HUD 阶段/owner/channel/priority、最近 publish/ShowHint 时间及短文本哈希、Badge 每 viewer 的期望与服务端投影、movement/modifier/effect lease。Effect 包含 source、强度、expiry、实际效果状态、M07 写入记录和外部状态观测；这些 ownership 字段是可观测状态，不是跨插件所有权证明。Poison 查询只读 remaining ticks/next tick/source/base damage，不施加伤害。输出包含最多 16 个 WorldEffect、最近 8 个 wave；不是完整内部 Dictionary dump。
+
+SSS 只保留每玩家最近的 received press edge（真实 setting ID、slot、时间）和 activation result/reason。按住/释放不会刷日志。Badge `ProjectedByM07` 表示服务端调用成功，`ClientReceipt=Unverified` 明确不证明客户端已显示；`RankUntouchedByM07=true` 只说明 M07 未写 Rank，不判断其他插件是否修改 Rank。HUD 时间同样是成功调用 ShowHint 的服务端时间。
+
+事件日志：`M07ProbeDeathPosition` 对照 Dying 捕获位置与 Died 当前位置；`M07Probe173DoorDamage` 仅记录 attacker 为 173 的既有事件，位于 M07 原有 damage boost **之前**，包含门类型/血量、伤害、来源与双方位置；`MaynardTeleportProbe` 记录 room center、候选/解析点、地面距离、overlap、room 归属，以及 0.1 秒后的实际位置。零条 173 门日志不能单独证明 producer 永不存在，须记录动作、门种类和测试次数。
+
+完成后恢复诊断开关为 false，卸载 RuntimeHarness 并重载插件；检查 SSS、Hint、Badge、effects 无残留。诊断无强制角色、技能或 WorldEffect 创建命令。场景准备使用测试服已有管理员工具，不能改 production code 绕过玩法。
+
+### A · SSS 输入与生命周期
+
+- [ ] 分别分配有 1 主动槽、有 2 主动槽、无主动槽的角色。中文 Header/名称/说明正确，只出现需要的槽。
+- [ ] 客户端改绑按键，received ID 与 stable slot 对应；按一次触发一次、按住不连发、释放后再按可触发。两个玩家同 Slot1 互不串输入。
+- [ ] Role change 更新槽位；reconnect 保持 stable ID；插件 reload 不产生重复设置。HUD 使用槽位标签，不把 SuggestedKey 声称为真实绑定。
+
+### B · Badge（至少三客户端）
+
+- [ ] 普通特殊角色：self、同阵营可见头顶称号，敌方不可见；probe 的 expected、projected string、CustomInfo flag 与实际截图一致。
+- [ ] Late join 能看到既有目标；viewer/target role change、Maynard 阵营覆盖与 cleanup 后可见性和原始 CustomInfo/mask 恢复。
+- [ ] Bright 与 Maynard Global overhead 对所有 viewer 可见；staff/server Rank 实测未改变。Player List gameplay Badge 仍是 API blocker，不计入验收。
+
+### C · HUD
+
+- [ ] T+0 detailed；前 8 秒 CD/状态持续变化；约 T+8 compact 无空窗。
+- [ ] Active 成功/失败立即更新，CD 完成显示“就绪”；持续状态开始、主动解除、自然结束均及时反映。
+- [ ] O4 fragment 同时存在时仍合成；观察 flicker、超过 Hint duration 的空窗、其他模块提示覆盖后是否恢复。保存 last publish/ShowHint 时间对照录像。
+
+### D · D-Class 与死亡位置
+
+- [ ] D-9341 普通致命伤保命/速度；Veteran firearm reduction；Musician 1853；Observer 物品提示/合法门；Lucky 免伤；D-2179 CASSIE/Warhead 状态。
+- [ ] D-217 一次有效命中：T+1…T+5 各一次，默认基础伤害 2×5；排除其他 damage modifiers 后核对生命值。查询 remaining ticks；第二次普通命中重新获得未来五次，不自刷新、不叠加。两来源、目标死亡/变角色/断线及 round cleanup 分别验证。保留现有来源角色 cleanup 取消 DOT 语义。
+- [ ] D-217 在已标记坐标死亡，附近 5m 内外各放目标；爆炸中心与 Dying 捕获点一致，爆炸致死人类转换 049-2。不要用 Spectator 位置判半径。
+
+### E · Scientists / Maynard 安全传送
+
+- [ ] Clef/Iceberg 隔实体墙/关门不触发；先进入 10m 再恢复 LOS、或留在范围内等待 ICD 完成，均触发；第三人阻挡、离开再进入单独验证。
+- [ ] Clef 的开枪、攻击、门交互、使用/投掷/丢弃物品、破坏门解除影遁且 HUD 立即消失；移动、转头、被攻击不作为主动动作。
+- [ ] Bright 死亡点 15m 候选搜索正确；8 秒后只重验目标状态。只验候选与 PreparedButUnsupported，不验或伪造 possession。
+- [ ] Maynard 对实际选中的 containment room 逐个积累验证：脚下有地面、站起/蹲下不嵌墙、头部空间足够、可移动并离开该点、未落入封闭模型或非进入区域；核对解析点与 0.1 秒实际点。物理检查不证明地图可达性。
+- [ ] 无 ground/capsule、overlap、无门口接近路径或无安全候选时，激活拒绝、无 CD、无 Fade/safe-mode 残留；不接受危险 center fallback。有限候选全部失败属于待实测地图覆盖问题，不能删除校验来使技能“成功”。
+- [ ] Maynard safe mode incoming/outgoing 规则与结束 cleanup；Light 广播麦实际 voice route。
+
+### F · 939 与效果共存
+
+- [ ] 53：静止 3s 后下一击 +15%；隐秘潜伏 Fade +1344 持续 15s，结束/角色清理正确。
+- [ ] 89：Slowness 3s，重复命中刷新而不叠加；预存更强/更长 Slowness 不被结束 cleanup 删除。
+- [ ] 101：regen、首次进入 fear、离开再进入、same-zone synergy、dash 单次 impulse；多 939 coexist。
+- [ ] 对 Fade/1344/Slowness/Ensnared 分别验证预存外部效果提前结束时 M07 补回；外部效果延长/变强/同值重施加后 cleanup 不误删；两个 M07 source 一个结束后另一个仍有效。使用测试服已有管理工具或明确的测试插件准备外部来源，不新增 production cheat。
+
+### G · Standard SCP 与 173 door producer
+
+- [ ] 096 rage speed；049 1344、污染 room/light/damage、owner death 后污染保持、cleanse、round cleanup。
+- [ ] 106 只测速度；079 Lv2、XP/AP、Lv4/Lv5；不要求 nonexistent stamina 或 capacity removal。
+- [ ] 173 blink；正常 snap 后以 **victim Dying 坐标** 为中心测 2m collateral，确认非 snap/二次伤害不错误递归。
+- [ ] 173 对闭合可破坏门分别普通移动接触、blink 接触；probe 是否出现原版 DamagingDoor 且 attacker=173，记录 DoorDamageType/伤害/血量。未证明前不要求新增撞门机制。
+- [ ] 049-2 COM-15 ownership、不可丢弃、ammo replenish、coordination、049 死亡 succession 各代 HP。
+
+### H · M02 wave-life 回归
+
+- [ ] 真实 MTF wave 成员 A 死亡→D-217 转049-2，旧 wave `Eliminated=true`、`CurrentSurvivor=false`。
+- [ ] A 下一波重生 MTF：旧 wave 仍 eliminated，新 wave 有独立成员 life；同波 Private→Sergeant promotion 仍 survivor。
+- [ ] 核对 M03 reinforcement failure、CON 使用修正 survivor fact；049-2 仍进入 BIO 当前数量，不因旧 wave fact 被排除。
+
+### I · Round lifecycle
+
+- [ ] Round Start/End、WaitingForPlayers、低人口 suspend、disable/reload 分别检查 SSS、Badge、HUD、modifier/effect、WorldEffect、wave history 与诊断数据清理。
+- [ ] 恢复关闭诊断并卸载 harness 后，正式玩法仍正常，无诊断周期日志或 stale callback。
+
+### L01–L03 的静态证据与实测边界
+
+EXILED 9.14.2 官方源码：
+
+- [DyingAndDied patch](https://github.com/ExMod-Team/EXILED/blob/v9.14.2/EXILED/Exiled.Events/Patches/Events/Player/DyingAndDied.cs)：Dying 在 KillPlayer 的开头，取消则直接返回；Died 在方法尾部。M07 捕获 pending death，消费一次，TTL 3 秒；不依赖 Died 时的当前 Position。
+- [DamagingDoor patch](https://github.com/ExMod-Team/EXILED/blob/v9.14.2/EXILED/Exiled.Events/Patches/Events/Player/DamagingDoor.cs)：入口是 BreakableDoor.ServerDamage，不能单凭 patch 证明 173 碰撞 producer；本批没有新增 producer、polling 或 Harmony patch。
+- [Player.Teleport](https://github.com/ExMod-Team/EXILED/blob/v9.14.2/EXILED/Exiled.API/Features/Player.cs) / [Room](https://github.com/ExMod-Team/EXILED/blob/v9.14.2/EXILED/Exiled.API/Features/Room.cs)：Room.Position 是 transform position，Teleport 的房间入口不做地面/capsule 安全检查。本批优先最多 4 个房间门口向内候选，再最多 9 个确定性 room-local 候选；以 6m downward ray、地面坡度/真实 capsule/room 归属及到房间门前的无阻挡 capsule approach 作为门禁，不用随机危险 fallback；不能静态证明每个 containment 地图布局可达。

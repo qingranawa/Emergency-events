@@ -26,6 +26,13 @@ public sealed class PoisonTickSchedule
         }
         return due;
     }
+    public bool TryGetSnapshot(int targetId,out int remainingTicks,out double nextTickAt)
+    {
+        bool found=targets.TryGetValue(targetId,out Dot? dot);
+        remainingTicks=dot?.Remaining ?? 0;
+        nextTickAt=dot?.NextTickAt ?? 0;
+        return found;
+    }
     public void Remove(int targetId) => targets.Remove(targetId);
     public void Clear() => targets.Clear();
     private sealed class Dot

@@ -31,6 +31,8 @@ public sealed class OwnedEffectLease
     private EffectObservation? external;
     private bool externalWrite;
     public int Count => sources.Count;
+    public IReadOnlyList<string> GetDiagnostics(double now) => sources.Where(p=>p.Value.IsActive(now)).OrderBy(p=>p.Key,StringComparer.Ordinal)
+        .Select(p=>$"Source={p.Key};RequiredIntensity={p.Value.Intensity};Expires={p.Value.ExpiresAt?.ToString("0.###") ?? "INF"};M07Applied={lastApplied.HasValue && !externalWrite};ExternalStateObserved={external.HasValue || externalWrite}").ToArray();
     public void Set(string source, byte intensity, double? expiresAt) => sources[source] = new EffectObservation(true,intensity,expiresAt);
     public bool TryGet(string source, out EffectObservation request) => sources.TryGetValue(source,out request);
     public void Remove(string source) => sources.Remove(source);

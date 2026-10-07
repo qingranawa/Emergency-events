@@ -67,6 +67,9 @@ public sealed class SharedHudComposer
         }
     }
 
+    public IReadOnlyList<HudFragment> SnapshotFragments(int playerId,double now) => fragments.Where(p=>p.Key.PlayerId==playerId && (!p.Value.ExpiresAt.HasValue || p.Value.ExpiresAt.Value>now))
+        .Select(p=>p.Value).OrderByDescending(p=>p.Priority).ThenBy(p=>p.Channel).ThenBy(p=>p.Owner,StringComparer.Ordinal).ThenBy(p=>p.Key,StringComparer.Ordinal).ToArray();
+
     public IReadOnlyList<HudFragment> GetFragments(int playerId, double now)
     {
         RemoveExpired(now);

@@ -251,6 +251,7 @@ internal static class Program
         };
         tests = tests.Concat(RoleVariantTests.GetCases()).ToArray();
         tests = tests.Concat(M07RepairTests.GetCases()).ToArray();
+        tests = tests.Concat(M07BatchBTests.GetCases()).ToArray();
         tests = tests.Concat(WorldEffectTests.GetCases()).ToArray();
         tests = tests.Concat(ScpAugmentationTests.GetCases()).ToArray();
 

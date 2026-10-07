@@ -10,6 +10,7 @@ using EmergencyEvents.RoleVariants.Humans;
 using EmergencyEvents.RoleVariants.Scps;
 using EmergencyEvents.RoleVariants.WorldEffects;
 using Exiled.API.Features;
+using Exiled.API.Extensions;
 using Exiled.Events.EventArgs.Player;
 using MEC;
 
@@ -47,8 +48,8 @@ public sealed class RoleVariantRuntimeManager
         this.hud = hud ?? throw new ArgumentNullException(nameof(hud));
         this.isEmergencyEventsActive = isEmergencyEventsActive ?? throw new ArgumentNullException(nameof(isEmergencyEventsActive));
         badges = new VariantBadgeService(GetFactionOverride);
-        passiveAbilities = new Scp939PassiveAbilityService(config, GetFactionOverride);
-        activeAbilities = new Scp939ActiveAbilityService(config, GetFactionOverride);
+        passiveAbilities = new Scp939PassiveAbilityService(config, ownedEffects, GetFactionOverride);
+        activeAbilities = new Scp939ActiveAbilityService(config, ownedEffects, GetFactionOverride);
         researchItems = new ResearchScpItemPool(config.ResearchScp207Enabled, config.ResearchScp018Enabled, config.ResearchScp268Enabled, config.ResearchScp1853Enabled);
         dClassAbilities = new DClassVariantRuntimeService(
             config,
@@ -70,6 +71,10 @@ public sealed class RoleVariantRuntimeManager
             new ProductionRandomSource(),
             GetFactionOverride,
             roundId => CanRun(roundId));
+        scientistAbilities.HudRefreshRequested = playerId =>
+        {
+            if (CanRun(currentRoundId) && players.TryGetValue(playerId,out VariantRuntimeEntry? entry)) UpdateAbilityHud(entry,Now,force: true);
+        };
         scpAugmentations = new ScpAugmentationRuntimeService(
             config,
             movementModifiers,
@@ -400,20 +405,27 @@ public sealed class RoleVariantRuntimeManager
         if (CanRun(currentRoundId))
         {
             dClassAbilities.HandleThrownProjectile(ev, currentRoundId);
+            scientistAbilities.HandleThrownProjectile(ev,currentRoundId);
         }
     }
 
     public void HandleReceivingEffect(ReceivingEffectEventArgs ev)
     {
-        if (CanRun(currentRoundId))
-        {
-            scientistAbilities.HandleReceivingEffect(ev, currentRoundId);
-        }
+        if (ev.Effect.TryGetEffectType(out Exiled.API.Enums.EffectType effectType)) ownedEffects.NotifyExternalUpdate(ev.Player.Id,effectType);
+        if (CanRun(currentRoundId)) scientistAbilities.HandleReceivingEffect(ev,currentRoundId);
     }
 
-    public void HandleDroppingItem(DroppingItemEventArgs ev) => scpAugmentations.HandleDroppingItem(ev);
+    public void HandleDroppingItem(DroppingItemEventArgs ev)
+    {
+        if (CanRun(currentRoundId)) scientistAbilities.HandleDroppingItem(ev,currentRoundId);
+        scpAugmentations.HandleDroppingItem(ev);
+    }
 
-    public void HandleDamagingDoor(DamagingDoorEventArgs ev) => scpAugmentations.Handle173DamagingDoor(ev);
+    public void HandleDamagingDoor(DamagingDoorEventArgs ev)
+    {
+        if (CanRun(currentRoundId)) scientistAbilities.HandleDamagingDoor(ev,currentRoundId);
+        scpAugmentations.Handle173DamagingDoor(ev);
+    }
 
     public void HandleScp096Enraging(Exiled.Events.EventArgs.Scp096.EnragingEventArgs ev) => scpAugmentations.Handle096Enraging(ev);
 

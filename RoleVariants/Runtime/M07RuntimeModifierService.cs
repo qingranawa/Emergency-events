@@ -31,9 +31,18 @@ public sealed class M07MovementModifierService : IAbilityHudStatusProvider
             players[player.Id] = playerLease;
         }
 
+        bool hadPrevious=playerLease.Sources.TryGetValue(sourceId,out SpeedLease previous);
         playerLease.Sources[sourceId] = new SpeedLease(multiplier, expiresAt);
-        Apply(playerLease);
-        return true;
+        try { Apply(playerLease); return true; }
+        catch (Exception exception)
+        {
+            if (hadPrevious) playerLease.Sources[sourceId]=previous; else playerLease.Sources.Remove(sourceId);
+            try { if (playerLease.Sources.Count == 0) Restore(playerLease); else Apply(playerLease); }
+            catch { /* A destroyed role can no longer accept property restoration. */ }
+            if (playerLease.Sources.Count == 0) players.Remove(player.Id);
+            Log.Warn($"[EmergencyEvents][M07][MovementModifierUnavailable] Player={player.Id};Source={sourceId};Reason={exception.GetType().Name}");
+            return false;
+        }
     }
 
     public void Release(int playerId, string sourceId)
@@ -46,8 +55,8 @@ public sealed class M07MovementModifierService : IAbilityHudStatusProvider
         playerLease.Sources.Remove(sourceId);
         if (playerLease.Sources.Count == 0)
         {
-            Restore(playerLease);
             players.Remove(playerId);
+            Restore(playerLease);
         }
         else
         {
@@ -160,84 +169,66 @@ public sealed class M07MovementModifierService : IAbilityHudStatusProvider
     }
 }
 
-/// <summary>Tracks M07 effect sources and only disables effects that M07 introduced.</summary>
+/// <summary>Reconciles source demand against observed effects, conservatively preserving external state.</summary>
 public sealed class M07OwnedEffectService
 {
-    private readonly Dictionary<(int PlayerId, EffectType Effect), EffectLease> leases = new Dictionary<(int, EffectType), EffectLease>();
-
+    private readonly Dictionary<(int PlayerId, EffectType Effect), OwnedEffectLease> leases = new Dictionary<(int, EffectType), OwnedEffectLease>();
+    private readonly HashSet<(int PlayerId, EffectType Effect)> applying = new HashSet<(int, EffectType)>();
+    private readonly HashSet<(int PlayerId, EffectType Effect)> reportedFailures = new HashSet<(int, EffectType)>();
     public int LeaseCount => leases.Count;
 
     public bool Acquire(Player player, string sourceId, EffectType effect, byte intensity, double? expiresAt)
     {
-        if (player is null || string.IsNullOrWhiteSpace(sourceId))
-        {
-            return false;
-        }
+        double now = Now;
+        if (player is null || !player.IsConnected || !player.IsAlive || string.IsNullOrWhiteSpace(sourceId)
+            || intensity == 0 || (expiresAt.HasValue && expiresAt.Value <= now)) return false;
+        var key = (player.Id,effect);
+        if (!leases.TryGetValue(key,out OwnedEffectLease? lease)) leases[key] = lease = new OwnedEffectLease();
+        bool hadPrevious = lease.TryGet(sourceId,out EffectObservation previous);
+        lease.Set(sourceId,intensity,expiresAt);
+        bool applied = Execute(player,key,lease,now);
+        EffectObservation actual = Observe(player,effect,Now);
+        if (applied && actual.Active && actual.Intensity >= intensity) return true;
+        // A failed request must not leave a lease or erase a previous successful request.
+        if (hadPrevious) lease.Set(sourceId,previous.Intensity,previous.ExpiresAt); else lease.Remove(sourceId);
+        Execute(player,key,lease,Now);
+        RemoveEmpty(key,lease);
+        return false;
+    }
 
-        var key = (player.Id, effect);
-        if (leases.TryGetValue(key, out EffectLease? existing))
-        {
-            existing.Sources[sourceId] = expiresAt;
-            if (existing.AppliedByM07)
-            {
-                RefreshOwnedEffect(player, effect, existing, Now);
-            }
-
-            return true;
-        }
-
-        bool effectAlreadyActive = player.TryGetEffect(effect, out var currentEffect) && currentEffect.IsEnabled;
-        bool applied = effectAlreadyActive || player.EnableEffect(effect, intensity, expiresAt.HasValue ? (float)Math.Max(0d, expiresAt.Value - Now) : 0f, addDurationIfActive: false);
-        if (!applied)
-        {
-            return false;
-        }
-
-        leases.Add(key, new EffectLease(!effectAlreadyActive, intensity, sourceId, expiresAt));
-        return true;
+    public void NotifyExternalUpdate(int playerId, EffectType effect)
+    {
+        var key = (playerId,effect);
+        if (!applying.Contains(key) && leases.TryGetValue(key,out OwnedEffectLease? lease)) lease.NoteExternalWrite();
     }
 
     public void Release(int playerId, string sourceId)
     {
         foreach (var key in leases.Keys.Where(key => key.PlayerId == playerId).ToArray())
         {
-            if (!leases.TryGetValue(key, out EffectLease? lease) || !lease.Sources.Remove(sourceId))
-            {
-                continue;
-            }
-
-            Player? player = Player.Enumerable.FirstOrDefault(candidate => candidate.Id == playerId && candidate.IsConnected);
-            if (lease.Sources.Count > 0)
-            {
-                if (lease.AppliedByM07 && player is not null)
-                {
-                    RefreshOwnedEffect(player, key.Effect, lease, Now);
-                }
-
-                continue;
-            }
-
-            leases.Remove(key);
-            if (lease.AppliedByM07)
-            {
-                DisableIfStillOwned(player, key.Effect, lease, Now);
-            }
+            OwnedEffectLease lease=leases[key];
+            lease.Remove(sourceId);
+            Player? player=GetPlayer(playerId);
+            if (player is not null) Execute(player,key,lease,Now);
+            RemoveEmpty(key,lease);
         }
+    }
+
+    public void ReleaseSource(string sourceId)
+    {
+        foreach (int id in leases.Keys.Select(key => key.PlayerId).Distinct().ToArray()) Release(id,sourceId);
     }
 
     public void ReleasePlayer(int playerId)
     {
         foreach (var key in leases.Keys.Where(key => key.PlayerId == playerId).ToArray())
         {
-            EffectLease lease = leases[key];
+            OwnedEffectLease lease=leases[key];
+            lease.ClearSources();
+            Player? player=GetPlayer(playerId);
+            if (player is not null) Execute(player,key,lease,Now);
             leases.Remove(key);
-            if (!lease.AppliedByM07)
-            {
-                continue;
-            }
-
-            Player? player = Player.Enumerable.FirstOrDefault(candidate => candidate.Id == playerId && candidate.IsConnected);
-            DisableIfStillOwned(player, key.Effect, lease, Now);
+            reportedFailures.Remove(key);
         }
     }
 
@@ -245,106 +236,68 @@ public sealed class M07OwnedEffectService
     {
         foreach (var pair in leases.ToArray())
         {
-            foreach (string sourceId in pair.Value.Sources.Where(source => source.Value.HasValue && now >= source.Value.Value).Select(source => source.Key).ToArray())
-            {
-                pair.Value.Sources.Remove(sourceId);
-            }
-
-            if (pair.Value.Sources.Count > 0)
-            {
-                if (pair.Value.AppliedByM07)
-                {
-                    Player? player = Player.Enumerable.FirstOrDefault(candidate => candidate.Id == pair.Key.PlayerId && candidate.IsConnected);
-                    if (player is not null)
-                    {
-                        RefreshOwnedEffect(player, pair.Key.Effect, pair.Value, now);
-                    }
-                }
-
-                continue;
-            }
-
-            if (pair.Value.Sources.Count == 0)
-            {
-                leases.Remove(pair.Key);
-                if (pair.Value.AppliedByM07)
-                {
-                    Player? player = Player.Enumerable.FirstOrDefault(candidate => candidate.Id == pair.Key.PlayerId && candidate.IsConnected);
-                    DisableIfStillOwned(player, pair.Key.Effect, pair.Value, now);
-                }
-            }
+            Player? player=GetPlayer(pair.Key.PlayerId);
+            if (player is null) { leases.Remove(pair.Key); reportedFailures.Remove(pair.Key); continue; }
+            Execute(player,pair.Key,pair.Value,now);
+            RemoveEmpty(pair.Key,pair.Value);
         }
     }
 
     public void Clear()
     {
-        foreach (int playerId in leases.Keys.Select(key => key.PlayerId).Distinct().ToArray())
-        {
-            ReleasePlayer(playerId);
-        }
+        foreach (int playerId in leases.Keys.Select(key => key.PlayerId).Distinct().ToArray()) ReleasePlayer(playerId);
     }
 
-    private static double Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d;
-
-    private static void RefreshOwnedEffect(Player player, EffectType effectType, EffectLease lease, double now)
+    private bool Execute(Player player, (int PlayerId, EffectType Effect) key, OwnedEffectLease lease, double now)
     {
-        bool hasPermanentSource = lease.Sources.Values.Any(expiry => !expiry.HasValue);
-        double? desiredExpiry = hasPermanentSource
-            ? null
-            : lease.Sources.Values.Where(expiry => expiry.HasValue).Select(expiry => expiry!.Value).DefaultIfEmpty(now).Max();
-        bool sameExpiry = lease.ExpectedExpiresAt.HasValue == desiredExpiry.HasValue
-            && (!lease.ExpectedExpiresAt.HasValue || Math.Abs(lease.ExpectedExpiresAt.Value - desiredExpiry!.Value) < 0.01d);
-        bool effectActive = player.TryGetEffect(effectType, out var current) && current.IsEnabled;
-        if (effectActive && current.Intensity != lease.Intensity)
+        try
         {
-            return;
+            EffectDecision decision=lease.Reconcile(Observe(player,key.Effect,now),now);
+            if (decision.Kind == EffectDecisionKind.DeferredExternalState)
+            {
+                Log.Debug($"[EmergencyEvents][M07][EffectCleanupDeferredExternalState] Player={player.Id};Effect={key.Effect}");
+                return true;
+            }
+            if (decision.Kind == EffectDecisionKind.Keep) return true;
+            applying.Add(key);
+            try
+            {
+                if (decision.Kind == EffectDecisionKind.Disable)
+                {
+                    player.DisableEffect(key.Effect);
+                    return true;
+                }
+                float duration=decision.ExpiresAt.HasValue ? (float)Math.Max(0,decision.ExpiresAt.Value-now) : 0f;
+                if (!player.EnableEffect(key.Effect,decision.Intensity,duration,addDurationIfActive: false)) return false;
+                EffectObservation actual=Observe(player,key.Effect,Now);
+                if (!actual.Active) return false;
+                lease.RecordApplied(actual.Intensity,actual.ExpiresAt);
+                reportedFailures.Remove(key);
+                return true;
+            }
+            finally { applying.Remove(key); }
         }
-
-        if (effectActive && sameExpiry)
+        catch (Exception exception)
         {
-            return;
-        }
-
-        float duration = desiredExpiry.HasValue ? (float)Math.Max(0d, desiredExpiry.Value - now) : 0f;
-        if (player.EnableEffect(effectType, lease.Intensity, duration, addDurationIfActive: false))
-        {
-            lease.ExpectedExpiresAt = desiredExpiry;
+            if (reportedFailures.Add(key))
+                Log.Warn($"[EmergencyEvents][M07][EffectUnavailable] Player={player.Id};Effect={key.Effect};Reason={exception.GetType().Name}");
+            return false;
         }
     }
-
-    private static void DisableIfStillOwned(Player? player, EffectType effectType, EffectLease lease, double now)
+    private void RemoveEmpty((int PlayerId, EffectType Effect) key,OwnedEffectLease lease)
     {
-        if (player is null || !player.TryGetEffect(effectType, out var current) || !current.IsEnabled)
-        {
-            return;
-        }
-
-        // Preserve a same-name effect that was externally raised in intensity or extended beyond
-        // the M07 lease. SCP:SL does not expose effect provenance, so this is the strongest
-        // viewer-safe ownership check available through EXILED.
-        double expectedRemaining = lease.ExpectedExpiresAt.HasValue ? Math.Max(0d, lease.ExpectedExpiresAt.Value - now) : 0d;
-        if (current.Intensity != lease.Intensity
-            || (lease.ExpectedExpiresAt.HasValue && (current.Duration <= 0f || current.TimeLeft > expectedRemaining + 0.5d)))
-        {
-            return;
-        }
-
-        player.DisableEffect(effectType);
+        if (lease.Count == 0) { leases.Remove(key); reportedFailures.Remove(key); }
     }
-
-    private sealed class EffectLease
+    private static EffectObservation Observe(Player player,EffectType effect,double now)
     {
-        public EffectLease(bool appliedByM07, byte intensity, string sourceId, double? expiresAt)
+        try
         {
-            AppliedByM07 = appliedByM07;
-            Intensity = intensity;
-            ExpectedExpiresAt = expiresAt;
-            Sources = new Dictionary<string, double?>(StringComparer.Ordinal) { [sourceId] = expiresAt };
+            return player.TryGetEffect(effect,out var current) && current.IsEnabled
+                ? new EffectObservation(true,current.Intensity,current.Duration <= 0 ? null : now+Math.Max(0,current.TimeLeft))
+                : new EffectObservation(false,0,now);
         }
-
-        public bool AppliedByM07 { get; }
-        public byte Intensity { get; }
-        public double? ExpectedExpiresAt { get; set; }
-        public Dictionary<string, double?> Sources { get; }
+        catch { return new EffectObservation(false,0,now); }
     }
+    private static Player? GetPlayer(int id) => Player.Enumerable.FirstOrDefault(player => player.Id == id && player.IsConnected);
+    private static double Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()/1000d;
 }

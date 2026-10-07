@@ -15,6 +15,8 @@ public sealed class M07MovementModifierService : IAbilityHudStatusProvider
     private readonly Dictionary<int, PlayerLease> players = new Dictionary<int, PlayerLease>();
 
     public int LeaseCount => players.Count;
+    public IReadOnlyList<string> GetDiagnostics(int playerId,double now) => players.TryGetValue(playerId,out PlayerLease? lease)
+        ? lease.Sources.Where(p=>!p.Value.ExpiresAt.HasValue || p.Value.ExpiresAt.Value>now).Select(p=>$"MovementSource={p.Key};Multiplier={p.Value.Multiplier};Expires={p.Value.ExpiresAt?.ToString("0.###") ?? "INF"}").ToArray() : Array.Empty<string>();
 
     public bool Set(Player player, string sourceId, double multiplier, double? expiresAt)
     {
@@ -176,6 +178,15 @@ public sealed class M07OwnedEffectService
     private readonly HashSet<(int PlayerId, EffectType Effect)> applying = new HashSet<(int, EffectType)>();
     private readonly HashSet<(int PlayerId, EffectType Effect)> reportedFailures = new HashSet<(int, EffectType)>();
     public int LeaseCount => leases.Count;
+    public IReadOnlyList<string> GetDiagnostics(int playerId,double now)
+    {
+        Player? player=GetPlayer(playerId);
+        return leases.Where(p=>p.Key.PlayerId==playerId).SelectMany(p=>
+        {
+            EffectObservation actual=player is null ? new EffectObservation(false,0,now) : Observe(player,p.Key.Effect,now);
+            return p.Value.GetDiagnostics(now).Select(line=>$"Effect={p.Key.Effect};ActualActive={actual.IsActive(now)};ActualIntensity={actual.Intensity};{line}");
+        }).ToArray();
+    }
 
     public bool Acquire(Player player, string sourceId, EffectType effect, byte intensity, double? expiresAt)
     {

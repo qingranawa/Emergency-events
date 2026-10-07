@@ -52,3 +52,41 @@ public sealed class M07RuntimeHarnessCommand : ICommand
         return true;
     }
 }
+
+/// <summary>Opt-in read-only validation, present only while the isolated harness is installed.</summary>
+[CommandHandler(typeof(GameConsoleCommandHandler))]
+public sealed class M07ValidationHarnessCommand : ICommand
+{
+    public string Command=>"m07_validation_probe";
+    public string[] Aliases=>Array.Empty<string>();
+    public string Description=>"Read-only M07 smoke observations: [targetPlayerId] [poisonSourceId].";
+    public bool Execute(ArraySegment<string> arguments,ICommandSender sender,out string response)
+    {
+        int? playerId=null,sourceId=null;
+        if(arguments.Count>2 || (arguments.Count>0 && !int.TryParse(arguments.ElementAt(0),out _)) || (arguments.Count>1 && !int.TryParse(arguments.ElementAt(1),out _)))
+        { response="Usage: m07_validation_probe [targetPlayerId] [poisonSourceId]"; return false; }
+        if(arguments.Count>0) playerId=int.Parse(arguments.ElementAt(0));
+        if(arguments.Count>1) sourceId=int.Parse(arguments.ElementAt(1));
+        var plugin=EmergencyEvents.Plugin.Instance;
+        if(plugin?.RoleVariants is null) { response="M07Validation=UNAVAILABLE"; return false; }
+        var lines=plugin.RoleVariants.GetValidationDiagnostics(playerId,sourceId).ToList();
+        if(plugin.Config.RoleVariants.ValidationDiagnosticsEnabled)
+        {
+            double now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()/1000d;
+            if(plugin.WorldEffects is not null) lines.AddRange(plugin.WorldEffects.GetAllEffects().Take(16).Select(e=>$"WorldEffect={e.EffectId};Instance={e.InstanceId};Room={e.Scope.ScopeId};Owner={e.OwnerPlayerId};Remaining={(e.ExpiresAt.HasValue ? Math.Max(0,e.ExpiresAt.Value-now).ToString("0.###") : "INF")}"));
+            if(plugin.Reinforcement is not null)
+                foreach(var wave in plugin.Reinforcement.GetMajorWaveRecords().Reverse().Take(8))
+                {
+                    lines.Add($"Wave={wave.WaveId};Side={wave.Faction};Members={wave.MemberIds.Count};ObservedSurvivors={wave.SurvivingCountAtObservation};ObservationComplete={wave.IsSurvivalObservationComplete}");
+                    if(playerId.HasValue && wave.MemberIds.Contains(playerId.Value))
+                    {
+                        var player=Exiled.API.Features.Player.Get(playerId.Value);
+                        bool survivor=wave.IsSurvivor(playerId.Value,player?.IsAlive ?? false,player?.Role.Team.ToString() ?? "NONE",player?.Role.Type.ToString());
+                        lines.Add($"WaveMember={playerId};Wave={wave.WaveId};Eliminated={wave.IsEliminated(playerId.Value)};CurrentSurvivor={survivor}");
+                    }
+                }
+        }
+        response=string.Join("\n",lines);
+        return true;
+    }
+}

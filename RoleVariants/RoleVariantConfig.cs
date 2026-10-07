@@ -4,6 +4,8 @@ namespace EmergencyEvents.RoleVariants;
 public sealed class RoleVariantConfig
 {
     public bool Enabled { get; set; } = true;
+    /// <summary>Opt-in, bounded read-only smoke-test observations. Keep disabled outside validation.</summary>
+    public bool ValidationDiagnosticsEnabled { get; set; } = false;
     public bool OpeningSecuritySplitEnabled { get; set; } = true;
     public bool ScpVariantSystemEnabled { get; set; } = true;
     public bool Scp93953Enabled { get; set; } = true;

@@ -21,6 +21,8 @@ public sealed class M07ModifierLeaseService : IAbilityHudStatusProvider
         new Dictionary<(int, string, VariantModifierKind), ModifierLease>();
 
     public int Count => leases.Count;
+    public IReadOnlyList<string> GetDiagnostics(int playerId,double now) => leases.Where(p=>p.Key.PlayerId==playerId && !p.Value.IsExpired(now))
+        .Select(p=>$"Modifier={p.Key.Kind};Source={p.Key.SourceId};Value={p.Value.Value};Expires={p.Value.ExpiresAt?.ToString("0.###") ?? "INF"}").ToArray();
 
     public void SetMultiplier(int playerId, string sourceId, VariantModifierKind kind, double multiplier, double? expiresAt)
     {

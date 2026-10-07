@@ -8,6 +8,8 @@ using Exiled.API.Enums;
 using Exiled.API.Features;
 using Exiled.API.Features.Waves;
 using Exiled.Events.EventArgs.Server;
+using Exiled.Events.EventArgs.Player;
+using PlayerEvents = Exiled.Events.Handlers.Player;
 using MEC;
 using PlayerRoles;
 using Respawning;
@@ -80,6 +82,9 @@ public sealed class ReinforcementManager
         this.config = config ?? throw new ArgumentNullException(nameof(config));
         this.scpCombatEquivalentProvider = scpCombatEquivalentProvider;
         WaveManager.OnWaveSpawned += HandleNativeWaveSpawned;
+        PlayerEvents.Died += HandleWaveMemberDied;
+        PlayerEvents.Left += HandleWaveMemberLeft;
+        PlayerEvents.Spawned += HandleWaveMemberSpawned;
     }
 
     public event Action<MajorWaveCompletedEvent>? MajorWaveCompleted;
@@ -124,6 +129,9 @@ public sealed class ReinforcementManager
     public void Dispose()
     {
         WaveManager.OnWaveSpawned -= HandleNativeWaveSpawned;
+        PlayerEvents.Died -= HandleWaveMemberDied;
+        PlayerEvents.Left -= HandleWaveMemberLeft;
+        PlayerEvents.Spawned -= HandleWaveMemberSpawned;
         CleanupRound();
     }
 
@@ -868,9 +876,12 @@ public sealed class ReinforcementManager
                 return;
             }
 
-            int survivingCount = record.MemberIds
-                .Select(Player.Get)
-                .Count(IsAlivePrimaryWaveMember);
+            int survivingCount = record.MemberIds.Count(id =>
+            {
+                Player? player = Player.Get(id);
+                return player is not null && record.IsSurvivor(id,
+                    IsAlivePrimaryWaveMember(player), player.Role.Team.ToString(), player.Role.Type.ToString());
+            });
             if (!record.TryCompleteSurvivalObservation(survivingCount, DateTime.UtcNow))
             {
                 return;
@@ -942,6 +953,31 @@ public sealed class ReinforcementManager
         }
 
         return spawnedPlayers;
+    }
+
+    private void HandleWaveMemberDied(DiedEventArgs ev) => EndWaveLives(ev.Player.Id, "Death");
+
+    private void HandleWaveMemberLeft(LeftEventArgs ev) => EndWaveLives(ev.Player.Id, "Disconnect");
+
+    private void HandleWaveMemberSpawned(SpawnedEventArgs ev)
+    {
+        if (!IsActive()) return;
+        // Observe the completed role assignment, never a cancellable ChangingRole proposal.
+        foreach (MajorWaveRecord record in state!.MajorWaveHistory.Records)
+        {
+            bool leftSide = !WaveSurvivorPolicy.IsOriginalSide(record.Faction, ev.Player.Role.Team.ToString(), ev.Player.Role.Type.ToString());
+            bool newLife = ev.Reason is SpawnReason.Respawn or SpawnReason.RespawnMiniwave or SpawnReason.Revived or SpawnReason.Resurrected;
+            if ((leftSide || newLife) && record.MarkEliminated(ev.Player.Id))
+                LogInfo(state.RoundId, "WaveMemberEliminated", $"WaveId={record.WaveId};Player={ev.Player.Id};Reason=RoleLifeChanged");
+        }
+    }
+
+    private void EndWaveLives(int playerId, string reason)
+    {
+        if (!IsActive()) return;
+        foreach (MajorWaveRecord record in state!.MajorWaveHistory.Records)
+            if (record.MarkEliminated(playerId))
+                LogInfo(state.RoundId, "WaveMemberEliminated", $"WaveId={record.WaveId};Player={playerId};Reason={reason}");
     }
 
     private static bool IsAlivePrimaryWaveMember(Player? player)

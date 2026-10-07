@@ -266,6 +266,7 @@ public sealed partial class Plugin : Plugin<Config>
         roundCoreManager = null;
         sharedHudService?.Stop();
         sharedHudService = null;
+        roleVariantRuntimeManager?.DisposeBindings();
         roleVariantRuntimeManager = null;
         eventDirectorManager = null;
         o4PanelService = null;

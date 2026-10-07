@@ -19,7 +19,7 @@ using UnityEngine;
 namespace EmergencyEvents.RoleVariants.Runtime;
 
 /// <summary>Runs the named Doctor, Scientist specialist, and Maynard M07 behaviors.</summary>
-public sealed class ScientistVariantRuntimeService
+public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
 {
     private static readonly RoomType[] ContainmentRoomTypes =
     {
@@ -569,7 +569,7 @@ public sealed class ScientistVariantRuntimeService
     {
         bright.PreserveAfterDeath = true;
         hud.Publish(brightId, "M07", "bright-transfer", PlayerHudChannel.Warning,
-            $"意识转移不可用：{reason}。当前服务端不支持安全的身体接管。",
+            "意识转移不可用：当前服务端不支持安全的身体接管，或候选目标已不符合条件。",
             priority: 80, durationSeconds: 8d);
         LogInfo(roundId, "BrightTransferCandidateExpired", $"Bright={brightId};Target={targetId};Reason={reason};TransferCountConsumed=false");
         Timing.CallDelayed(8f, () =>
@@ -914,6 +914,22 @@ public sealed class ScientistVariantRuntimeService
         }
 
         public bool Activate(PlayerVariantState state, double now, out string reasonCode) => owner.Activate(state, abilityId, now, out reasonCode);
+    }
+
+    public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
+    {
+        List<string> lines = new List<string>();
+        if (!states.TryGetValue(playerId, out ScientistState? state)) return lines;
+        if (lightOrderEndsAt.TryGetValue(playerId, out double expiresAt))
+        {
+            string? order = AbilityHudPresentation.TimedStatus("紧急指令", expiresAt, now);
+            if (order is not null) lines.Add(order);
+        }
+        if (state.SafeMode.IsActive(state.Variant.RoundId, now))
+            lines.Add(AbilityHudPresentation.TimedStatus("安全模式", state.SafeMode.ExpiresAt, now)!);
+        if (now < state.MicrophoneExpiresAt && Intercom.HasOverride(state.Player))
+            lines.Add(AbilityHudPresentation.TimedStatus("广播", state.MicrophoneExpiresAt, now)!);
+        return lines;
     }
 
     private sealed class ScientistState

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EmergencyEvents.RoleVariants.Presentation;
 
 namespace EmergencyEvents.RoleVariants.Abilities;
 
@@ -14,7 +15,7 @@ public enum VariantModifierKind
 }
 
 /// <summary>Round-local modifier values keyed by player and the ability/source that owns them.</summary>
-public sealed class M07ModifierLeaseService
+public sealed class M07ModifierLeaseService : IAbilityHudStatusProvider
 {
     private readonly Dictionary<(int PlayerId, string SourceId, VariantModifierKind Kind), ModifierLease> leases =
         new Dictionary<(int, string, VariantModifierKind), ModifierLease>();
@@ -88,6 +89,19 @@ public sealed class M07ModifierLeaseService
         {
             leases.Remove(key);
         }
+    }
+
+    public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
+    {
+        List<string> lines = new List<string>();
+        foreach (var pair in leases.Where(pair => pair.Key.PlayerId == playerId))
+        {
+            string? name = AbilityHudPresentation.SourceName(pair.Key.SourceId);
+            if (name is null || !pair.Value.ExpiresAt.HasValue) continue;
+            string? line = AbilityHudPresentation.TimedStatus(name, pair.Value.ExpiresAt.Value, now);
+            if (line is not null) lines.Add(line);
+        }
+        return lines.Distinct().ToArray();
     }
 
     private static void Validate(int playerId, string sourceId, double value, double? expiresAt)

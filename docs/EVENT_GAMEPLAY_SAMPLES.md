@@ -4,6 +4,8 @@
 
 **共同标记：DESIGN SAMPLE · RESEARCH REQUIRED · NOT FINAL · NOT PRODUCTION READY。** Research Status = NOT RESEARCHED。下文 PASS 是文档内部验收，不是陌生读者盲测、社区认可或实服验证。所有时间目标、交互方式和评分都是待验证的设计提案。
 
+后续外部研究须按 [EVENT_RESEARCH_PROTOCOL](EVENT_RESEARCH_PROTOCOL.md) 执行；当前所有 Research Evidence 仍为 NOT RESEARCHED。
+
 ## 0. 阅读与能力边界
 
 先读每张的 Gameplay Design，最后读 Runtime Mapping。玩法可以提出未来需求，但不把需求写成当前实现。

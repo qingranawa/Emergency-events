@@ -39,11 +39,9 @@ Round Start
 
 **Phase 2**：按冻结的小人口配额为 D-Class 和 Scientist 槽位选择唯一特殊 Variant：0–10 个槽位分别固定为 0、1、1、2、3、3、4、5、6、6、7 个特殊角色；更多槽位按 70% 四舍五入，并在至少两个槽位时保留一个 Vanilla 槽位。D-Class 的八个 Variant、四天启、Iceberg、Light 和 Maynard 都沿用 Variant lifecycle、Ability Runtime、SSS binding、Shared HUD、统一阵营判断和 Badge projection。Scientist 分配先选最多一个四天启成员；SCP-079 在本局 opening roster 且特殊配额至少为两个时必须再分配 Maynard。Maynard 的 M07 faction override 会让 M07 敌友、目标筛选和 Badge 视图把他视为 SCP，但不会更改原生 Scientist Role/Team。原生 `RoundSummary` 按 `ReferenceHub.GetTeam()` 统计胜负阵营，因此 Maynard 仍按 Scientist Team 参与基础游戏胜负统计。
 
-**已确认的外部限制**：Maynard 的死亡转移会选择并等待复核最近的人类候选，但当前没有安全的原子玩家身体/控制/物品状态交换 API，因此保持 `PreparedButUnsupported`，不消耗次数、不执行假接管。四天启和 Maynard 的 `ShowInPlayerList=true` 保留在 Badge model，EXILED 9.14.2 没有不覆盖 staff/server Rank 的独立 gameplay Player List 投影 API。Dr. Light 的门交互速度子项也没有 per-player API；移动速度 aura 正常运行，并记录受限子项。
-
 **Phase 3**：096、049、106、079、173 和游戏中转化得到的 049-2 作为标准 SCP 的 M07 augmentation profile 自动挂载，不进入 SCP opening roster 的第二套变体池。049 通过 ActiveSlot1 创建 45 秒、每秒对敌对人类造成 8 HP 的房间污染 WorldEffect；污染按回合结束而非 owner death 清理，并支持按 room/tag/source 请求 Cleanse。096 rage、106 movement lease、079 experience/power hooks、173 blink/door/collateral hooks、049-2 coordination/COM-15 ownership 和 049 succession 共用现有 Variant lifecycle、modifier/effect ownership、Ability Runtime 与 Shared HUD。
 
-**已确认的外部限制**：Maynard 的死亡转移会选择并等待复核最近的人类候选，但当前没有安全的原子玩家身体/控制/物品状态交换 API，因此保持 `PreparedButUnsupported`，不消耗次数、不执行假接管。四天启和 Maynard 的 `ShowInPlayerList=true` 保留在 Badge model，EXILED 9.14.2 没有不覆盖 staff/server Rank 的独立 gameplay Player List 投影 API。Dr. Light 的门交互速度子项没有 per-player API。SCP-079 的 Level 4 room-blackout 次数上限暴露为只读能力，M07 能将其 AP cost 设为 0，但不能解除原生次数上限。SCP-106 当前角色没有通用 stamina drain surface。SCP-049 room light 没有可安全捕获的可恢复状态时，污染伤害继续运行并跳过视觉 tint。
+**已确认的外部限制**：Bright 的意识转移会选择并等待复核最近的人类候选，但当前没有安全的原子玩家身体/控制/物品状态交换 API，因此保持 `PreparedButUnsupported`，不消耗次数、不执行假接管。四天启和 Maynard 的 `ShowInPlayerList=true` 保留在 Badge model，EXILED 9.14.2 没有不覆盖 staff/server Rank 的独立 gameplay Player List 投影 API。Dr. Light 的门交互速度子项没有 per-player API。SCP-079 的 Level 4 room-blackout 次数上限暴露为只读能力，M07 能将其 AP cost 设为 0，但不能解除原生次数上限。SCP-106 当前角色没有通用 stamina drain surface。SCP-049 room light 没有可安全捕获的可恢复状态时，污染伤害继续运行并跳过视觉 tint。能力限制与实机验收步骤见 [TESTING](TESTING.md#m07-live-validation-checklist)，Event Pack 的引用边界见 [EVENT_DESIGN §2.3](EVENT_DESIGN.md#23-m07-角色集成)。
 
 **Must not do**：M07 不新增或删除 M01 槽位，不重复 Variant，不接管 M02 reinforcement；不实现 MTF/普通 CI/Guard 强化、BIO MTF、Event Pack、O4 新功能或其他未定义 SCP 增强。WorldEffect 是跨模块 contract，不承担 event scheduling。
 

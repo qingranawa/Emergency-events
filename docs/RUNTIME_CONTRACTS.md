@@ -165,7 +165,7 @@ M06 的 O4 electorate 是动态的：在线 Spectator、Overwatch 和当前 API 
 
 ## M06 O4 Panel contract
 
-M06 的展示和选择只消费已完成的上游事实。普通 Hint 只向当前在线 Spectator/Overwatch 发送，使用 EXILED `Player.ShowHint(string, float)`；目标 API 没有可靠的 Hint anchor/offset，因此不伪造位置契约。
+M06 的展示和选择只消费已完成的上游事实。普通 Hint 只向当前在线 Spectator/Overwatch 发送，通过 SharedPlayerHudService 的 `M06.O4` owner 合成，最终由共享 renderer 调用 EXILED `Player.ShowHint(string, float)`；目标 API 没有可靠的 Hint anchor/offset，因此不伪造位置契约。
 
 首次 D-LRC 评估完成前，O4 面板显示 `未评估`，并使用 M03 已排程的首次评估时间显示倒计时；首次有效评估后才显示正常 D-LRC/FDI/Crisis 字段和下一次 30 秒周期倒计时。`SYSTEM UNAVAILABLE` 只表示上游评估无效，不表示正常等待首次评估。
 

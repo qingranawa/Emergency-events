@@ -17,11 +17,13 @@ namespace EmergencyEvents.RoleVariants.Runtime;
 public sealed class Scp939ActiveAbilityService : IAbilityHudStatusProvider
 {
     private readonly RoleVariantConfig config;
+    private readonly M07OwnedEffectService effects;
     private readonly Func<int, RoleFaction?> factionOverride;
     private readonly Dictionary<int, StealthEffectState> stealthEffects = new Dictionary<int, StealthEffectState>();
 
-    public Scp939ActiveAbilityService(RoleVariantConfig config, Func<int, RoleFaction?>? factionOverride = null)
+    public Scp939ActiveAbilityService(RoleVariantConfig config, M07OwnedEffectService effects, Func<int, RoleFaction?>? factionOverride = null)
     {
+        this.effects = effects ?? throw new ArgumentNullException(nameof(effects));
         this.config = config ?? throw new ArgumentNullException(nameof(config));
         this.factionOverride = factionOverride ?? (_ => null);
     }
@@ -55,22 +57,8 @@ public sealed class Scp939ActiveAbilityService : IAbilityHudStatusProvider
             return;
         }
 
-        Player? player = GetPlayer(playerId);
-        try
-        {
-            if (player is { IsConnected: true })
-            {
-                player.DisableEffect(EffectType.Fade);
-            }
-        }
-        catch (Exception exception)
-        {
-            Log.Warn($"[EmergencyEvents][M07][EffectCleanupFailed] Player={playerId};Effect=Fade;Reason={exception.GetType().Name}");
-        }
-        finally
-        {
-            stealthEffects.Remove(playerId);
-        }
+        effects.Release(playerId,"scp939.53.hidden_lurking");
+        stealthEffects.Remove(playerId);
 
         Log.Debug($"[EmergencyEvents][M07][RoundId={roundId}][AbilityDurationEnded] Player={playerId};Ability=scp939.53.hidden_lurking");
     }
@@ -83,20 +71,7 @@ public sealed class Scp939ActiveAbilityService : IAbilityHudStatusProvider
         }
 
         stealthEffects.Remove(playerId);
-        Player? player = GetPlayer(playerId);
-        if (effect.RoundId != roundId || player is not { IsConnected: true })
-        {
-            return;
-        }
-
-        try
-        {
-            player.DisableEffect(EffectType.Fade);
-        }
-        catch (Exception exception)
-        {
-            Log.Warn($"[EmergencyEvents][M07][EffectCleanupFailed] Player={playerId};Effect=Fade;Reason={exception.GetType().Name}");
-        }
+        if (effect.RoundId == roundId) effects.Release(playerId,"scp939.53.hidden_lurking");
     }
 
     public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
@@ -117,11 +92,11 @@ public sealed class Scp939ActiveAbilityService : IAbilityHudStatusProvider
             return false;
         }
 
-        bool applied = player.EnableEffect(EffectType.Fade, (byte)255, (float)config.Scp93953StealthDurationSeconds, addDurationIfActive: false);
-        if (!applied)
-        {
-            return false;
-        }
+        const string sourceId = "scp939.53.hidden_lurking";
+        double expiresAt = now+config.Scp93953StealthDurationSeconds;
+        if (!RequiredAbilityEffects.TryApply(out _,
+            new RequiredAbilityStep(() => effects.Acquire(player,sourceId,EffectType.Fade,255,expiresAt), () => effects.Release(player.Id,sourceId)),
+            new RequiredAbilityStep(() => effects.Acquire(player,sourceId,EffectType.Scp1344,1,expiresAt), () => effects.Release(player.Id,sourceId)))) return false;
 
         stealthEffects[state.PlayerId] = new StealthEffectState(state.RoundId, now + config.Scp93953StealthDurationSeconds);
         return true;
@@ -248,7 +223,7 @@ public sealed class Scp939ActiveAbilityService : IAbilityHudStatusProvider
         public bool Activate(PlayerVariantState state, double now, out string reasonCode)
         {
             bool activated = activate(state, now);
-            reasonCode = activated ? "Activated" : "ActivationFailed";
+            reasonCode = activated ? "Activated" : "EffectUnavailable";
             return activated;
         }
     }

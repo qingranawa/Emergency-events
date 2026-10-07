@@ -21,6 +21,8 @@ namespace EmergencyEvents.RoleVariants.Runtime;
 /// <summary>Runs Phase 2 D-Class passives and active ability behaviors.</summary>
 public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
 {
+    private readonly AbilityDamageSourceGuard damageSources = new AbilityDamageSourceGuard();
+    private const string PoisonSourceId = "dclass.d217.poison";
     private readonly RoleVariantConfig config;
     private readonly SharedPlayerHudService hud;
     private readonly M07MovementModifierService movement;
@@ -210,8 +212,8 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
             return;
         }
 
-        attacker.Poison.Refresh(ev.Player.Id, now, config.InfectionPoisonDurationSeconds);
-        attacker.PoisonNextTick[ev.Player.Id] = now + 1d;
+        if (damageSources.Contains(ev.Attacker.Id,ev.Player.Id,PoisonSourceId)) return;
+        attacker.Poison.Refresh(ev.Player.Id,now);
     }
 
     public void HandleShooting(ShootingEventArgs ev, long roundId)
@@ -245,6 +247,8 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
         {
             return;
         }
+
+        foreach (DClassState poisonSource in states.Values) poisonSource.Poison.Remove(ev.Player.Id);
 
         if (ev.Attacker is not null && states.TryGetValue(ev.Attacker.Id, out DClassState? carrier)
             && carrier.Variant.IsActive(roundId) && Is(carrier, "dclass.d217.infection-carrier")
@@ -329,28 +333,16 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
 
         if (Is(state, "dclass.d217.infection-carrier"))
         {
-            foreach (KeyValuePair<int, double> target in state.Poison.Snapshot(now))
+            foreach (KeyValuePair<int,int> target in state.Poison.TakeDue(now))
             {
-                if (target.Value <= 0d || !state.PoisonNextTick.TryGetValue(target.Key, out double nextTick) || now < nextTick)
+                var originalRole=GetPlayer(target.Key)?.Role;
+                for (int tick=0;tick<target.Value;tick++)
                 {
-                    if (target.Value <= 0d)
-                    {
-                        state.PoisonNextTick.Remove(target.Key);
-                    }
-
-                    continue;
-                }
-
-                Player? poisoned = GetPlayer(target.Key);
-                if (poisoned is { IsConnected: true, IsAlive: true })
-                {
-                    poisoned.Hurt(state.Player, (float)config.InfectionPoisonDamagePerSecond, DamageType.Poison);
-                    state.PoisonNextTick[target.Key] = now + 1d;
-                }
-                else
-                {
-                    state.Poison.Remove(target.Key);
-                    state.PoisonNextTick.Remove(target.Key);
+                    Player? poisoned=GetPlayer(target.Key);
+                    if (!state.Variant.IsActive(roundId) || poisoned is not { IsConnected: true, IsAlive: true }
+                        || !ReferenceEquals(poisoned.Role,originalRole)) { state.Poison.Remove(target.Key); break; }
+                    using (damageSources.Enter(state.Player.Id,poisoned.Id,PoisonSourceId))
+                        poisoned.Hurt(state.Player,(float)config.InfectionPoisonDamagePerSecond,DamageType.Poison);
                 }
             }
         }
@@ -383,6 +375,7 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
 
     public void Cleanup(int playerId)
     {
+        foreach (DClassState source in states.Values) source.Poison.Remove(playerId);
         if (!states.TryGetValue(playerId, out DClassState? state))
         {
             return;
@@ -393,7 +386,6 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
         state.Adaptation.Reset();
         state.PendingNegativeEffectItem = null;
         state.PendingNegativeEffectExpiresAt = 0d;
-        state.PoisonNextTick.Clear();
         state.ExplosionTargets.Clear();
         if (state.MusicianIntensityExpiresAt > 0d && state.MusicianOwns1853
             && state.Player.TryGetEffect(EffectType.Scp1853, out var musicianEffect)
@@ -470,26 +462,29 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
         switch (abilityId)
         {
             case "dclass.d9341.emergency_escape":
-                player.Health = (float)Math.Min(player.MaxHealth, player.Health + config.D9341EscapeHeal);
-                movement.Set(player, abilityId, config.D9341EscapeSpeedMultiplier, now + config.D9341EscapeSpeedDurationSeconds);
+                float previousHealth=player.Health;
+                if (!RequiredAbilityEffects.TryApply(out reason,
+                    new RequiredAbilityStep(() => movement.Set(player,abilityId,config.D9341EscapeSpeedMultiplier,now+config.D9341EscapeSpeedDurationSeconds), () => movement.Release(player.Id,abilityId)),
+                    new RequiredAbilityStep(() => { player.Health=(float)Math.Min(player.MaxHealth,player.Health+config.D9341EscapeHeal); return true; }, () => player.Health=previousHealth))) return false;
                 break;
             case "dclass.d11424.suppression_fire":
                 state.Suppression.Activate(now, config.VeteranSuppressionWindowSeconds, config.VeteranSuppressionFireEffectSeconds);
                 state.LastFireEffectExpiresAt = 0d;
                 break;
             case "dclass.d7294.musician":
-                movement.Set(player, abilityId, config.MusicianSpeedMultiplier, now + config.MusicianSpeedDurationSeconds);
-                if (player.TryGetEffect(EffectType.Scp1853, out var musicianEffect) && musicianEffect.IsEnabled
-                    && state.MusicianOwns1853 && musicianEffect.Intensity < musicianEffect.MaxIntensity)
+                if (!RequiredAbilityEffects.TryApply(out reason,
+                    new RequiredAbilityStep(() => movement.Set(player,abilityId,config.MusicianSpeedMultiplier,now+config.MusicianSpeedDurationSeconds), () => movement.Release(player.Id,abilityId)))) return false;
+                // Required: movement. Optional: an additional owned SCP1853 intensity layer.
+                bool strengthened=RequiredAbilityEffects.TryOptional(() =>
                 {
-                    state.MusicianPreviousIntensity = musicianEffect.Intensity;
+                    if (!player.TryGetEffect(EffectType.Scp1853,out var musicianEffect) || !musicianEffect.IsEnabled
+                        || !state.MusicianOwns1853 || musicianEffect.Intensity >= musicianEffect.MaxIntensity) return false;
+                    state.MusicianPreviousIntensity=musicianEffect.Intensity;
+                    state.MusicianIntensityExpiresAt=now+config.MusicianSpeedDurationSeconds;
                     musicianEffect.Intensity++;
-                    state.MusicianIntensityExpiresAt = now + config.MusicianSpeedDurationSeconds;
-                }
-                else
-                {
-                    LogWarn(variant.RoundId, "Scp1853IntensityLayeringUnavailable", $"Player={player.Id};Ability={abilityId};Fallback=MovementOnly");
-                }
+                    return musicianEffect.Intensity > state.MusicianPreviousIntensity;
+                });
+                if (!strengthened) LogWarn(variant.RoundId,"Scp1853IntensityLayeringUnavailable",$"Player={player.Id};Ability={abilityId};Fallback=MovementOnly");
                 break;
             case "dclass.d00341.overload_hack":
                 if (!TryGetTargetDoor(player, config.ObserverDoorRangeMeters, out Door? door, out reason) || door is null)
@@ -497,13 +492,14 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
                     return false;
                 }
 
-                if (door.IsMoving || door.IsElevator || !TryOpenDoor(door))
+                if (door.IsMoving || door.IsElevator)
                 {
                     reason = "DoorUnavailable";
                     return false;
                 }
 
-                effects.Acquire(player, abilityId, EffectType.Slowness, 1, now + config.ObserverHackSlowSeconds);
+                if (!effects.Acquire(player,abilityId,EffectType.Slowness,1,now+config.ObserverHackSlowSeconds)) { reason="EffectUnavailable"; return false; }
+                if (!TryOpenDoor(door)) { effects.Release(player.Id,abilityId); reason="DoorUnavailable"; return false; }
                 break;
             case "dclass.d20384.high_risk_trial":
                 if (!researchItems.HasItems || player.IsInventoryFull || player.Health <= config.ExperimenterHealthCost)
@@ -528,12 +524,16 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
                     return false;
                 }
 
-                player.Health -= config.LuckyHealthCost;
-                SetDamageModifier(player.Id, abilityId, config.LuckyDamageMultiplier, now + config.LuckyDurationSeconds);
+                float previousLuckyHealth=player.Health;
+                if (!RequiredAbilityEffects.TryApply(out reason,
+                    new RequiredAbilityStep(() => { SetDamageModifier(player.Id,abilityId,config.LuckyDamageMultiplier,now+config.LuckyDurationSeconds); return true; }, () => ReleaseDamageModifier(player.Id,abilityId)),
+                    new RequiredAbilityStep(() => { player.Health-=config.LuckyHealthCost; return true; }, () => player.Health=previousLuckyHealth))) return false;
                 break;
             case "dclass.d2179.survive_extremity":
-                player.Health = (float)Math.Min(player.MaxHealth, player.Health + config.DisasterEscapeHeal);
-                SetDamageModifier(player.Id, abilityId, 1d - config.DisasterEscapeDamageReduction, now + config.DisasterEscapeDurationSeconds, VariantModifierKind.DamageTaken);
+                float previousDisasterHealth=player.Health;
+                if (!RequiredAbilityEffects.TryApply(out reason,
+                    new RequiredAbilityStep(() => { SetDamageModifier(player.Id,abilityId,1d-config.DisasterEscapeDamageReduction,now+config.DisasterEscapeDurationSeconds,VariantModifierKind.DamageTaken); return true; }, () => ReleaseDamageModifier(player.Id,abilityId)),
+                    new RequiredAbilityStep(() => { player.Health=(float)Math.Min(player.MaxHealth,player.Health+config.DisasterEscapeHeal); return true; }, () => player.Health=previousDisasterHealth))) return false;
                 break;
             case "dclass.d217.infection_awakening":
                 SetDamageModifier(player.Id, abilityId, 1d, now + config.InfectionAwakeningDurationSeconds);
@@ -665,6 +665,12 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
         };
     }
 
+    private void ReleaseDamageModifier(int playerId,string sourceId)
+    {
+        modifiers.Release(playerId,sourceId);
+        damageModifiers.Remove((playerId,sourceId));
+    }
+
     private void SetDamageModifier(int playerId, string sourceId, double multiplier, double expiresAt, VariantModifierKind kind = VariantModifierKind.DamageOutput)
     {
         modifiers.SetMultiplier(playerId, sourceId, kind, multiplier, expiresAt);
@@ -773,11 +779,10 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
         public DisasterBoostState Disaster { get; } = new DisasterBoostState();
         public InfectionExplosionState ExplosionState { get; } = new InfectionExplosionState();
         public HashSet<int> ExplosionTargets { get; } = new HashSet<int>();
-        public TargetPoisonState Poison { get; } = new TargetPoisonState();
+        public PoisonTickSchedule Poison { get; } = new PoisonTickSchedule();
         public D20384AdaptationState Adaptation { get; } = new D20384AdaptationState();
         public ResearchScpItem? PendingNegativeEffectItem { get; set; }
         public double PendingNegativeEffectExpiresAt { get; set; }
-        public Dictionary<int, double> PoisonNextTick { get; } = new Dictionary<int, double>();
         public double LastDamagedAt { get; set; }
         public double LastFireEffectExpiresAt { get; set; }
         public bool MusicianOwns1853 { get; set; }

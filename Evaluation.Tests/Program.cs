@@ -250,6 +250,7 @@ internal static class Program
             ("M06 暂停和错误面板保持单块输出", M06SuspendedAndUnavailablePanelsAreCompact),
         };
         tests = tests.Concat(RoleVariantTests.GetCases()).ToArray();
+        tests = tests.Concat(M07RepairTests.GetCases()).ToArray();
         tests = tests.Concat(WorldEffectTests.GetCases()).ToArray();
         tests = tests.Concat(ScpAugmentationTests.GetCases()).ToArray();
 

@@ -16,7 +16,7 @@ using UnityEngine;
 namespace EmergencyEvents.RoleVariants.Runtime;
 
 /// <summary>Runs 939 passive effects and owns their per-source cleanup state.</summary>
-public sealed class Scp939PassiveAbilityService
+public sealed class Scp939PassiveAbilityService : IAbilityHudStatusProvider
 {
     private readonly RoleVariantConfig config;
     private readonly Func<int, RoleFaction?> factionOverride;
@@ -395,6 +395,15 @@ public sealed class Scp939PassiveAbilityService
     private static Player? GetPlayer(int playerId) => Player.Enumerable.FirstOrDefault(player => player.Id == playerId);
 
     private static double Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d;
+
+    public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
+    {
+        List<string> lines = new List<string>();
+        if (!players.TryGetValue(playerId, out PassiveRuntimeEntry? entry) || entry.Regeneration is null) return lines;
+        if (entry.SynergyActive) lines.Add("群体协同 · 生效");
+        lines.Add(entry.Regeneration.IsRegenerating(now) ? "脱战恢复 · 生效" : "脱战恢复 · 等待脱战");
+        return lines;
+    }
 
     private sealed class PassiveRuntimeEntry
     {

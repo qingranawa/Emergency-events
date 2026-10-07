@@ -19,7 +19,7 @@ using UnityEngine;
 namespace EmergencyEvents.RoleVariants.Runtime;
 
 /// <summary>Runs Phase 2 D-Class passives and active ability behaviors.</summary>
-public sealed class DClassVariantRuntimeService
+public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
 {
     private readonly RoleVariantConfig config;
     private readonly SharedPlayerHudService hud;
@@ -745,6 +745,17 @@ public sealed class DClassVariantRuntimeService
         }
 
         public bool Activate(PlayerVariantState state, double now, out string reasonCode) => owner.Activate(state, abilityId, now, out reasonCode);
+    }
+
+    public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
+    {
+        List<string> lines = new List<string>();
+        if (!states.TryGetValue(playerId, out DClassState? state)) return lines;
+        string? suppression = AbilityHudPresentation.TimedStatus("压制射击窗口", state.Suppression.WindowEndsAt, now);
+        if (suppression is not null) lines.Add(suppression);
+        if (Is(state, "dclass.d2179.disaster-survivor"))
+            lines.Add(state.Disaster.IsActive(now) ? "混乱适应 · 生效" : "混乱适应 · 未激活");
+        return lines;
     }
 
     private sealed class DClassState

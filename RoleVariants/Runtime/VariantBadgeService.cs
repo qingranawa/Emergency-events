@@ -4,6 +4,7 @@ using System.Linq;
 using EmergencyEvents.RoleVariants.Presentation;
 using EmergencyEvents.RoleVariants.Definitions;
 using Exiled.API.Extensions;
+using Exiled.API.Enums;
 using Exiled.API.Features;
 
 namespace EmergencyEvents.RoleVariants.Runtime;
@@ -13,7 +14,7 @@ public sealed class VariantBadgeService
 {
     private readonly Func<int, RoleFaction?> factionOverride;
     private readonly Dictionary<int, VariantBadgeDefinition> targets = new Dictionary<int, VariantBadgeDefinition>();
-    private readonly Dictionary<(int ViewerId, int TargetId), string> previousInfo = new Dictionary<(int, int), string>();
+    private readonly Dictionary<(int ViewerId, int TargetId), BadgeProjectionSnapshot> previousInfo = new Dictionary<(int, int), BadgeProjectionSnapshot>();
     private readonly HashSet<int> reportedListProjectionGaps = new HashSet<int>();
 
     public VariantBadgeService(Func<int, RoleFaction?>? factionOverride = null)
@@ -88,12 +89,13 @@ public sealed class VariantBadgeService
                 var identity = (viewer.Id, target.Id);
                 if (!previousInfo.ContainsKey(identity))
                 {
-                    previousInfo[identity] = target.CustomInfo ?? string.Empty;
+                    previousInfo[identity] = new BadgeProjectionSnapshot(target.CustomInfo ?? string.Empty, (int)target.InfoArea);
                 }
 
                 try
                 {
-                    viewer.SetPlayerInfoForTargetOnly(target, BuildProjectedInfo(previousInfo[identity], badge.Text));
+                    ApplyProjection(viewer, target, previousInfo[identity].Project(badge.Text, true, (int)PlayerInfoArea.CustomInfo));
+                    Log.Debug($"[EmergencyEvents][M07][BadgeProjectionApplied] Viewer={viewer.Id};Target={target.Id}");
                 }
                 catch (Exception exception)
                 {
@@ -115,11 +117,11 @@ public sealed class VariantBadgeService
         }
     }
 
-    private static string BuildProjectedInfo(string originalInfo, string badgeText)
+    private static void ApplyProjection(Player viewer, Player target, BadgeProjectionSnapshot projection)
     {
-        return string.IsNullOrWhiteSpace(originalInfo)
-            ? badgeText
-            : badgeText + " · " + originalInfo;
+        viewer.SetPlayerInfoForTargetOnly(target, projection.Text);
+        viewer.SendFakeSyncVar(target.ReferenceHub.networkIdentity, typeof(NicknameSync),
+            nameof(NicknameSync.Network_playerInfoToShow), (PlayerInfoArea)projection.Mask);
     }
 
     private void ClearAllProjections()
@@ -141,7 +143,7 @@ public sealed class VariantBadgeService
     private void RestorePair(int viewerId, int targetId)
     {
         var identity = (viewerId, targetId);
-        if (!previousInfo.TryGetValue(identity, out string? original))
+        if (!previousInfo.TryGetValue(identity, out BadgeProjectionSnapshot? original))
         {
             return;
         }
@@ -152,7 +154,8 @@ public sealed class VariantBadgeService
         {
             try
             {
-                viewer.SetPlayerInfoForTargetOnly(target, original);
+                ApplyProjection(viewer, target, original);
+                Log.Debug($"[EmergencyEvents][M07][BadgeProjectionRestored] Viewer={viewerId};Target={targetId}");
             }
             catch (Exception exception)
             {

@@ -24,7 +24,7 @@ using UnityEngine;
 namespace EmergencyEvents.RoleVariants.Runtime;
 
 /// <summary>Attaches Phase 3 standard-SCP augmentations without taking ownership of SCP selection.</summary>
-public sealed class ScpAugmentationRuntimeService
+public sealed class ScpAugmentationRuntimeService : IAbilityHudStatusProvider
 {
     private const string Scp049Id = "scp049.augmentation";
     private const string Scp0492Id = "scp0492.augmentation";
@@ -385,6 +385,12 @@ public sealed class ScpAugmentationRuntimeService
         }
     }
 
+    public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
+    {
+        string? status = GetHudStatus(playerId, now);
+        return string.IsNullOrWhiteSpace(status) ? Array.Empty<string>() : new[] { status! };
+    }
+
     public string? GetHudStatus(int playerId, double now)
     {
         if (!attached.TryGetValue(playerId, out string? variantId))
@@ -396,23 +402,23 @@ public sealed class ScpAugmentationRuntimeService
         {
             case Scp079Id:
                 return GetPlayer(playerId)?.Role is Scp079Role role
-                    ? $"等级 {role.Level} · 正向经验 +{config.Scp079AdditionalExperience} · 能耗 -{(1d - config.Scp079PowerConsumptionMultiplier) * 100d:0.#}% · Lv4 房间关灯次数仍受原生上限限制"
+                    ? $"等级 {role.Level} · 正向经验 +{config.Scp079AdditionalExperience} · 能耗 -{(1d - config.Scp079PowerConsumptionMultiplier) * 100d:0.#}% · 等级 4 房间关灯次数仍受原生上限限制"
                     : null;
             case Scp106Id:
-                return $"移动速度 +{config.Scp106MoveSpeedBonus * 100d:0.#}% · 耐力消耗：{ScpAugmentationPolicy.Scp106StaminaCapability}";
+                return $"移动速度 +{config.Scp106MoveSpeedBonus * 100d:0.#}% · 耐力消耗：当前角色不支持该效果";
             case Scp096Id:
                 return rageStates.TryGetValue(playerId, out Scp096RageState? rage) ? (rage.IsRaging ? "状态 · 狂怒加速" : "状态 · 平静") : null;
             case Scp0492Id:
                 string sidearm = ownedSidearmSerials.ContainsKey(playerId) ? "专属手枪 · 已发放" : "专属手枪 · 不可用";
                 string coordinationStatus = coordinationStates.TryGetValue(playerId, out Scp0492CoordinationState? coordination) && coordination.IsActive(roundId, now)
-                    ? $"协同 · {Math.Ceiling(coordination.Remaining(roundId, now)):0}s"
-                    : "协同 · 未激活";
+                    ? $"作战协同 · {Math.Ceiling(coordination.Remaining(roundId, now)):0}s"
+                    : "作战协同 · 未激活";
                 return sidearm + " · " + coordinationStatus;
             case Scp049Id:
                 WorldEffectInstance? contamination = worldEffects.GetEffectsByOwner(playerId).FirstOrDefault(effect => effect.EffectId == WorldEffectIds.Scp049Contamination);
                 return contamination?.ExpiresAt is double expiresAt
-                    ? $"污染 · {Math.Ceiling(Math.Max(0d, expiresAt - now)):0}s"
-                    : "污染 · 未激活";
+                    ? $"疫病弥漫 · 房间污染 {Math.Ceiling(Math.Max(0d, expiresAt - now)):0}s"
+                    : "疫病弥漫 · 房间污染 未激活";
             default:
                 return null;
         }

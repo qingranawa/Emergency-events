@@ -115,6 +115,8 @@ public sealed class MaynardSafeModeState
     private long roundId;
     private double expiresAt;
 
+    public double ExpiresAt => expiresAt;
+
     public void Start(long roundId, double expiresAt)
     {
         this.roundId = roundId;

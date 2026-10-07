@@ -2,7 +2,7 @@
 
 ## 当前边界与权威来源
 
-M05 是 `FRAMEWORK READY / PRODUCTION EVENT PACK NOT STARTED`，当前没有注册 47 张生产事件。本文规定如何把 [EVENT_DESIGN](EVENT_DESIGN.md) 转成 EventDefinition 与 executor；事件玩法留在该文档，模块状态所有权留在 [ARCHITECTURE](ARCHITECTURE.md) / [RUNTIME_CONTRACTS](RUNTIME_CONTRACTS.md)。未实现的概念契约不能当现成 API。
+M05 是 `FRAMEWORK READY / PRODUCTION EVENT PACK NOT STARTED`，当前没有注册 47 张生产事件。新事件必须先通过 [EVENT_GAMEPLAY_DESIGN](EVENT_GAMEPLAY_DESIGN.md) 的设计 Gate，再由 [EVENT_DESIGN](EVENT_DESIGN.md) 提供逐卡内容并映射成 EventDefinition 与 executor；事件玩法留在该文档，模块状态所有权留在 [ARCHITECTURE](ARCHITECTURE.md) / [RUNTIME_CONTRACTS](RUNTIME_CONTRACTS.md)。未实现的概念契约不能当现成 API。
 
 `Director = Decision`；`Event Pack = Execution`。M01 拥有人口档位、回合/槽位；M02 拥有真实增援和 wave-life；M03/M04/M04.5 拥有 D-LRC、Crisis、FDI；M05 拥有候选、来源仲裁、资格、成本与 Professional Response；M06 拥有 O4；M07 拥有角色/能力生命周期。事件不能重算、伪造或覆盖这些事实，也不能把事件刷新冒充 M02 Major Wave。
 

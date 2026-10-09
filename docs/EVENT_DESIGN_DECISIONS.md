@@ -1,55 +1,58 @@
-# Emergency Events — Phase 6 Design Decision Review
+# Emergency Events — Phase 6.1 Owner Decisions Ratification
 
-**状态：PROPOSED · Owner Choice 全部 UNDECIDED · 未批准、未实现、未实服验证**\
-**依据时间：** Phase 4 研究档案（2026-10-07）与当前本地源码（main，`51db219`）。本文件未开展新一轮外部研究。
+**Decision Record：六项负责人决定均已批准（2026-10-09）。** 批准确认的是设计方向和边界，不代表设计已全面同步、运行时契约已完成、生产实现已存在或实服验证已通过。
 
-本文把 Phase 5 留下的六项设计争议整理为可审批选项。推荐是待负责人评估的设计意见，不是批准。五张 Sample 和 47 张正式事件卡均未在本轮修改。
+**依据：** Phase 4 研究档案、Phase 5 样板状态、当前本地 `main` 源码与本轮负责人明确批准的 DD-01 至 DD-06。未开展新一轮外部研究；本轮不修改正式事件卡、Gameplay Sample 或生产代码。
 
 ## Owner Decision Sheet
 
-| Decision ID | Question | Option A | Option B | Option C | Option D | Recommended | Risk If Deferred | Owner Choice | Status |
-|---|---|---|---|---|---|---|---|---|---|
-| DD-01 | Nu-7 CBRN 是否保留独立事件？ | 独立重概念 | 保留为 Nu-7 Mission Profile | Rare Scenario | 暂停当前独立概念 | **B：保留 Profile，暂停独立卡**；D 是当前暂缓动作 | 当前卡继续悬而未决，可能被误当生产候选或错误地删掉 Nu-7 身份 | UNDECIDED | PROPOSED |
-| DD-02 | UIU 为什么获准进入 Site-02？ | 有限联合调查 | 外部案件延伸 | 信息交接 | 暂缓独立 UIU Event | **D：暂缓独立 UIU Event**；若继续，先评估 A | 关系、权限、证据和结局会被实现者自行补造 | UNDECIDED | NEEDS EVIDENCE |
-| DD-03 | E11 Event 是否规定 D-Class 处置？ | 不增加事件规则 | 非强制 brief | 独立接应/拘押目标 | — | **A：事件层不增加规则**；共通政策由更高层决定 | 正式卡与样板继续口径不一，容易暗中改变友敌或胜负 | UNDECIDED | PROPOSED |
-| DD-04 | BIO 专业响应需满足什么资格？ | 仅 Crisis BIO | BIO + 可处理环境危害 | 独立 Crisis + Fact 声明式资格 | — | **C：拆开 Crisis 与目标事实，严格声明合取条件** | 仅凭 049-2 数量派 Beta-7，或由 Event Pack 偷算污染资格 | UNDECIDED | PROPOSED |
-| DD-05 | Blackout 在 Director 中是什么？ | M05 Event + Facility Incident Profile | 设计层 Incident，与共享调度/生命周期分离 | 低复杂度环境修饰 | — | **A：暂作为 M05 Event 的玩法 Profile**，不新增 M05 类别 | 可能抢 Event Slot、与 079/其他 Event 写入冲突，或形成无 owner 的独立调度 | UNDECIDED | PROPOSED |
-| DD-06 | Event Outcome 如何与原版胜负分开？ | 纯独立结算 | 独立结算 + 真实世界状态间接影响原版 | Rare Scenario 才深度接入胜负 | — | **常规事件采用 B；C 另行审批** | 47 卡胜负、生命周期和 cleanup 语义不一致，Tutorial 可能被误当原版参战方 | UNDECIDED | PROPOSED |
+| Decision ID | Decision Question | Previous Agent Recommendation | Approved Option / Owner Choice | Decision Status | Approved On |
+|---|---|---|---|---|---|
+| DD-01 | Nu-7 CBRN 是否保留独立事件？ | B；当前独立卡按 D 暂停 | **B — 保留为 Nu-7 Mission Profile；暂停当前独立事件概念** | APPROVED | 2026-10-09 |
+| DD-02 | 是否开发独立 UIU Investigation Event？ | D；若继续再评估 A | **D — 暂缓独立 UIU Event**；不批准任何具体 Mission Premise | APPROVED | 2026-10-09 |
+| DD-03 | E11 Event 是否规定 D-Class 处置？ | A；不增加事件规则 | **A — 不增加 E11 专属 D-Class 规则** | APPROVED | 2026-10-09 |
+| DD-04 | BIO 专业响应如何声明资格？ | C；分离 Crisis 与目标事实 | **C — 声明式专业资格，区分 Crisis 与 Mission-specific Facts** | APPROVED | 2026-10-09 |
+| DD-05 | Facility Blackout 在调度中的定位？ | A；M05 Event + Facility Incident Profile | **A — 继续由 M05 Event 生命周期管理；Incident 仅为 Gameplay Profile** | APPROVED | 2026-10-09 |
+| DD-06 | Event Outcome 如何与原版胜负分开？ | B；独立结算 + 真实世界状态间接影响 | **B — 独立结算；真实状态可间接影响原版结果，不直接指定 Winner 或强制结束回合** | APPROVED | 2026-10-09 |
 
-> 本表不接受自动批准。Owner Choice 只能由项目负责人填入明确选项；Status 只有在负责人明确确认后，才可在后续修订中改为 APPROVED。
+> 下方每张 Decision Card 保留原候选、比较与 Phase 6 Agent 建议作为历史记录，并分别列出负责人批准的决定及仍未解决的问题。批准不等于实现或验证。
 
 ## 1. Current Baseline
 
 ### 1.1 五张 Sample 与研究状态
 
-| Sample | Phase 5 状态 | Phase 4 Research Gate | Phase 6 处理边界 |
+以下是 Phase 5 已记录状态；Phase 6.1 仅在决策索引中增补管理状态，不改 Sample 正文。
+
+| Sample | Phase 5 状态 | Phase 4 Research Gate | Phase 6.1 当前决策状态 |
 |---|---|---|---|
-| FOUNDATION_E11_SWEEP | GAMEPLAY COMPLETE / RESEARCH REVIEWED | PARTIAL | 讨论任务政策与原版胜负边界；不改 Sample |
-| FOUNDATION_BETA7_BIO | GAMEPLAY COMPLETE / RESEARCH REVIEWED | PARTIAL | 讨论 Crisis 与 Environment Fact 资格；不改 Sample |
-| FOUNDATION_NU7_CBRN | RECONCEPT REQUIRED；当前概念验证失败 | 未通过 | 讨论是否继续作为独立事件；不强行重概念 |
-| GOI_UIU_INVESTIGATION | DESIGN BLOCKED | PARTIAL | 先决前提是项目授权与证据来源；不授予权限 |
-| CHAIN_FACILITY_BLACKOUT | GAMEPLAY COMPLETE / RESEARCH REVIEWED | PARTIAL | 讨论 M05 定位和资源仲裁；不改 Sample |
+| FOUNDATION_E11_SWEEP | GAMEPLAY COMPLETE / RESEARCH REVIEWED | PARTIAL | DD-03 已批准不增加 D-Class 规则；DD-06 已批准常规 Outcome 边界；Sample 未修改 |
+| FOUNDATION_BETA7_BIO | GAMEPLAY COMPLETE / RESEARCH REVIEWED | PARTIAL | DD-04 已批准 Crisis 与 Mission-specific Fact 分层；运行时资格仍受阻；Sample 未修改 |
+| FOUNDATION_NU7_CBRN | RECONCEPT REQUIRED；当前概念验证失败 | 未通过 | DD-01 保留 Mission Profile、暂停独立事件；Event ID / Sample 正文保留 |
+| GOI_UIU_INVESTIGATION | DESIGN BLOCKED | PARTIAL | DD-02 暂缓独立 Event；不批准具体 Mission Premise 或 Site-02 权限 |
+| CHAIN_FACILITY_BLACKOUT | GAMEPLAY COMPLETE / RESEARCH REVIEWED | PARTIAL | DD-05 批准 M05 Event Profile；slot、并发与资源仲裁仍开放；Sample 未修改 |
 
 Phase 4 汇总了 40 个 Research Question：2 ANSWERED、26 PARTIALLY ANSWERED、2 CONFLICTING EVIDENCE、10 INSUFFICIENT EVIDENCE。证据索引记录 40 条材料；研究档案没有中文玩家体验的可用样本，也没有现代服务器的运营时长、满意度或失败率数据。五张 Sample 都没有通过完整 Research Gate。详细材料见 [Cross-Sample Synthesis](research/CROSS_SAMPLE_SYNTHESIS.md)、[Evidence Index](research/EVIDENCE_INDEX.md) 及各自 [Research Dossiers](research/)。
 
 ### 1.2 Phase 5 Risk Crosswalk
 
-| Risk | Phase 5 状态 | Phase 6 处理位置 |
-|---|---|---|
-| R01 — 污染窗口可能短于到场时间 | REDUCED + PENDING LIVE VALIDATION | DD-04 规定按当前有效环境事实重验，不延长效果；V02 测到场与过期。 |
-| R02 — Beta-7 纯角色分支像 E11 | RESOLVED IN DESIGN | DD-04 将完整 Beta-7 专业资格锚定在环境危害，不以 049/049-2 替代。 |
-| R03 — 两人 Nu-7 退化为搬运 | REDUCED + PENDING LIVE VALIDATION | DD-01 不把搬运作为独立使命依据；仅在负责人选 A/C 后执行 V03。 |
-| R04 — BIO Source / AnyOf 未冻结 | PENDING PROJECT DECISION + RUNTIME | DD-04；M05 条件/附加 Fact 与 Professional Response 列为 P0。 |
-| R05 — UIU 授权与 Evidence Provider 缺失 | REDUCED + PENDING PROJECT DECISION + RUNTIME | DD-02；UIU 授权、证据身份与 Provider 列为单卡 Runtime blocker。 |
-| R06 — Tutorial Round End、阵营与装备生命周期 | PENDING RUNTIME | DD-02/DD-06；Tutorial winner、Faction、participant lifecycle 保持未确认。 |
-| R07 — Generator 被误写成普通供电恢复 | RESOLVED IN DESIGN | DD-05 保持 Generator 的 SCP-079 原生收容语义。 |
-| R08 — 门灯多来源仲裁与安全出口 | PENDING RUNTIME + PENDING LIVE VALIDATION | DD-05；Door/Light/079 ownership 与出口作为 V05 前置。 |
-| R09 — 证据物品藏匿与找回 | REDUCED + PENDING RUNTIME | DD-02；Custom Pickup Identity/Tracking blocker，V04 检查抢夺、藏匿与恢复。 |
-| R10 — 陌生读者和实服验证缺失 | PENDING LIVE VALIDATION | §5 V01–V05 与 §6 读者测试都是计划，尚未执行。 |
-| R11 — E11 的 D-Class 处置口径冲突 | REDUCED + PENDING PROJECT DECISION | DD-03 建议事件层不新增规则；正式卡的旧口径须后续按负责人决定修订。 |
-| R12 — 正式胜负及 Optional Objective 边界 | PENDING PROJECT DECISION + RUNTIME | DD-06；常规事件 outcome 与 vanilla winner 分层，仍需契约。 |
+“Phase 5 状态”列保留当时记录；“Phase 6.1 当前状态”按已批准决定更新。旧的待批准标签不代表负责人决定仍未作出。
 
-此 crosswalk 是状态映射，不是对 Phase 5 Sample 或风险的重新判定。来源见 [Phase 5 Sample 风险表](EVENT_GAMEPLAY_SAMPLES.md) 与 [Phase 4 Risk 回访](research/CROSS_SAMPLE_SYNTHESIS.md)。
+| Risk | Phase 5 状态（历史） | Phase 6.1 当前状态 | 本轮决定后的处理 |
+|---|---|---|---|
+| R01 — 污染窗口可能短于到场时间 | REDUCED + PENDING LIVE VALIDATION | LIVE VALIDATION REQUIRED | Beta-7 不依赖固定 45 秒到场前提；V02 测到场与污染有效期，不延长 M07 effect。 |
+| R02 — Beta-7 纯角色分支像 E11 | RESOLVED IN DESIGN | DESIGN BASELINE RETAINED | 完整环境危害任务需实际有效的 Environmental Hazard；Role Threat 不替代环境目标。 |
+| R03 — 两人 Nu-7 退化为搬运 | REDUCED + PENDING LIVE VALIDATION | DEFERRED | 独立 `FOUNDATION_NU7_CBRN` 已暂停；只有未来重新提出独立事件并获批后才准备 V03。 |
+| R04 — BIO Source / AnyOf 未冻结 | PENDING PROJECT DECISION + RUNTIME | OWNER DECISION APPROVED; RUNTIME BLOCKED | DD-04 已批准声明式资格方向；现有 `RequiredCrisisTags` 继续保持 AND，M05 尚不能组合 Mission-specific Facts / AnyOf，Fact Provider 也未实现。 |
+| R05 — UIU 授权与 Evidence Provider 缺失 | REDUCED + PENDING PROJECT DECISION + RUNTIME | DEFERRED; RUNTIME BLOCKED | 独立 UIU Event 暂缓；具体授权 premise 未获批，也不得启动相关 Provider 开发。 |
+| R06 — Tutorial Round End、阵营与装备生命周期 | PENDING RUNTIME | RUNTIME BLOCKED; LIVE VALIDATION REQUIRED | DD-06 不允许常规 Event 阻止原版 RoundEnd；Tutorial 自定义阵营行为仍未确认。 |
+| R07 — Generator 被误写成普通供电恢复 | RESOLVED IN DESIGN | DESIGN BASELINE RETAINED | Generator 保持原版 SCP-079 收容语义，不作为一般电力修复装置。 |
+| R08 — 门灯多来源仲裁与安全出口 | PENDING RUNTIME + PENDING LIVE VALIDATION | RUNTIME BLOCKED; LIVE VALIDATION REQUIRED | Blackout Slot/并发、Door/Light/079 仲裁与安全出口仍待契约和实服验证。 |
+| R09 — 证据物品藏匿与找回 | REDUCED + PENDING RUNTIME | DEFERRED; RUNTIME BLOCKED | UIU 独立事件暂缓；若未来重开并采用证据物，需先有 Identity/Tracking/Recovery 契约。 |
+| R10 — 陌生读者和实服验证缺失 | PENDING LIVE VALIDATION | LIVE VALIDATION REQUIRED | V01–V05 与陌生读者问卷均为未执行计划；V03/V04 受重新批准门槛约束。 |
+| R11 — E11 的 D-Class 处置口径冲突 | REDUCED + PENDING PROJECT DECISION | OWNER DECISION APPROVED; DESIGN INTEGRATION PARTIAL | DD-03 已批准 E11 不增加规则；正式卡旧表述留待 Phase 7 内容审计，不在本轮修改。 |
+| R12 — 正式胜负及 Optional Objective 边界 | PENDING PROJECT DECISION + RUNTIME | OWNER DECISION APPROVED; RUNTIME BLOCKED | DD-06 已批准常规 Outcome 边界；数据契约、Tutorial 生命周期和清理实现仍缺失。 |
+
+本 crosswalk 是状态映射，不会改写 Phase 5 Sample 或正式事件卡。来源见 [Phase 5 Sample 风险表](EVENT_GAMEPLAY_SAMPLES.md) 与 [Phase 4 Risk 回访](research/CROSS_SAMPLE_SYNTHESIS.md)。
 
 ### 1.3 当前代码边界
 
@@ -67,13 +70,15 @@ Phase 4 汇总了 40 个 Research Question：2 ANSWERED、26 PARTIALLY ANSWERED�
 
 ## 2. Decision Register
 
+以下候选、比较和 Agent 推荐均为历史提案；每卡的 Approved Decision 与 Owner Decision 字段是当前有效决定。
+
 ## DD-01 — Nu-7 CBRN 是否保留独立事件
 
 **Decision Question**\
 `FOUNDATION_NU7_CBRN` 应继续成为一张独立任务卡，改为 Nu-7 的共用任务配置，降为 Rare Scenario，还是暂停当前事件概念？这不决定是否保留 Nu-7 组织或其 CBRN 能力。
 
 **Current State**\
-Phase 5 将当前 CBRN 卡标为 `RECONCEPT REQUIRED`，并判定当前概念验证失败：独立使命与 Beta-7 重叠，低人数搬运不足以构成大规模武装行动，重装备不能单独产生身份。Nu-7 父级的设施级武装响应有仓库研究依据；Nu-7 CBRN 作为独立小队任务仍属 Project Adaptation，尚无足够玩家/服务器先例支持。[Nu-7 Dossier](research/NU7_CBRN_RESEARCH.md) · [Beta-7 vs Nu-7 Comparison](research/CROSS_SAMPLE_SYNTHESIS.md#2-beta-7-vs-nu-7-cbrn-research-comparison) · [Mission Identity: Nu-7](MISSION_IDENTITY.md)
+Phase 5 将当前 CBRN 卡标为 `RECONCEPT REQUIRED`，并判定当前概念验证失败；Phase 6.1 的独立事件管理状态为 `INDEPENDENT_EVENT_SUSPENDED`：独立使命与 Beta-7 重叠，低人数搬运不足以构成大规模武装行动，重装备不能单独产生身份。Nu-7 父级的设施级武装响应有仓库研究依据；Nu-7 CBRN 作为独立小队任务仍属 Project Adaptation，尚无足够玩家/服务器先例支持。[Nu-7 Dossier](research/NU7_CBRN_RESEARCH.md) · [Beta-7 vs Nu-7 Comparison](research/CROSS_SAMPLE_SYNTHESIS.md#2-beta-7-vs-nu-7-cbrn-research-comparison) · [Mission Identity: Nu-7](MISSION_IDENTITY.md)
 
 **Evidence Basis**\
 `LORE-001` 将 Nu-7 描述为营级武装力量，包含 CBRN 排，并用于大型设施失联、全站突破、敌对渗透或灾难响应；同一资料也把 Beta-7 的生化/化学/放射危害处置写得很广。当前研究给出的 Boundary 是 `PARTIALLY SUPPORTED`，不是两张独立事件已被证明成立。`SL-005` 支持真实区域、门、电梯、出口和净化时间压力，但不支持预设路线时长。`SL-010` 支持拾取物可移动/丢弃，却没有任务序号、藏匿防护或找回账本。Phase 4 对两人运输玩法和目标频率都为证据不足。[LORE-001 / SL-005 / SL-010](research/EVIDENCE_INDEX.md) · [Nu-7 Q3/Q6/Q8](research/NU7_CBRN_RESEARCH.md#8-research-question-resolution)
@@ -87,14 +92,23 @@ Phase 5 将当前 CBRN 卡标为 `RECONCEPT REQUIRED`，并判定当前概念验
 | **C — Rare Scenario**：只在设施级复合危机下启用独立 Nu-7 CBRN | 需真实回合状态支持；若前置完全由脚本创造，则 SL Fit 降低 | Rare 只解释低频，不会自行证明职责与 Beta-7 不同 | 可以留给高辨识度多区域行动，但目前没有确认的目标、反制或 Rare 前置 | 低频可降低增援压力，但仍会改变 Round 节奏 | 高：复杂前置、分支、故障回收和 Rare 防重入仍需实现 | 先完成概念与前置事实审核，再做 live；风险：用 “Rare” 掩盖使命没有成立 |
 | **D — 暂停当前概念**：保留 Event ID / 历史记录，不进入候选 | 不引入新的 SL 玩法 | 不作独立 Lore 声称；Nu-7 和 CBRN 能力仍可在其他设计中存在 | 当前无独立玩法价值；避免和 E11/Beta-7 重复 | 最低干扰 | 最低，不消耗 Event Pack 执行资源 | 不需实服测试；风险：Nu-7 内容少一张，但能避免未验证卡进入生产 |
 
-**Recommended Option — B（当前独立卡先按 D 暂停）**\
+**Previous Proposal — Agent Recommendation (pre-ratification): B（当前独立卡先按 D 暂停）**\
 把 CBRN 保留为 Nu-7 的 Mission Profile，而不是要求它必须有独立 Event。只有某个经批准的设施级任务确实需要 CBRN 能力，而且玩家行动、区域控制结果和 E11/Beta-7 边界都已写清时，才重新评估 A 或 C。这样保留丰富单位体系，不把 CBRN 排/重装备当独立玩法凭据。代价是 Nu-7 CBRN Event 暂无生产候选资格。
 
 **Discouraged**\
 不要按当前卡直接保留；不要仅提高人数、枪械或污染阈值来制造区别；不要因为名字属于 Nu-7 就把搬运循环认作设施级任务。
 
-**Decision Owner：** PROJECT OWNER（是否保留独立卡）；DESIGN（若继续则界定 Mission Profile）。\
-**Decision Status：** PROPOSED · **Owner Choice：** UNDECIDED。
+**Approved Decision — 2026-10-09**\
+B — 保留 Nu-7 CBRN 作为 Nu-7 体系内的 Mission Profile；暂停当前独立事件概念。保留 `FOUNDATION_NU7_CBRN` Event ID 和历史规格；未来只有在出现明确、独立且可玩的任务后，才能重新提出独立事件。此决定不自动批准 Rare Scenario，也不表示 Profile 已实现。管理状态标记为 `INDEPENDENT_EVENT_SUSPENDED`。
+
+**Remaining Open Questions**
+
+- Nu-7 Profile 将来附着到哪项经批准的任务。
+- 是否存在不重复 E11/Beta-7、且规模与武装需求有依据的独立任务。
+- Profile / Loadout 的 Runtime attach contract。
+
+**Decision Owner：** PROJECT OWNER（本次选择已批准；任何重新提出独立卡的请求仍需负责人审批）；DESIGN（若将来存在承载任务，再界定 Mission Profile）。\
+**Owner Decision：** APPROVED · **Owner Choice：** Option B · **Approval Date：** 2026-10-09。
 
 ## DD-02 — UIU 进入 Site-02 的任务前提
 
@@ -102,7 +116,7 @@ Phase 5 将当前 CBRN 卡标为 `RECONCEPT REQUIRED`，并判定当前概念验
 项目是否愿意设定一个明确的 Project Adaptation，说明 UIU 为什么能进入 Site-02、被允许接触哪些信息/物件，以及 Foundation 如何合作或拒绝？若不愿意，该卡应暂停。
 
 **Current State**\
-`GOI_UIU_INVESTIGATION` 仍是 `DESIGN BLOCKED`。Phase 5 提出的“一次性、限范围基金会联合调查邀请”是候选 Project Adaptation，不是已批准世界事实。当前没有证据说明 UIU 默认有 Site-02 管辖、搜查、扣押、审讯或拘留权限；Tutorial 自定义阵营的 Round End 和生命周期也未确认。[UIU Dossier](research/UIU_INVESTIGATION_RESEARCH.md) · [Mission Identity: UIU](MISSION_IDENTITY.md)
+`GOI_UIU_INVESTIGATION` 的 Phase 5 状态仍为 `DESIGN BLOCKED`，Phase 6.1 管理状态改为 `DESIGN_DEFERRED`。Phase 5 提出的“一次性、限范围基金会联合调查邀请”是候选 Project Adaptation，不是已批准世界事实。当前没有证据说明 UIU 默认有 Site-02 管辖、搜查、扣押、审讯或拘留权限；Tutorial 自定义阵营的 Round End 和生命周期也未确认。[UIU Dossier](research/UIU_INVESTIGATION_RESEARCH.md) · [Mission Identity: UIU](MISSION_IDENTITY.md)
 
 **Evidence Basis**\
 `LORE-002` 支持 UIU 是 FBI 下处理异常/超常案件的机构；`LORE-003..004` 给出个别跨组织合作与管辖案例，不能推出对 Site-02 的普遍授权。`TECH-009` 只是已弃用的 UIU 替代 NTF 刷新插件，不是调查玩法先例。`SL-010..011` 表明物品可转移而 Workstation 是武器配件台，不是原生案件终端。现样板 Generic Gunmen Test 为 `PARTIALLY`。[Evidence Index](research/EVIDENCE_INDEX.md#lore-002-uiu-原始机构身份) · [UIU findings](research/UIU_INVESTIGATION_RESEARCH.md#9-design-findings)
@@ -116,14 +130,23 @@ Phase 5 将当前 CBRN 卡标为 `RECONCEPT REQUIRED`，并判定当前概念验
 | **C — 信息交接任务** | UIU 与 Foundation 约定在边界接收/核验特定证据；只可接触已授权交接物，不得搜查/拘留其他人。Foundation 可交付、拒绝或要求核验；敌方可截获、替换或藏匿。 | SL Fit：真实 Pickup、玩家和交接点可用，核验物件可能需要自定义。Lore Fit：调查/合作是 Project Adaptation。Mission Identity：弱化“进入 Site-02 侦查”的原卡身份。 | Gameplay Value：有物件争夺，但信息决策弱时像运输。Novelty：低到中/未知。Counterplay：截获、拒绝、替换或藏匿。 | 交接失败时撤回；不自动影响原版胜负。 | 高：需物件身份/真实性、source、custody、防藏匿、handoff Provider 和临时关系。需验证交接原型。风险：玩法价值低而系统复杂。 |
 | **D — 暂缓独立 UIU Event** | 不设定 UIU 已获授权，也不令 UIU 进入设施；获批某个 premise 后再恢复设计。 | SL Fit：当前无事件玩法。Lore Fit：不新增主张。Mission Identity：保留待定义，不作判决。 | Gameplay Value / Novelty：当前无玩法。Counterplay：N/A。 | 不触碰原版关系或胜负。 | 最低：暂停时无本卡 Runtime 依赖或实服测试。风险：推迟 UIU 专属内容，但避免未经授权进入和处置玩家。 |
 
-**Recommended Option — D；若项目批准继续，再优先细化 A**\
+**Previous Proposal — Agent Recommendation (pre-ratification): D；若项目批准继续，再优先细化 A**\
 先暂停独立卡，直到项目负责人明确接受某个有边界的案件与邀请事实。A 最容易说明“谁批准、范围是什么、Foundation 如何拒绝”，比 B/C 少一层额外情节。即使选择 A，仍需定义授权事实与可验证证据对象，不能把 PROJECT OWNER 的书面决定直接当成 Runtime Provider 已实现。
 
 **Discouraged**\
 拒绝“UIU 名称本身带来进入权”的方案；不默认搜查全部设施、收走普通玩家物品、惩罚拒绝交物或拘留 Foundation 人员；不把 Tutorial 当作已能安全阻止 Round End 的角色。
 
-**Decision Owner：** PROJECT OWNER（案件与 Project Adaptation）；DESIGN（权限范围和可玩性）；RUNTIME（授权、关系、物品事实）；LIVE VALIDATION（可读性）。\
-**Decision Status：** NEEDS EVIDENCE · **Owner Choice：** UNDECIDED。
+**Approved Decision — 2026-10-09**\
+D — 暂缓 `GOI_UIU_INVESTIGATION` 独立事件开发；保留 UIU 身份、历史设计、研究成果和 Event ID。UIU 默认 Site-02 管辖权未获批准；Phase 5 的有限联合调查仅是候选方案，未获批准。不得因本决定启动授权、证据或 Tutorial 系统开发。管理状态为 `DESIGN_DEFERRED`。
+
+**Remaining Open Questions**
+
+- UIU 将来可接受的 Mission Premise 是否以及何时重新提交负责人审议。
+- 授权、关系、证据事实与参与者表示的 Runtime contract（仅在获批重开后）。
+- 本决定不自动暂停其他使用 UIU 的 Event；逐卡审查其自身 premise。
+
+**Decision Owner：** PROJECT OWNER（未来若重开则审批 Mission Premise）；DESIGN（仅在重开后定义权限范围和可玩性）；RUNTIME（仅在获批后处理授权、关系、物品事实）；LIVE VALIDATION（可读性）。\
+**Owner Decision：** APPROVED · **Owner Choice：** Option D · **Approval Date：** 2026-10-09。
 
 ## DD-03 — E11 与 D-Class 的处置口径
 
@@ -144,14 +167,22 @@ D-Class 是否属于 `FOUNDATION_E11_SWEEP` 的事件目标？如果需要跨回
 | **B — 非强制任务说明** | Brief 区分 Scientists、Guards、Foundation personnel 与 Class-D，并说明本次行动不替代项目 D-Class 总规则；不要求接应/伤害，也不改变关系或胜负。 | SL Fit：以信息为主，不改机制。Lore Fit：不作超出证据的主张。Mission Identity：E11 仍是标准响应。 | Gameplay Value：略增人员类别可读性。Novelty：低。Counterplay：玩家可自由接触或忽略；任何报告需对应真实对象。 | 不产生新的规则变化，且不得自然语言暗示权限。 | 低：需要简报可读性检查。风险：读者仍把说明误解成接应或攻击授权。 |
 | **C — 独立 D-Class 接应/拘押 Objective** | 明确目标、授权者、接应/拘押规则、拒绝/反制、结果及其与胜负关系。 | SL Fit：可用玩家和设施，但需自定义授权。Lore Fit：现证据未建立此项职责。Mission Identity：会把 E11 推向执法/拘押行动。 | Gameplay Value：有争夺/逃脱潜力但未设计完整。Novelty：对 E11 有差异但依据不足。Counterplay：拒绝、逃脱、抢先撤离需明定。 | 高：关系和原版胜负可能变化。 | 高：需项目批准及 relation/attack/outcome contract；必须做实服行为测试。风险：改变原版关系或冲突服务器政策。 |
 
-**Recommended Option — A；若必须写到 Brief，采用 B 的非强制边界**\
+**Previous Proposal — Agent Recommendation (pre-ratification): A；若必须写到 Brief，采用 B 的非强制边界**\
 这项决定不应由 E11 卡新建一套 D-Class 政策。统一的 D-Class faction、伤害、逃脱和胜负语义若要改变，应在更高层项目政策中先定，再由各事件引用。本轮推荐不是批准现行原版政策，也不是裁定 D-Class 应敌对、获救或被处置；它只建议 E11 Event 不成为新规则的来源。
 
 **Discouraged**\
 不采用 C，除非项目负责人另行批准完整任务授权与结局；不要继续使用含糊的 `survivor/personnel` 统称来同时指 Scientists、Guards 和 Class-D。
 
-**Decision Owner：** PROJECT OWNER（高层 D-Class policy）；DESIGN（E11 不新增专属任务）；RUNTIME（仅在获批政策需要改关系时）。\
-**Decision Status：** PROPOSED · **Owner Choice：** UNDECIDED。
+**Approved Decision — 2026-10-09**\
+A — `FOUNDATION_E11_SWEEP` 不新增 D-Class 专属处置规则，不改变原版阵营关系、胜负或玩家权限。E11 可选接应不得被解释为强制救援或强制处决。维持现有原版行为及已经获批的高层规则；本决定不制定新的跨事件 D-Class 政策。
+
+**Remaining Open Questions**
+
+- 若项目将来需要统一 D-Class 处置政策，另作跨事件 Faction / Mission Policy 决定。
+- 正式事件卡旧表述的修订属于后续内容整合；本轮不改事件正文。
+
+**Decision Owner：** PROJECT OWNER（仅对未来跨事件政策负责）；DESIGN（落实 E11 不新增规则）；RUNTIME（仅在另有获批政策需要改关系时）。\
+**Owner Decision：** APPROVED · **Owner Choice：** Option A · **Approval Date：** 2026-10-09。
 
 ## DD-04 — BIO Crisis、环境危害与 Beta-7 资格
 
@@ -178,7 +209,7 @@ Phase 5 已规定只有环境危害事实成立时，才可能执行完整 Beta-
 | **B — BIO AND active actionable Environmental Hazard** | 要求当前 `BIO` 活动，且至少一项仍有效、可感知、可处理的环境危害；两类事实严格相与。 | SL Fit：两类事实有独立来源。Lore Fit：专业 hazard 方向合理。Mission Identity：比 A 清楚。 | Gameplay Value：环境目标可被处理而不只击杀。Novelty：中等/未知。Counterplay：可打断处理或争夺区域，细节仍需设计。 | Candidate/Start/Commit 重验可避免目标过期后空启动。 | 中到高：需 Runtime Provider 与一致的 RoundId/expiry。 | 仍需测污染表现与到场时间。风险：强制 BIO 可能漏掉其他环境危害来源。 |
 | **C — 拆分 Crisis Context 与声明式 Mission Fact（推荐）** | 保留 M04 Crisis Tag 作为 M05 的既有合取条件；额外目标资格由指定 Provider 提供。对当前完整 Beta-7 声明 `BIO AND eligible environmental hazard exists`，不把 hazard 伪装成 CrisisTag，也不把 tags 列表当 OR。 | SL Fit：遵循事实所有权。Lore Fit：环境危害成为专业理由。Mission Identity：围绕 hazard，而非 049 专队。 | Gameplay Value：有效 hazard 驱动任务。Novelty：中等/未验证。Counterplay：处理可被打断，049/049-2 增加压力但不替代目标。 | M05 从已发布 Provider snapshot 读取，并在 Candidate/Start/Commit 重新验证；Event Pack 不自算 BIO、D-LRC 或人口。 | 最高：需 Fact contract（owner、RoundId、active/expiry、tags、可处理状态、可读性）和 M05 注入/重验证接线；不需先建通用条件 DSL。 | 需集成与实服测试失效竞争。风险：Provider 缺失时不能启动，不能静默降级或自动成功。 |
 
-**Recommended Option — C 的窄范围实现语义**\
+**Previous Proposal — Agent Recommendation (pre-ratification): C 的窄范围实现语义**\
 对完整 Beta-7，建议把资格写成“已批准的 M05 Crisis 要求”与“独立有效 Environment Fact”两项声明式合取。若保留 `BIO`，它只表示 M04 当前定义的生物危机；额外环境条件必须来自明确 Provider。Event Pack 不能为此遍历玩家/效果重新计算危机。当前条件接口不能表达第二项，因此没有 Provider + M05 revalidation 前，Beta-7 不得注册/启动成完整污染响应。
 
 **边界答案**
@@ -192,8 +223,18 @@ Phase 5 已规定只有环境危害事实成立时，才可能执行完整 Beta-
 **Discouraged**\
 不采用 A 作为完整 Beta-7 条件；不把 `RequiredCrisisTags=[BIO, ...]` 写成 OR；不把 WorldEffect tags 当作 M04 CrisisTags；不延长 M07 污染以配合事件时间表。
 
-**Decision Owner：** PROJECT OWNER（Professional Source/资格政策）；DESIGN（目标 fact 与降级）；RUNTIME（Provider 和重验证）。\
-**Decision Status：** PROPOSED · **Owner Choice：** UNDECIDED。
+**Approved Decision — 2026-10-09**\
+C — 以声明式 Mission Eligibility 区分 M04 Crisis BIO、Role Threat、独立有效 Environmental Hazard 和具体专业任务资格。各 BIO 事件可声明不同条件；Beta-7 的完整环境净化任务要求实际存在、可处理的环境危害，不能仅凭 049-2 数量推定污染。其他 BIO 响应不得机械继承 Beta-7 条件。设计层可表达 `Crisis Condition AND Mission-specific Facts`；当前 M05 是否能表达和重验证仍未实现。不得改变 `RequiredCrisisTags` 的 AND 语义、把 OR 静默转成 AND、由 Event Pack 重算 M04 Crisis 或假定 Fact Provider 已有。
+
+**Remaining Open Questions**
+
+- Condition Model 如何声明 AND / AnyOf 而不改变当前 M05 语义。
+- M05 如何获取、按 RoundId 标识并在 Candidate/Start/Commit 重验证 Fact Provider。
+- Professional Crisis Response 的 source 资格如何与任务目标资格分开。
+- 每张 BIO Event 的具体任务事实仍须逐卡设计。
+
+**Decision Owner：** PROJECT OWNER（本次资格设计方向已批准）；DESIGN（逐卡声明目标事实与降级）；RUNTIME（未来定义 Provider 和重验证契约）。\
+**Owner Decision：** APPROVED · **Owner Choice：** Option C · **Approval Date：** 2026-10-09。
 
 ## DD-05 — Facility Blackout 的事件定位
 
@@ -214,7 +255,7 @@ Phase 5 把 Blackout 改为有界、局部、可忽略的环境事故：不需�
 | **B — 设计层独立 Incident，与 Event 共用生命周期基础设施** | Incident 与召援/Objective Event 分开建模，可共用 RoundId、cleanup、资源与生命周期，不假设由当前 M05 管。 | SL Fit：可基于真实灯/门状态。Lore Fit：N/A。Mission Identity：强调系统事故。Gameplay Value：可与其他玩法并发。Novelty：中等但未验证。Counterplay：利用、绕行、恢复或干扰。 | 可不占 M05 slot，但必须定义独立预算、重验证、并发和结束策略。 | 高：当前无 Incident type/queue/eligibility/lifecycle contract，可能产生第二 Scheduler。 | 需额外验证并发与取消。风险：调度所有权分裂、Incident 无界叠加。 |
 | **C — 降为简单环境修饰/低复杂度事件** | 仅发生有限区域灯光变化，在边界内自然结束；无独立主动目标或特殊结果。 | SL Fit：直接使用原生环境。Lore Fit：N/A。Mission Identity：系统事故的最轻表达。Gameplay Value：主要是环境变化。Novelty：低。Counterplay：绕行或利用，直接响应有限。 | 对原版干扰最小；仍须决定由谁调度和清理。 | Gameplay 复杂度最低，但灯光写入及 079 仲裁仍不可省略。 | 需验证光照与出口。风险：纯装饰、随机不便或形成不公平。 |
 
-**Recommended Option — A，先保留 M05 生命周期**\
+**Previous Proposal — Agent Recommendation (pre-ratification): A，先保留 M05 生命周期**\
 在当前架构里把它当作一张 M05 管理的 Event，但“Facility Incident”只是玩法规格，不是新增代码类别。它没有专属参与者、不单独结算胜负，玩家可以不响应；自然到期/状态失效时释放本实例资源并终止。`Generator` 继续只保留原版 079 语义。代价是最终 Category/Source 可能让它占据 Event #1 或 #2 的机会，必须明确声明其槽位策略；不允许暗中另开无限 Incident 通道。
 
 **运行边界建议（待 Runtime 规格）**
@@ -227,8 +268,17 @@ Phase 5 把 Blackout 改为有界、局部、可忽略的环境事故：不需�
 **Discouraged**\
 不在本轮新增 M05 Incident category；不把 Generator 作为电力恢复；不默认全设施长时间全黑、不锁全门，也不让 Blackout 阻止 Round End。
 
-**Decision Owner：** PROJECT OWNER（是否接受占用 M05 slot 的 Incident）；DESIGN（玩家可选程度）；RUNTIME（category mapping、resource arbitration、恢复语义）；LIVE VALIDATION（照明/出口）。\
-**Decision Status：** PROPOSED · **Owner Choice：** UNDECIDED。
+**Approved Decision — 2026-10-09**\
+A — `CHAIN_FACILITY_BLACKOUT` 继续按 M05 Event 生命周期管理；Facility Incident 只是 Gameplay Profile，不是新的调度类别，也不新增独立 Incident Director。不得把 Generator 解释成普通供电修复装置，不强迫全体玩家参与修复，也不阻塞原版回合结束。Slot、并发、持续时间、灯光资源租约和恢复装置仍未获批准或实现。
+
+**Remaining Open Questions**
+
+- Blackout 使用哪个 M05 Event Slot，以及 Category/Source 映射。
+- 能否与 Event #1/#2 或其他同类资源事件并发。
+- 持续时间、Door/Light/079 ownership/arbitration 和恢复表示。
+
+**Decision Owner：** PROJECT OWNER（未来决定 Slot / 并发策略）；DESIGN（落实玩家可选程度）；RUNTIME（category mapping、resource arbitration、恢复语义）；LIVE VALIDATION（照明/出口）。\
+**Owner Decision：** APPROVED · **Owner Choice：** Option A · **Approval Date：** 2026-10-09。
 
 ## DD-06 — Event Outcome 与 Vanilla Round Outcome
 
@@ -249,7 +299,7 @@ M05 的生命周期包含 `Started/Committed/Failed/RolledBack/Completed` 等 Di
 | **B — 独立结算 + 真实世界状态间接影响原版（推荐常规默认）** | 分别记录 Objective outcome、Event Completed/Aborted/Expired、Participant 状态；Event 可改变自己拥有的真实对象，原版只依据原生状态，不接收 Event winner 指令。 | SL Fit：结果落在原生世界对象/状态。Lore Fit：N/A，逐卡判断。Mission Identity：由逐卡目标决定。Gameplay Value：有真实局势变化。Novelty：来自原生状态组合。Counterplay：双方行为可以影响结果。 | 不改变原版 Victory/RoundEnd，不强行结束，也不因 Event 成功让成员消失；角色释放必须另有明确规则。 | 中：需 outcome/resource cleanup contract、Tutorial 不阻止 RoundEnd、RoundEnd 时释放资源。 | 实服检查 Round Summary、vanilla winner 与 cleanup。风险：Brief/HUD 使玩家误以为任务成功等于阵营胜利。 |
 | **C — 仅 Rare Scenario 深度接入胜负/Round End** | 普通卡采用 B；另行批准的 Rare 才可提议延迟/续接 Round End、脚本胜利或特殊结局。 | SL Fit：对原生规则改动大。Lore Fit：N/A，逐案审核。Mission Identity：仅用于确实依赖全局结局的特殊场景。Gameplay Value：高概念场景可能需要。Novelty：潜在较高但不自动成立。Counterplay：需要定义全局反制和失败边界。 | 对原版回合改变最大；必须明确核爆后、失败/放弃、人员退出、生命周期、Winner 与 RoundSummary 行为。 | 很高：需 RoundEnd adapter、Winner policy、Tutorial 身份归属、断线/清理及各结束路径验证。 | 需项目专项批准并按当前版本实测。风险：影响全服回合，不得从普通 Event/Tutorial 身份继承。 |
 
-**Recommended Option — 常规事件采用 B；C 仅作为独立未来提案**\
+**Previous Proposal — Agent Recommendation (pre-ratification): 常规事件采用 B；C 仅作为独立未来提案**\
 四个状态轴分别记录：
 
 1. **Objective Outcome：** 成功、失败、未决/放弃（具体终态由卡声明）。
@@ -268,23 +318,86 @@ M05 的生命周期包含 `Started/Committed/Failed/RolledBack/Completed` 等 Di
 **Discouraged**\
 不把 `Objective Success=Foundation Victory`、`Event Failure=force end round` 或 `Task completed=participant despawn` 设成默认；不把 Tutorial 自动归为 Foundation/Chaos/SCP winner。
 
-**Decision Owner：** PROJECT OWNER（常规边界与是否允许 Rare 例外）；DESIGN（逐卡世界影响）；RUNTIME（Event Outcome / Vanilla Outcome adapter 与清理）；LIVE VALIDATION（round end / summary）。\
-**Decision Status：** PROPOSED · **Owner Choice：** UNDECIDED。
+**Approved Decision — 2026-10-09**\
+B — 明确分开 Objective Success/Failure、Event Completed/Aborted/Expired、Participant Survival/Withdrawal 与 Vanilla Round Victory/Round End。常规 Event 可以独立记录结果并通过真实游戏行为改变世界状态，从而间接影响原版胜负；不得直接指定原版 Winner、强制结束回合，或因事件成功立即清除参与者。临时资源 Cleanup 与真实世界状态变化分开处理。任何 Rare Scenario 胜负集成须另行获批；本次没有批准 Rare Outcome 例外。
 
-## 3. Recommendation and Tradeoffs
+**Remaining Open Questions**
 
-当前建议组合，不是一个已批准的决策包：
+- 四类 Outcome 的 Runtime 数据契约、RoundEnd 清理和 Tutorial 生命周期。
+- 每张事件的 Outcome 是否有真实世界影响，以及临时资源与持久状态边界。
+- 未来如提出 Rare Scenario 胜负例外，必须重新提交负责人批准。
 
-| Decision | Recommendation | Benefit | Cost / unresolved tradeoff |
-|---|---|---|---|
-| DD-01 Nu-7 CBRN | B；当前独立 Event 暂停 | 保留 Nu-7 Parent/Profile，拒绝强制保留失败概念 | 暂时没有独立 Nu-7 CBRN 玩法；今后需有任务自然需要它 |
-| DD-02 UIU | D；若继续先评估 A | 不假定司法权，先解决任务授权 | 推迟 UIU Event，仍需要项目具体批准案件与 runtime facts |
-| DD-03 E11 D-Class | A；brief 必要时最多使用 B | 不在 E11 卡发明新政策 | 需在后续统一清理正式卡旧表述 |
-| DD-04 BIO | C 的窄范围合取语义 | Crisis 与实际目标分离，不让 M07/事件重算 M04 | 要先定义 Fact Provider 与 M05 重验证，Beta-7 不能直接注册 |
-| DD-05 Blackout | A，M05 Event 的 Incident Profile | 复用现有 Director 生命周期，不另造 Scheduler | Incident 要有明确 slot/source 映射，且并发门灯 lease 是先决条件 |
-| DD-06 Outcome | 常规 B；Rare C 单独审批 | Event 改变真实世界但不夺取原版胜负 | 仍须定义 participant 释放、Tutorial 和资源清理 contract |
+**Decision Owner：** PROJECT OWNER（常规边界已批准；任何 Rare 例外须另批）；DESIGN（逐卡世界影响）；RUNTIME（Event Outcome / Vanilla Outcome adapter 与清理）；LIVE VALIDATION（round end / summary）。\
+**Owner Decision：** APPROVED · **Owner Choice：** Option B · **Approval Date：** 2026-10-09。
+
+## 3. Ratified Decisions, Integration Status and Phase 7 Baseline
+
+### 3.1 Decision Implementation Status
+
+Status meanings: **Owner Decision** records approval of direction/boundaries only. **Design Integration** tracks propagation into the relevant design cards and shared documents. **Runtime Implementation** records actual code/contracts. **Validation** records observed tests. `PARTIAL` means this decision document now records the approved direction, while affected Samples/formal event cards remain unchanged by scope.
+
+| Decision | Owner Decision | Design Integration | Runtime Implementation | Validation | Current note |
+|---|---|---|---|---|---|
+| DD-01 Nu-7 CBRN | APPROVED | PARTIAL | NOT IMPLEMENTED | NOT TESTED | `INDEPENDENT_EVENT_SUSPENDED` is a design-management label only; no production profile attach contract. |
+| DD-02 UIU | APPROVED | PARTIAL | NOT IMPLEMENTED | NOT TESTED | `DESIGN_DEFERRED`; no premise approved and no UIU runtime work authorized. |
+| DD-03 E11 / D-Class | APPROVED | PARTIAL | NOT APPLICABLE | NOT TESTED | No new E11 behavior is approved; formal card wording remains for Phase 7 review. |
+| DD-04 BIO eligibility | APPROVED | PARTIAL | NOT IMPLEMENTED | NOT TESTED | Declarative semantics approved; M05 condition/fact integration and providers absent. |
+| DD-05 Blackout | APPROVED | PARTIAL | NOT IMPLEMENTED | NOT TESTED | M05 lifecycle direction approved; slot, concurrency and resource/recovery contracts open. |
+| DD-06 Outcome boundary | APPROVED | PARTIAL | NOT IMPLEMENTED | NOT TESTED | Policy approved; no Event Outcome data contract or vanilla outcome adapter. |
+
+Approval does not change the Phase 5 Sample states: E11, Beta-7 and Blackout remain `GAMEPLAY COMPLETE / RESEARCH REVIEWED` with Research Gate `PARTIAL`; Nu-7 remains `RECONCEPT REQUIRED`; UIU remains `DESIGN BLOCKED`. No status in this table claims production readiness.
+
+### 3.2 Cross-Document Impact Index
+
+| Decision | Affected Events | Affected Documents | Required Future Design Change | Runtime Dependency | Phase 7 Implication |
+|---|---|---|---|---|---|
+| DD-01 | `FOUNDATION_NU7_CBRN` | `EVENT_DESIGN.md`, `EVENT_GAMEPLAY_SAMPLES.md`, `MISSION_IDENTITY.md` | Preserve the Event ID/history; mark the independent concept `INDEPENDENT_EVENT_SUSPENDED`; retain CBRN only as a Mission Profile unless a distinct event is re-proposed and approved. | Profile attachment is not implemented; no production profile may be inferred. | Audit the card as suspended, not deleted or production-eligible; do not require a live test for the suspended independent concept. |
+| DD-02 | `GOI_UIU_INVESTIGATION`; conditional cross-check only for `CHAIN_UIU_BIOHYBRID_RAID` if it relies on the same Site-02 authority premise | `EVENT_DESIGN.md`, `EVENT_GAMEPLAY_SAMPLES.md`, `MISSION_IDENTITY.md`, `EVENT_PACK_DEVELOPMENT.md` | Mark the independent UIU event `DESIGN_DEFERRED`; keep any future premise as unapproved. Do not automatically defer another event solely because it mentions UIU. | Authorization, evidence, relation and Tutorial contracts are not implemented and are not authorized by this decision. | Preserve ID/history; do not assign Site-02 jurisdiction. Review other UIU cards on their own premise. |
+| DD-03 | `FOUNDATION_E11_SWEEP` | `EVENT_DESIGN.md`, `EVENT_GAMEPLAY_SAMPLES.md`, `MISSION_IDENTITY.md` | Remove any implication that the E11 event itself creates a D-Class rescue, execution, custody, relation or winner rule; do not create a cross-event policy in this phase. | No new runtime behavior; existing approved/native behavior must not be overridden by this event. | Identify and recommend correction of legacy card wording, without changing it during Phase 6.1. |
+| DD-04 | `FOUNDATION_BETA7_BIO`, `FOUNDATION_NU7_CBRN`, `GOI_GOC_BIO_RECOVERY`, `CHAIN_UIU_BIOHYBRID_RAID`, plus any BIO card found in the audit | `EVENT_DESIGN.md`, `EVENT_GAMEPLAY_SAMPLES.md`, `EVENT_PACK_DEVELOPMENT.md`, `RUNTIME_CONTRACTS.md` | Declare Crisis condition, Role Threat, Environmental Hazard and mission-specific eligibility separately for each card; do not propagate Beta-7's hazard requirement to every BIO response. | M05 Condition Model, professional eligibility contract and Fact Providers are absent; `RequiredCrisisTags` remains AND. | Audit each BIO card's predicates separately; keep OR conditions pending until representable without semantic change. |
+| DD-05 | `CHAIN_FACILITY_BLACKOUT` | `EVENT_DESIGN.md`, `EVENT_GAMEPLAY_SAMPLES.md`, `EVENT_PACK_DEVELOPMENT.md`, `RUNTIME_CONTRACTS.md` | Keep M05 Event lifecycle and treat Facility Incident as a gameplay profile; do not create a new Director category. | Slot/category/source mapping, concurrency, Door/Light/079 arbitration, recovery representation and duration remain open. | Do not infer slot, concurrency, recovery or safe resource ownership from the approved profile direction. |
+| DD-06 | All events with objective/lifecycle/participant/outcome language, including custom-faction/Tutorial cards and chain events | `EVENT_DESIGN.md`, `EVENT_PACK_DEVELOPMENT.md`, `RUNTIME_CONTRACTS.md`, `TESTING.md` | Separate objective outcome, Event lifecycle, participant state and vanilla winner/end; preserve real world changes as distinct from temporary cleanup. | Event Outcome data contract, participant lifecycle, RoundEnd cleanup and Tutorial behavior are not implemented/verified. | Review every card against the four axes; no event result may directly award a vanilla Winner or force RoundEnd by default. |
+
+### 3.3 Open Issue Register
+
+| Issue | Status | Remaining question / boundary |
+|---|---|---|
+| Nu-7 CBRN future task | DEFERRED; DESIGN OPEN | What concrete host mission, if any, naturally needs the CBRN Profile? Independent event requires a new distinct proposal and approval. |
+| UIU Mission Premise | DEFERRED; DESIGN OPEN | No Site-02 entry premise or authority is approved. Reopening requires a separate owner decision. |
+| Shared Faction / Mission Policy | DESIGN OPEN | Which cross-event role, relation and handling rules are centrally authoritative remains outside DD-03. |
+| M05 Condition Model | RUNTIME BLOCKED | No AnyOf or general mission-fact predicate; maintain current AND semantics. |
+| Professional Crisis Response Eligibility | RUNTIME BLOCKED | Crisis-tag eligibility and mission-target eligibility do not yet share a public contract. |
+| Fact Provider | RUNTIME BLOCKED | Provider ownership, RoundId, active/expiry state and Candidate/Start/Commit revalidation are absent. |
+| ParticipantLease | RUNTIME BLOCKED | No atomic participant reservation/rollback or M02 wave boundary contract. |
+| Event Resource Ownership / EventInstanceId | RUNTIME BLOCKED | No generic owner-scoped door/light/object/HUD/relation resource contract. |
+| M02 event participant lifecycle | RUNTIME BLOCKED | Death, disconnect, role change and vanilla wave interaction for Event participants remain undefined. |
+| Blackout slot / concurrency | DESIGN OPEN; RUNTIME BLOCKED | The M05 lifecycle is approved, but Slot use, concurrent Event policy and duration are not decided. |
+| Door / Light / SCP-079 arbitration | RUNTIME BLOCKED; LIVE VALIDATION REQUIRED | Ownership, conflict behavior and safe exit constraints need a Runtime contract and actual map testing. |
+| Event Outcome data contract | RUNTIME BLOCKED | Four outcome axes are approved conceptually; no shared data/cleanup contract exists. |
+| Tutorial Round End / Faction / Winner | RUNTIME BLOCKED; LIVE VALIDATION REQUIRED | Do not rely on Tutorial as an active faction or RoundEnd blocker until current-version behavior is verified. |
+| M07 WorldEffect presentation / Cleanse interaction | RUNTIME BLOCKED; LIVE VALIDATION REQUIRED | Existing query/Cleanse service does not provide Event Pack registration, presentation guarantees or player interaction by itself. |
+| Sample server validation | LIVE VALIDATION REQUIRED | V01–V05 are plans only; V03/V04 have explicit re-approval gates. No live results exist. |
+| Phase 4 evidence gaps | RESEARCH GAP | Two conflicting findings, ten insufficient questions, Chinese community coverage and modern server operating data remain as recorded in Phase 4 dossiers. |
+| Rare Scenario outcome exception | DEFERRED | DD-06 Option C was not approved; any exception needs a new explicit owner decision. |
+
+### 3.4 Phase 7 Audit Constraints
+
+The Phase 7 audit is content review, not automatic rewriting or deletion. It must:
+
+1. Follow all six approved decisions and their scope boundaries.
+2. Treat Nu-7 CBRN as suspended for independent-event development, not as a deleted unit or Event ID.
+3. Avoid rejecting a unit identity solely because its Mission Profile shares a framework with another unit.
+4. Keep unimplemented Runtime capability separate from design readiness and production readiness.
+5. Not re-approve or revive a rejected, deferred or unapproved concrete premise by implication.
+6. If recommending a change to an approved decision, mark it `REOPEN DECISION` and wait for owner approval.
+7. Not use high Lore Fit to mask low Gameplay Value.
+8. Not treat complete technical parameters as proof of complete Gameplay Design.
+9. Not invent an anomaly merely to create a task for a specific MTF/GOI.
+10. Use `KEEP / REWORK / MERGE_FRAMEWORK / RARE / CUT / PENDING` only as audit recommendations, not as automatic implementation or deletion instructions.
 
 ## 4. Runtime Blocker Register
+
+下列 Blocker 状态以批准后的 DD-01 至 DD-06 为前提；决定方向已确认，契约和实现仍按表中状态跟踪。
 
 Priority 解释：**P0** 是在冻结跨卡 Event 规格或做第一张正式 Event Pack 前需统一的语义/安全边界；**P1** 是实现对应 Sample 前必须补齐的单卡 Runtime contract；**P2** 可留到具体 vertical slice 或美术/呈现验收阶段，但不能被记成已存在能力。优先级不是估算工时。
 
@@ -311,7 +424,7 @@ Priority 解释：**P0** 是在冻结跨卡 Event 规格或做第一张正式 Ev
 
 ### V01 — E11 路线与任务可读性
 
-- **Preconditions：** DD-03 的暂定政策不把 D-Class 作为事件自动目标；已冻结一版短 briefing、确认的 route clue 和 optional objective；M02 participant reservation 已明示不会替代原版 wave selection；测试布局/出入口可达。
+- **Preconditions：** DD-03 已批准不把 D-Class 作为 E11 Event 的额外规则或自动目标；已冻结一版短 briefing、确认的 route clue 和 optional objective；M02 participant reservation 已明示不会替代原版 wave selection；测试布局/出入口可达。
 - **Test Scenario：** E11 小队从批准的刷新点进入不同实际布局；一组玩家做 optional 接应，一组忽略它并按原版任务继续。包含首个路线 clue 不准确/目标失效的情况。
 - **Steps：** 1) 测试者只读玩家 brief 后口述“第一步”和可选目标；2) 按 clue 寻路，不给额外坐标；3) 测接应目标可达、拒绝/不同行和区域确认；4) 忽略 optional 目标继续战斗/疏散；5) 记录遭遇 SCP、敌人和路线阻断；6) 事件结束后观察角色/关系/HUD 是否允许继续原版行动；7) 对比原版 MTF wave 等待和结果。
 - **Observable Result：** 读者第一步理解率、路线到达/受阻记录、Optional 是否影响结案、实际移动时间、参与人数、正常 wave 可用候选、玩家是否在事件完成后仍留在回合。
@@ -322,18 +435,18 @@ Priority 解释：**P0** 是在冻结跨卡 Event 规格或做第一张正式 Ev
 
 ### V02 — Beta-7 污染与 Cleanse
 
-- **Preconditions：** DD-04 的污染资格语义获批；同 RoundId 下可读取 M07 WorldEffect tags、room、active/expiry 与可处理状态；污染对玩家可感知；有明确玩家动作能调用公开 Cleanse contract；测试可安全控制污染开始/结束，不改变 M07 时长。
+- **Preconditions：** DD-04 已批准 Crisis / Hazard / Mission Fact 分层语义；同 RoundId 下可读取 M07 WorldEffect tags、room、active/expiry 与可处理状态；污染对玩家可感知；有明确玩家动作能调用公开 Cleanse contract；测试可安全控制污染开始/结束，不改变 M07 时长。
 - **Test Scenario：** 分别设置：有效污染且 049 存活；有效污染但 049 已死亡；049/049-2 存在但无污染；污染在候选前过期；候选后/Start 前过期；Cleanse 被打断/无匹配；有敌对 049-2 干扰。
 - **Steps：** 1) 记录 Crisis BIO、Environment Fact、Role Threat 三种独立状态；2) 触发一次候选并记录 participant 到场时间；3) 到污染房间识别提示/视觉；4) 开始处理，由对手用非击杀动作中断、夺区或逼退；5) 成功后检查环境 effect 是否仅在本房间结束，049/049-2 状态仍各自存在；6) 在污染消失/Start 重验证失败场景确认不延长 effect、不误报成功；7) 在“只有 049-2”场景确认不获得完整 Beta-7 hazard mission。
 - **Observable Result：** effect activation/expiry/cleanse 时间、危机 Tag 与 Environment Fact 状态、到场分布、提示理解、interaction duration/interrupt result、房间表现、伤害/回合影响及成功/无匹配结果。
 - **Pass Criteria：** 玩家无需将 049 位置当污染位置；无污染而只有角色威胁时不进入完整污染任务；049 死亡不清除仍有效污染；污染消失不会被报告为 Event Cleanse 成功；Start/Commit 检查环境事实仍有效；处理不会延长 M07 effect，Cleanse 结果与世界变化一致。
 - **Failure Criteria：** BIO tag 被误解/使用为污染；到场后无可见目标却仍启动；长站点无法被中断；“NoMatchingEffect”被报成成功；污染消失后 event 卡住或自动成功；事件因 M07 presentation 失效仍执行。
 - **Required Instrumentation：** M04 Candidate/Start/Commit context；WorldEffect registered/expiry/cleansed ID + RoundId/room/tags；玩家到场/交互/中断时间；清洁前后 hazard 状态；玩家问卷/画面记录。若需新增这些日志，先列为 Runtime work，本计划不宣称它们已完整存在。
-- **Dependencies：** DD-04、Environmental Hazard Fact Provider、WorldEffect Presentation、Cleanse interaction、M05 revalidation；测试前不运行真实生产事件。
+- **Dependencies：** DD-04 已批准的资格语义、Environmental Hazard Fact Provider、WorldEffect Presentation、Cleanse interaction、M05 revalidation；测试前不运行真实生产事件。
 
 ### V03 — Nu-7 候选方案
 
-- **Gate：** 仅当 DD-01 选择继续独立重概念/稀有场景，且已形成明确任务，不因仅保留 Mission Profile 而启动。
+- **Gate：** 当前不执行。只有负责人未来另行批准重开独立事件、且新任务通过设计审查后，才允许启动 V03；保留 Mission Profile 本身不触发测试。
 - **Preconditions：** 已批准一条设施级武装危害区任务；能回答控制区域、武装必要性、危害怎样影响行动、Beta-7 为什么不足、普通 Nu-7 Infantry 为什么不足；目标不是只搬运样本；队伍规模标 TBD 的依据和最低可玩方案已写明；pickup/provider、participant 和 anti-stall 契约可用。
 - **Test Scenario：** 玩家面对同一危机简报分别判断当前是 E11、Beta-7、Nu-7 Infantry 还是 Nu-7 CBRN 的工作；随后在少人数及预期完整队伍配置下执行有敌方区域争夺的行动。
 - **Steps：** 1) 读 brief 并口述部署原因；2) 进入有多条现实路线的 hazard area；3) 建立/失去所定义的区域控制；4) 测敌对武装阻碍、改变路线和撤出；5) 验证危害事实如何影响行动而不是只显示数字；6) 比较 E11/Beta-7/Nu-7 玩家对岗位与胜利含义的理解；7) 目标物或关键路线失效时走降级/终止分支。
@@ -341,11 +454,11 @@ Priority 解释：**P0** 是在冻结跨卡 Event 规格或做第一张正式 Ev
 - **Pass Criteria：** 任务有可识别的设施级控制目标；危险环境实际改变行动；不是仅靠装备区分；两个规模下均有可理解的贡献或有明确不启动门槛；对手至少有一种非纯击杀反制；丢失目标不会无限挂起。
 - **Failure Criteria：** 与 E11 逐项相同；与 Beta-7 的主要动作仍是同一套 Cleanse/搬运；“规模”只体现在血量/武器；人数不足时只剩无意义跑图；缺少有效退出/恢复。
 - **Required Instrumentation：** 区域控制状态时间线、玩家人数/角色/有效行动、目标 pickup identity/last-known region、参与者生命周期、Round state、测试后区分度问卷及屏幕录像。
-- **Dependencies：** DD-01、完整重概念与 Gate A/B 重新审查、ParticipantLease、ResourceOwnership、必要 Event Facts；否则记录 NOT RUN，而非测试失败。
+- **Dependencies：** 未来如重新提出并批准独立任务，需先完成重概念与 Gate A/B 重新审查、ParticipantLease、ResourceOwnership、必要 Event Facts；否则记录 NOT RUN，而非测试失败。
 
 ### V04 — UIU 调查可读性
 
-- **Gate：** 只有项目批准 UIU Mission Premise，授权范围和最小 Evidence interaction 已定义后才进入。若实施仍依赖 Tutorial 且其 Round End/faction 生命周期未通过 Runtime 验证，则实服角色测试不得开始。
+- **Gate：** 当前不执行。只有负责人未来另行重开独立 UIU Event 并批准具体 Mission Premise，且授权范围与最小 Evidence interaction 已定义后，才允许进入。若仍依赖 Tutorial 且其 Round End/faction 生命周期未通过 Runtime 验证，则实服角色测试不得开始。
 - **Preconditions：** 已明确 Who Authorized Entry、权限范围、Foundation 可拒绝/中止方式、UIU 初始信息、哪些对象是证据、证据的 EventInstance identity / source / custody / recovery，以及交接/撤回结局；不得默认强制搜查或定罪。
 - **Test Scenario：** 无设计背景的新玩家拿到简短 UIU brief；在争夺中的真实房间/路线上获得第一条证据，信息揭示改变第二步；敌方可隐藏、转移、替换或阻止读取。
 - **Steps：** 1) 测试者口述 UIU 为什么来、可以碰什么、不能做什么；2) 在没有地图坐标的情况下找到第一个线索；3) 读取不超过必要长度的信息并选择下一步；4) 对手尝试封路、藏物、拒绝交接或制造反向线索；5) 测回收、持有人死亡/断线、物件失效后的处理；6) 让 Foundation 玩家选择合作或拒绝；7) 验证交付、授权撤回、证据不足、期限到期等退出分支；8) 检查 RoundEnd 与 role cleanup。
@@ -353,18 +466,18 @@ Priority 解释：**P0** 是在冻结跨卡 Event 规格或做第一张正式 Ev
 - **Pass Criteria：** UIU 玩家理解有限权限；Foundation 知道其可以拒绝且不会自动 hostile；证据行为产生可观察的新信息和差异行动；证据可争夺但有有界恢复/结束；不存在角色/Badge=有罪逻辑；UIU 即使拿掉名称也不是普通取物撤离流程；RoundEnd 不靠未证实 Tutorial 规则被阻塞。
 - **Failure Criteria：** 玩家认为 UIU 天然能搜查 Site-02；必须长读文本才知下一步；物件藏匿永久卡局；Foundation 只能被迫配合；证据只累加、不改变判断；需要用任意敌我关系制造执法权；Tutorial 让原版胜负行为不确定。
 - **Required Instrumentation：** authorization record & scope/expiry；Evidence ID/object identity 与 custody 事件；branch/action timestamps；拒绝/抢夺/丢失/回收日志；RoundSummary 与角色变化日志；匿名读者回答和复盘录像。
-- **Dependencies：** DD-02；Authorization + Evidence Provider；Custom Pickup Tracking；Relation/Participant ownership；DD-06；如使用 Tutorial，先通过对应生命周期测试。
+- **Dependencies：** 未来如重新提出并批准 UIU Mission Premise，需 Authorization + Evidence Provider、Custom Pickup Tracking、Relation/Participant ownership、DD-06 Runtime contract；如使用 Tutorial，先通过对应生命周期测试。
 
 ### V05 — Facility Blackout
 
-- **Preconditions：** DD-05 确定该 Incident 的 M05 Slot/Category/Source 策略；有指定房间的 EventResourceOwnership；079/其他 owner 冲突策略、安全出口检查、局部恢复表示与 bounded expiry 已实现；不使用 Generator 作为普通供电恢复。
+- **Preconditions：** DD-05 已批准 M05 Event 生命周期，但具体 Slot/Category/Source 映射仍待决定；有指定房间的 EventResourceOwnership；079/其他 owner 冲突策略、安全出口检查、局部恢复表示与 bounded expiry 已实现；不使用 Generator 作为普通供电恢复。
 - **Test Scenario：** 在当前实际地图分别进行：无 079 资源冲突、079 同期控制目标灯/门、事件 #1/#2 并发写相邻或相同资源、无人响应、玩家主动响应、出口/可达性受影响。
 - **Steps：** 1) 让不同阵营玩家在正常玩法中观察局部 Incident，不在开场强制全体集合；2) 记录视线、路线、可用光源、安全出口；3) 部分玩家选择响应，其他玩家继续原任务；4) SCP/Chaos/GOI 可利用/避开事故但不必接 Objective；5) 079 尝试原生灯/门操作，观察事件拒绝/让出或依获批策略处理；6) 无人响应直到自然到期，再测手动恢复/状态失效；7) Event A 结束或 RoundEnd 后检查 Event B/079 状态未被错误恢复覆盖。
 - **Observable Result：** 受影响范围与可见度、脱离路线、安全出口、玩家 response rate/action choice、079 effect/door state、owner leases、持续时间、客户端视觉、Round duration 与末态。
 - **Pass Criteria：** 玩家可识别是局部事故但不必被迫响应；事故无响应也有界结束；至少有经验证的安全离开路线；事件不伪造/复位 079 Generator chain；遇到 079 或其他 owner 冲突按明确策略让出/拒绝；结束只释放自己状态，世界可安全恢复或结束在可说明状态；不阻止原版 RoundEnd。
 - **Failure Criteria：** 视线/导航影响导致不可玩或不安全；全部出口封死；079 状态被覆盖；事件恢复旧快照覆盖后来状态；玩家误以为 Generator 是供电按钮；无响应导致无限黑；M05 slot 导致无意挤出更高优先事件而未有政策。
 - **Required Instrumentation：** actual build/map/room identifiers；每次 ResourceKey owner acquire/reject/release；079 原生动作与事件动作的并发时间线；灯光截图/视频；安全出口路径；响应人数、事件开始到结束、vanilla round end；测试者主观可读性。
-- **Dependencies：** DD-05、EventResourceOwnership、079 arbitration、Recovery representation、M05 slot mapping、DD-06；未经以上就绪不做效果测试。
+- **Dependencies：** DD-05 已批准的 M05 生命周期方向、EventResourceOwnership、079 arbitration、Recovery representation、M05 slot mapping、DD-06；未经以上就绪不做效果测试。
 
 ## 6. Stranger-Readability Validation
 
@@ -407,12 +520,12 @@ Priority 解释：**P0** 是在冻结跨卡 Event 规格或做第一张正式 Ev
 | RG-01 | E11 Q1：明确目标是否改善后期增援体验？**CONFLICTING EVIDENCE** | `COMM-001..005` 同时有“后期 MTF/CI 缺目标”与“不喜欢后期阶段/事件应留给 modded server”等声音 | 当前 build 上，短 Optional briefing 是否减少迷路且不延长回合/等待 | 对照 vanilla wave 与 optional-briefing wave 的陌生玩家测试；需要时抽样不同 server culture | 两组可描述自己的 first action，且关键负面/反向体验都记录；无需追求社区共识 | **不阻止**选择“可选且有限”的项目偏好；若要把它改成 mandatory mission，必须有现场证据 |
 | RG-02 | Blackout Q1：黑暗是氛围还是不便？**CONFLICTING EVIDENCE** | `COMM-006..008` 正反观点并存，主要是旧版本；Phase 4 没有当前灯光实测 | 14.2.7/current deployed build 的 visibility、导航、camping 和不同玩家配置体验 | V05 当前服短时局部测试；询问不同视力/光源使用者；避免全局“玩家都喜欢/讨厌”结论 | 当前 build 至少可明确辨识安全路与事故范围，关键失败/不适可复现或被证伪 | 无需更多网上意见才能定“局部有界/可忽略”；若强度/时长无法安全验证则不部署 |
 | RG-03 | E11 Q3：支持区域路线与两人推进的真实地图成本？**INSUFFICIENT EVIDENCE** | `SL-005` 证明布局/路径变化；无真实步行数据 | 目标房间路径、门/电梯/Decon影响、队伍分散/Choke风险 | 每个支持布局 map walk、实际玩家计时与路线阻断记录 | 每种实际支持 layout 都有可重复路线与不可达 fallback | **选 E11 路线前必须验证**；不阻止先做其他卡的内容审计 |
-| RG-04 | Nu-7 Q3：两人搬运/最低队伍规模是否可玩？**INSUFFICIENT EVIDENCE** | 无相似 server/player 数据；`SL-010` 只证明 pickup 可移交 | 有反制的少人数设施控制玩法、个人贡献、故意藏匿/路线攻击压力 | 仅在 DD-01 选择 A/C 后做 V03 双方对抗测试；不要用单纯 carry 时长代替 | 测试能解释为什么需要每个岗位，且目标丢失有结束路径；如果不能，暂停独立卡 | 不构成保留独立卡的证据；Project Owner 可直接选 B/D |
+| RG-04 | Nu-7 Q3：两人搬运/最低队伍规模是否可玩？**INSUFFICIENT EVIDENCE** | 无相似 server/player 数据；`SL-010` 只证明 pickup 可移交 | 有反制的少人数设施控制玩法、个人贡献、故意藏匿/路线攻击压力 | 只有未来重开独立 Nu-7 事件并经负责人批准后才考虑 V03 对抗测试；不要用单纯 carry 时长代替 | 测试能解释为什么需要每个岗位，且目标丢失有结束路径；如果不能，暂停独立卡 | 不构成保留独立卡的证据；当前已批准 B，独立卡保持暂停 |
 | RG-05 | Nu-7 Q6：社区是否有可比 CBRN 运输/控制先例？**INSUFFICIENT EVIDENCE** | 公开样本只找到通用自定义角色/队伍和目录条目，没有可观察的 CBRN 目标流程 | 真实服务器中的提示、目标、反制、队伍人数与失败处理 | 后续可直接问公开服务器开发/运营者，查询 public config/postmortem；仅在 A/C 仍是候选时进行 | 一个可检查的实例或合理多轮检索仍无细节后，标不足，不继续无限搜 | **不是保留事件的必要条件**；不能把插件仓库当好玩证据 |
 | RG-06 | Nu-7 Q8：专业增援出现频率如何避免稀释 E11？**INSUFFICIENT EVIDENCE** | `COMM-001` 与 `COMM-004` 观点方向不同；没有服务器频率/接受度数据 | 多局事件频率、参与人数、等待和单位识别变化 | 后续候选池整体审计与测试服 round log；跨多局观察 | 有项目预期的频率预算和足量回合数据可比较；停止时仍写成项目平衡决策 | 属于 Project / Balancing Decision，外部研究不能给通用阈值 |
-| RG-07 | UIU Q2：有无玩家能理解信息改变分支的调查事件先例？**INSUFFICIENT EVIDENCE** | `TECH-009` 是已弃用 NTF 替代队，非调查；暂无可比公开 server flow | 真实调查事件如何逐步揭示目标、耗时和反制 | UIU premise 批准后向公开服务器/作者询问；查当前可玩的公开规则/视频而非搜索摘要 | 找到一个可实看流程或多轮查询仍无可用案例后停止并标缺口 | **不能**代替陌生读者与 V04，也不阻止项目选一个小型试点 |
+| RG-07 | UIU Q2：有无玩家能理解信息改变分支的调查事件先例？**INSUFFICIENT EVIDENCE** | `TECH-009` 是已弃用 NTF 替代队，非调查；暂无可比公开 server flow | 真实调查事件如何逐步揭示目标、耗时和反制 | 只有 UIU 独立事件被重新提出并获批具体 premise 后，才向公开服务器/作者询问；查当前可玩的公开规则/视频而非搜索摘要 | 找到一个可实看流程或多轮查询仍无可用案例后停止并标缺口 | **不能**代替陌生读者与 V04，也不阻止项目选一个小型试点 |
 | RG-08 | UIU Q3：短文本与证据动作是否适配 SL 回合速度？**INSUFFICIENT EVIDENCE** | 研究档案没有玩家阅读/决策测试 | 阅读时长、理解、移动中 HUD 负担、分支行动速度 | Stranger-readability test + 之后 V04；对照短 brief 和长记录 | 多数受试能在 brief 后立即讲出第一步与下一 clue；剩余分歧记录为低置信 | 若没有明确 Evidence Provider，纸面读者测试仍不能批准 UIU runtime |
-| RG-09 | UIU Q7：拒绝交付/拒绝搜查应怎样处理？**INSUFFICIENT EVIDENCE / PROJECT DECISION** | 没有可适用的社区规则证据；UIU 名称不创建权力 | 项目是否接受有限邀请、请求/协商/撤回而非强制；服规与设定范围 | 由 PROJECT OWNER 明确项目政策；仅当要宣称符合特定原著/服务器法权时查对应一手材料 | 有书面权限范围、拒绝后果与禁止事项；更广泛搜索不能替项目立法 | **必须有项目决定**才可继续 UIU premise；外部调查只约束措辞，不批准权限 |
+| RG-09 | UIU Q7：拒绝交付/拒绝搜查应怎样处理？**INSUFFICIENT EVIDENCE / PROJECT DECISION** | 没有可适用的社区规则证据；UIU 名称不创建权力 | 项目是否接受有限邀请、请求/协商/撤回而非强制；服规与设定范围 | 由 PROJECT OWNER 明确项目政策；仅当要宣称符合特定原著/服务器法权时查对应一手材料 | 有书面权限范围、拒绝后果与禁止事项；更广泛搜索不能替项目立法 | **当前独立事件已暂缓**；任何未来 premise 必须另经项目批准，外部调查只约束措辞，不授予权限 |
 | RG-10 | UIU Q8：Tutorial 自定义成员如何影响 Round End/lifecycle？**INSUFFICIENT EVIDENCE / RUNTIME DECISION** | `SL-013/014` 不覆盖自定义 faction end behavior；无合格 server doc | 当前 server refs 下的 end-condition、winner、复活、装备/role lifecycle | 静态源码/API审查 + 测试服 RoundEnd 场景；只用当前实际引用版本 | 若不能证明其安全退出、不阻止未授权 RoundEnd，则不得依赖 Tutorial active-fighter 行为 | **实现 UIU Tutorial 承载前必需**；不必等这项先完成才能决定暂缓 D |
 | RG-11 | Blackout Q4：玩家是否能理解非强迫的局部事故提示？**INSUFFICIENT EVIDENCE** | `SL-005` 有地图/zone facts；没有当前用户阅读/参与数据 | 一句提示是否足以定位范围与影响，不给精确 marker 会否让人迷路 | Stranger-readability + V05；记录首个观察/反应而非推测 | 不同玩家能指出事故影响区和可选响应，或文案完成一次修订 | 可在基本定位清楚后继续做小规模测试；若只能靠全屏导航解决，重新评估设计 |
 | RG-12 | Blackout Q7：无人响应、bounded failure 是否被理解且接受？**INSUFFICIENT EVIDENCE** | 原则来自 Round Integration；没真实玩家评估“过期/故障释放” | 无响应分支的可读性、玩家是否误认为自动成功/回合被卡 | V05 无人响应试次 + 问卷；不是新一轮网络 survey | incident 到期后玩家理解“不影响 vanilla winner，局部事故已结束/失败”且状态安全释放 | bounded no-response 是保守项目规则，可直接审批；测试决定显示/结束提示是否需调整 |
@@ -427,59 +540,59 @@ Priority 解释：**P0** 是在冻结跨卡 Event 规格或做第一张正式 Ev
 
 ## 8. Dependency / Decision Order
 
-| 顺序 | 决策/工作 | 依赖 | 为什么在这里 | 对后续 47 卡审核的影响 |
-|---:|---|---|---|---|
-| 1 | **DD-06 常规 Event / Vanilla Outcome 默认边界** | 项目负责人批准保守默认 | 所有卡的 Outcome、失败和结束都引用此边界 | 阻止审核者把“事件胜利”直接写成原版 Winner；卡片内容审计可并行，但 outcome finalization 需等待 |
-| 2 | **DD-04 Crisis vs Mission Fact 资格语义** | M04/M05 当前源码；Project Owner 决定专业 Source 意义 | 决定 BIO 是否只是 M04 tag、是否另需实际可处理目标事实 | 阻止任何专业/OR条件被最终声明为 Production-ready；多数不依赖 BIO 的卡可继续审 |
-| 3 | **DD-03 D-Class 层级政策** | 项目层决定是否需要统一 Faction/Relation 规则 | E11 不应独自建立高层角色策略 | 只挡有明确 D-Class 处置的卡；其他 46 卡可继续审 |
-| 4 | **DD-01 Nu-7 独立卡去留** | 既有 Low-confidence Dossier；若选 A 则需要新设计/验证 | 先决定是否花时间造一条独立任务循环 | Nu-7 CBRN 的整卡 verdict/条件暂停；Nu-7 其他 Mission Profile 可照常检查 |
-| 5 | **DD-02 UIU Mission Premise** | Project Owner 对案件与权限作明确决定 | 授权→Relation→Evidence→玩法是硬依赖链 | UIU 及依赖 UIU Tutorial/证据规则的 chain 卡无法最终定身份/结局；其他卡不必阻塞 |
-| 6 | **DD-05 Blackout 是 M05 Event 还是独立 Incident** | DD-06 的 outcome 默认 + M05 slot/并发策略 | 避免另开 scheduler 或错误消耗资源 | 不阻止 47 卡内容审核；阻止 Blackout 的 Runtime mapping/执行 |
-| 7 | **Runtime contract 分解并排序** | 以上获批的语义；先做 P0 通用契约，再做 P1 卡片接口 | 先交代 owner、provider、participant 与 cleanup，再实现 | 可同时对 47 张做内容/证据审查，最后的 ProductionReady 判断要等相关 P0/P1 contract |
-| 8 | **定向验证** | 对应设计通过读者测试/Runtime 实现/测试服准备 | 只测试有明确定义的场景，避免把探索性测试伪装成验收 | Live-tested 状态只写到实际执行的卡，不可继承到其他 42 张 |
+负责人已批准 DD-01 至 DD-06。后续依赖是设计整合、Runtime 契约和验证顺序，不是等待本轮决定。
 
-### 47 卡全面审核前的前置与可并行项
+| 顺序 | 工作 | 依赖 | 对后续 47 卡审计的影响 |
+|---:|---|---|---|
+| 1 | 将 DD-06 四类 Outcome 边界用作全卡审计基线 | 已批准；逐卡区分目标、生命周期、参与者、Vanilla Round Outcome | 审计可开始；无 Event 可默认指定 Vanilla Winner 或强制 RoundEnd。 |
+| 2 | 将 DD-04 声明式资格语义用作 Crisis / Fact 审核规则 | 已批准；M05 当前仅有 crisis tags 合取，附加 Fact/AnyOf 未实现 | BIO 与其他依赖附加事实的卡可审，但未表达的 OR/Fact 必须标 Pending。 |
+| 3 | 将 DD-03 作为 E11 / D-Class 边界 | 已批准；不新增事件规则，不决定跨事件政策 | 识别正式卡旧口径并提出后续内容修订；不阻止其他卡审计。 |
+| 4 | 按 DD-01 标注 Nu-7 CBRN 独立事件暂停 | 已批准；Profile 保留，不等于生产配置 | 保留 Event ID；审计其他 Nu-7 内容可继续。独立卡只能作为暂停项记录。 |
+| 5 | 按 DD-02 标注独立 UIU Event 暂缓 | 已批准；无 Site-02 默认授权，具体 premise 未批准 | 保留 UIU ID/历史；其他 UIU 卡仍逐卡审查，不能继承 Site-02 权限。 |
+| 6 | 按 DD-05 审核 Facility Incident Profile | 已批准 M05 生命周期方向；slot/并发/资源策略仍开放 | 内容审计可进行；生产映射与测试保持 Pending。 |
+| 7 | 建立公共 Runtime contract 与逐卡依赖映射 | Condition/Fact、participant/resource ownership、outcome、HUD/Badge 等未实现 | 审计不得把 Pending contract 说成生产能力；ProductionReady 结论需要对应契约。 |
+| 8 | 执行陌生读者和实服验证 | 对应设计获准、Runtime 已有、服务器/仪器准备齐全 | 只对实际测试对象更新验证状态；不能继承到未测事件。 |
 
-**建议在全面审核的统一规则冻结前先决定：** DD-06 的常规 Outcome 边界；DD-04 对 Crisis Tags 与附加事实的口径（至少把现有能力/禁止 Event Pack 重算写清）；DD-03 是否存在统一 D-Class policy。否则 47 卡的 Source/Eligibility/Outcome 会出现互相矛盾的记录。
+### Phase 7 全面内容审计入口
 
-**不必阻止其他事件逐卡审计：** Nu-7 CBRN 去留只影响其卡及相似性分析；UIU premise 只影响 UIU/chain；Blackout 调度定位只影响系统事件/Runtime 架构。审核员可先标 `PENDING OWNER DECISION`，但不能把 Pending 填成 YES 或假定 Option A。
+Phase 7 可在本决策基线下开始，不需要等待 Runtime 实现或实服测试。审计必须保留 47 个 Event ID，并对每张分别记录 Gameplay Design、Research Gap、Runtime Blocker、Project Decision 与 Live Validation 状态。Nu-7 CBRN 和独立 UIU Event 的暂停/暂缓不等于删除；与之有关的未决身份/权限只标 Pending。任何需要推翻 DD-01 至 DD-06 的意见必须标记 `REOPEN DECISION`，不得在审计中静默改写决定。
 
-**可推迟到实现前：** 具体 E11 路线/分钟数、Beta-7 Cleanse 秒数与提示表现、Nu-7 最低人数（若仍保留）、UIU 物件模型、Blackout 每个房间的亮度/恢复时长。它们不能靠文档猜出，也不需要先完成才能审计其余内容。
+以下工作可推迟到各卡准备进入 Runtime Specification / 实现之前：具体路线、秒数、可见性/提示参数、物件模型、Blackout 房间选择与恢复时间、UIU 新 premise、Nu-7 独立任务设计。尚未解决时不能标为 Production Ready。
 
 ## 9. Approval Checklist
 
-每次负责人确认后，以日期、批准人、选项和必要附加条件更新 Decision Sheet，并记录是否触发后续文档修订。确认单项不表示其他项被批准。
+负责人批准已记录；下列勾选只代表决定归档，不代表文档整合、运行时实现或测试完成。
 
-- [ ] DD-01 Nu-7 CBRN：Owner Choice = UNDECIDED；未批。
-- [ ] DD-02 UIU Mission Premise：Owner Choice = UNDECIDED；未批。
-- [ ] DD-03 E11 D-Class：Owner Choice = UNDECIDED；未批。
-- [ ] DD-04 BIO qualification：Owner Choice = UNDECIDED；未批。
-- [ ] DD-05 Blackout positioning：Owner Choice = UNDECIDED；未批。
-- [ ] DD-06 Outcome boundary：Owner Choice = UNDECIDED；未批。
-- [ ] 已确认任何条件分歧需要谁在何文档/何运行时契约中跟进。
-- [ ] Phase 4 缺证据和本服 Live Validation 的结论没有混入旧 Evidence Index。
+- [x] DD-01：Option B，保留 Nu-7 Mission Profile；独立事件概念暂停；2026-10-09。
+- [x] DD-02：Option D，暂缓独立 UIU Event；具体 Mission Premise 未批准；2026-10-09。
+- [x] DD-03：Option A，E11 不增加 D-Class 处置规则；不制定跨事件政策；2026-10-09。
+- [x] DD-04：Option C，采用声明式专业资格；M05 / Fact Provider 能力仍未实现；2026-10-09。
+- [x] DD-05：Option A，Blackout 保持 M05 Event 生命周期，Incident 仅为 Gameplay Profile；2026-10-09。
+- [x] DD-06：Option B，独立结算与真实世界影响分离 Vanilla Winner/RoundEnd；未批准 Rare 例外；2026-10-09。
+- [ ] Design Integration、Runtime Implementation 与 Validation 按各自状态继续跟踪，不因 Owner Decision = APPROVED 而自动完成。
+- [ ] Phase 4 证据与实服验证结果继续分开记录；本轮未修改 Evidence Index 或 Dossiers。
 
 ## 10. Next Phase Entry Criteria
 
-后续工作应由负责人批准选择后启动，不能从推荐自动跳转。
+### 面向 Phase 7 的准入基线
 
-### 面向 47 张事件内容审计
+- 本 Decision Register 的六项批准选择作为内容审计的固定基线。
+- 审计者需核验 47 个 Event ID 全部保留；暂缓/暂停仅影响管理状态，不代表删除。
+- 对 Crisis Tag、Role Threat、Environmental Hazard、Mission-specific Fact、Event Outcome 与 Vanilla Outcome 分开记账；无法映射到当前 M05 的条件保持 Pending。
+- E11 不增加 D-Class 特殊处置规则；任何跨事件政策问题单独列为 Project Decision。
+- UIU 独立事件继续 `DESIGN_DEFERRED`；不要把有限联合调查或任何其他 premise 当成获批事实。
+- `CHAIN_FACILITY_BLACKOUT` 继续作为 M05 管理的 Event Profile；Slot、并发、时长与门灯恢复均不由 Phase 6.1 推定。
+- Phase 7 的 `KEEP / REWORK / MERGE_FRAMEWORK / RARE / CUT / PENDING` 仅为审核建议；如要改变批准决定，需 `REOPEN DECISION`。
 
-- 负责人已确认 DD-06 常规 Outcome 边界；未决 Rare 例外明确标注，不作为普通卡默认。
-- DD-04 的 Crisis 与附加 Mission Fact 语义已形成统一审查规则，M05 当前不能表达的谓词仍列 Pending。
-- D-Class 高层政策已明确或正式声明为各卡不得自行更改。
-- 每张卡可以分别记录 `Design Decision`、`Research Gap`、`Runtime Blocker`、`Live Validation`，不把这些互相顶替。
-- Nu-7 CBRN / UIU / Blackout 的未决事项逐卡保留，不强迫所有 47 张等待少数卡，也不假装这些卡已通过 Gate。
+### 后续 Runtime / Live Validation 入口
 
-### 面向五张 Sample 下一阶段
-
-- **E11：** DD-03 口径被采用；V01 路线/Optional/原版 wave 边界可测。
-- **Beta-7：** DD-04 语义通过；有 M05 Fact Provider、Presentation、Cleanse 入口；V02 不需要延长 M07 effect。
-- **Nu-7：** DD-01 选择继续后，先通过新的 Gameplay Gate 和读者测试，再准备 V03。
-- **UIU：** DD-02 premise 被批准；授权、Evidence、Relation、pickup recovery 与 Tutorial 方案具备明确 contract；再做纸面可读性和 V04。
-- **Blackout：** DD-05 选择、M05 slot policy、门灯/079 ownership 和恢复方式明确；再做 V05。
-- **全体：** 测试服当前 build、配置、日志/观察方法和原版 round 对照条件已记录。运行结果按实报告，没有这些不得标记 LIVE VERIFIED。
+- **E11：** V01 仍需路线、Optional 目标可读性、Participant/M02 边界与原版继续行为验证；不增加 D-Class 规则。
+- **Beta-7：** V02 依赖 Fact Provider、WorldEffect 表现、Cleanse interaction 与 M05 重验证；不延长污染 effect。
+- **Nu-7：** Profile 保留，但 V03 不启动；只有未来独立事件获批后才进入新设计与测试 Gate。
+- **UIU：** V04 不启动；需未来明确批准独立事件与具体 premise，随后补齐授权/证据/Relation/participant contract，并验证 Tutorial 行为（若使用）。
+- **Blackout：** V05 依赖 Slot/Category/Source mapping、资源所有权、079 仲裁、安全出口、恢复表示与时长策略。
+- **全体：** 测试服当前 build、配置、日志/观察方法和原版 round 对照条件都要在执行时记录；目前没有实服验证结果。
 
 ### 不构成生产准入
 
-本文件完成或 Owner 批准某个设计方向，都不代表 `RUNTIME SPEC READY` 或 `PRODUCTION READY`。实现仍需按 Event Pack 契约走 Owner、Rollback、M05 最新事实重验证、测试和正式服务器构建。Phase 5 五张 Sample 状态不因本文件自动变化。
+六项 Owner Decision 获批、Phase 7 审计完成或 Sample Research Reviewed 都不代表 `RUNTIME SPEC READY` 或 `PRODUCTION READY`。实现仍需按 Event Pack 契约完成 Owner、Rollback、M05 最新事实重验证、测试和正式服务器构建。Phase 5 五张 Sample 状态不因本文件自动变化。

@@ -1,19 +1,27 @@
-# EVENT_DESIGN v2 — Wave 0 / Wave 1A 草稿
+# EVENT_DESIGN v2 — Wave 0 / Wave 1A / Wave 1B 草稿
 
 **状态：DESIGN PROPOSAL · NOT APPROVED · NOT RUNTIME READY · NOT PRODUCTION READY**
-**整理日期：2026-10-10**
+**整理日期：2026-10-11**
 
-本目录为 Phase 9 Wave 0 / Wave 1A 建立独立的 v2 事件设计草稿。本批只处理 `FOUNDATION_E11_SWEEP`、`FOUNDATION_BETA7_BIO` 与 `FOUNDATION_QRT` 的身份/玩法审查。这里的设计不是正式事件卡、M05 注册定义、运行时接口或生产准入决定。
+本目录保存 Phase 9 Wave 0 / Wave 1A / Wave 1B 的独立 v2 设计草稿。Wave 1B 直接细化 E11 与 Beta-7 玩家流程，并记录 Wave 2 候选；不改变正式事件卡、M05 注册定义、运行时接口或生产准入决定。
 
 ## 文档范围
 
 | 文档 | 用途 | 本轮结论状态 |
 |---|---|---|
-| [FOUNDATION_E11_SWEEP](FOUNDATION_E11_SWEEP.md) | 建立 E11 的有限、低任务负担设施应急响应基线 | Content Treatment REWORK；文档候选完整，Runtime 与实服验证未通过 |
-| [FOUNDATION_BETA7_BIO](FOUNDATION_BETA7_BIO.md) | 设计以真实环境危害为目标的专业响应流程 | Content Treatment REWORK；文档候选完整，有 MISSION VIABILITY RISK；Runtime 与实服验证未通过 |
+| [FOUNDATION_E11_SWEEP](FOUNDATION_E11_SWEEP.md) | 建立 E11 的有限、低任务负担设施应急响应基线 | Content Treatment REWORK；文档候选完成两条局势 walkthrough；M05 部署事实、Runtime 与实服验证未通过 |
+| [FOUNDATION_BETA7_BIO](FOUNDATION_BETA7_BIO.md) | 设计以真实环境危害为目标的专业响应流程 | Content Treatment REWORK；Gameplay proposal 细化；MISSION VIABILITY BLOCKED；Runtime 与实服验证未通过 |
 | [FOUNDATION_QRT_REVIEW](FOUNDATION_QRT_REVIEW.md) | 归档 QRT 独立事件暂停决定，并保留身份/历史审查 | DD-07 已批准暂停独立事件设计；保留 Event ID；Response Profile 仅为未批准的未来候选 |
+| [WAVE1B_REVIEW](WAVE1B_REVIEW.md) | Wave 1B 文档验收、剩余阻塞和 Wave 2 建议顺序 | 文档审查；非陌生玩家测试、实服结果或 Owner 批准 |
 
 横向差异、玩法模式矩阵与当前待批准问题见各卡后的 [Wave 1A 对照审查](#phase-9-wave-1a-对照审查)。
+
+## Phase 9 Wave 1B 状态
+
+- **E11：**第一行动是按现场观察加入当前 Foundation 战斗；没有可选协助目标也可正常继续。M05 的真实部署事实、ParticipantLease、出生安全及任何结构化报告 Provider 仍未实现。
+- **Beta-7：**需 M04 BIO 与一个同轮、真实有效、可处理的 Environmental Hazard；选择、部署、玩家出生三阶段重验。默认 45 秒不能证明窗口够用；当前结论保持 `MISSION VIABILITY BLOCKED`，不延长或复制污染。
+- **DD-07 / QRT：**已批准状态原样保留；本轮不再设计 QRT 独立事件，Response Profile 仍未批准。
+- **Wave 2 建议顺序：**`FOUNDATION_ALPHA4_COURIER` → `SYSTEM_ARI_LIGHTS` → `FOUNDATION_ETA10_VISUAL` → `FOUNDATION_DELTA5_SWEEP`。具体证据、Runtime 依赖与限制见 [Wave 1B Review](WAVE1B_REVIEW.md#6-wave-2-candidates)。
 
 ## 与权威文档的关系
 

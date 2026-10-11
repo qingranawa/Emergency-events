@@ -8,6 +8,8 @@
 |---|---|
 | 当前 M01–M07 架构、模块契约、API、验证方法与待决事项 | [现行文档索引](current/README.md) |
 | 47 张正式事件卡、DD-01～07、事件设计标准 | [事件文档索引](events/README.md) |
+| M01–M07 模块技术规格 | [模块文档索引](current/modules/README.md) |
+| 近期优先事项、长期预留、暂停方向及 M08 计划 | [未来开发计划](plans/README.md) |
 | Phase 1、4、8、9 研究及研究方法 | [研究档案索引](research/README.md) |
 | Phase 7 / 7.5 历史审计 | [历史档案索引](archive/README.md) |
 | Phase 9 Wave、v2 草稿、联合设计提案及跨 Wave 关系 | [Phase 9 工作索引](events/phase9/README.md) |
@@ -29,6 +31,25 @@
 | [current/OPEN_BALANCE_ISSUES.md](current/OPEN_BALANCE_ISSUES.md) | 待审平衡问题 |
 | [current/BALANCE_TELEMETRY.md](current/BALANCE_TELEMETRY.md) | 平衡遥测格式与用途 |
 | [current/O4_PANEL.md](current/O4_PANEL.md) | O4 面板实现与使用说明 |
+| [current/modules/README.md](current/modules/README.md) | M01–M07 模块技术文档索引 |
+| [current/modules/M01_ROUND_CORE.md](current/modules/M01_ROUND_CORE.md) | M01 回合核心、开局编制与人口暂停 |
+| [current/modules/M02_REINFORCEMENT.md](current/modules/M02_REINFORCEMENT.md) | M02 原版增援边界、主波记录、cap 与计时扩展 |
+| [current/modules/M03_DLRC_EVALUATION.md](current/modules/M03_DLRC_EVALUATION.md) | M03 D-LRC 采样、评分公式、控制上限与校准缺口 |
+| [current/modules/M04_CRISIS.md](current/modules/M04_CRISIS.md) | M04 Crisis Detector、Episode 与配置边界 |
+| [current/modules/M04_5_FDI.md](current/modules/M04_5_FDI.md) | M04.5 FDI 增量、存量、恢复与配置 |
+| [current/modules/M05_EVENT_DIRECTOR.md](current/modules/M05_EVENT_DIRECTOR.md) | M05 候选筛选、仲裁、生命周期和未接线边界 |
+| [current/modules/M06_O4_PANEL.md](current/modules/M06_O4_PANEL.md) | M06 O4 Hint、客户端投票与 M05 协议 |
+| [current/modules/M07_ROLE_VARIANTS.md](current/modules/M07_ROLE_VARIANTS.md) | M07 分配、主动技能入口、Badge/HUD 与效果所有权 |
+| [current/modules/M07/HUMAN_VARIANTS.md](current/modules/M07/HUMAN_VARIANTS.md) | D-Class 与 Scientist 变体技能 |
+| [current/modules/M07/SCP_VARIANTS.md](current/modules/M07/SCP_VARIANTS.md) | SCP-939 变体、标准 SCP augmentation 与污染 WorldEffect |
+| [current/modules/M07/RUNTIME_AND_CONFIGURATION.md](current/modules/M07/RUNTIME_AND_CONFIGURATION.md) | M07 生命周期、效果所有权与全部 RoleVariantConfig 字段 |
+
+### 未来开发计划
+
+| 文件 | 内容 |
+|---|---|
+| [plans/README.md](plans/README.md) | 未来方向的唯一计划总索引：优先级、长期预留、暂停事项及已进入现行模块的能力 |
+| [plans/M08_SPAWN_PRESENTATION.md](plans/M08_SPAWN_PRESENTATION.md) | M08 Spawn Presentation 的待批准边界、候选接口、验收草案和负责人待决问题 |
 
 ### 正式事件、规范与设计材料
 
@@ -104,6 +125,7 @@
 | [research/phase9/GAME_AND_PLUGIN_CASE_STUDIES.md](research/phase9/GAME_AND_PLUGIN_CASE_STUDIES.md) | 游戏与插件案例研究 |
 | [research/phase9/LICENSE_RISK_REGISTER.md](research/phase9/LICENSE_RISK_REGISTER.md) | 许可证风险登记 |
 | [research/phase9/WAVE_INPUTS.md](research/phase9/WAVE_INPUTS.md) | 后续 Wave 研究输入 |
+| [research/phase9/V1_MTF_ROSTER_REVIEW.md](research/phase9/V1_MTF_ROSTER_REVIEW.md) | V1 MTF 阵容精简审查建议；不替负责人批准最终名单 |
 
 ### 历史审计与快照
 

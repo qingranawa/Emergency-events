@@ -47,7 +47,7 @@ SCP-049 能在房间建立由 M07 表示的、带有 Biohazard、Contamination �
 
 若只有大量 049-2、没有污染效果，则不派遣完整 Beta-7 污染任务。若污染已自然结束，不能把到场或结束事件记录成 Cleanse 成功。该事件不提供“低配 Beta-7 清扫僵尸”的后备分支。
 
-### 任务事实 的三次验证
+### 任务事实的三次验证
 
 | 阶段 | 必须重新验证的事实 | 无效时处理 |
 |---|---|---|
@@ -55,7 +55,7 @@ SCP-049 能在房间建立由 M07 表示的、带有 Biohazard、Contamination �
 | 部署确认 / Start | 重读 M04 与目标实例；检查剩余有效窗口、房间仍可定位、目标仍可净化，并确认出生/参加者方案。不能复用候选阶段的快照。 | 拒绝 Start，清理自己的短期 reservation；不得续期/复制污染。 |
 | 玩家实际出生 / Commit | 在角色交给玩家前最后一次核对同轮、同一目标准确实例仍 active，出生后能给玩家可辨认的范围提示，且剩余预算仍足以完成到场与操作。 | 不生成或不保留 Beta-7 参与者；失败回滚 Event-owned reservation/提示，原版 M02 波次与 Round 状态不变。 |
 
-上述 Candidate/Start/Commit fact snapshot、原子重新验证和失败回滚 contract 均 **PENDING**。当前 M05 `EventDefinition` 只有声明式 `RequiredCrisisTags`，`DirectorContext` 不含 WorldEffect facts；不得由 事件包 重算上游 Crisis 或以旧快照冒充当前事实。
+上述 Candidate/Start/Commit fact snapshot、原子重新验证和失败回滚 contract 均 **PENDING**。当前 M05 `EventDefinition` 只有声明式 `RequiredCrisisTags`，`DirectorContext` 不含 WorldEffect facts；不得由事件包重算上游 Crisis 或以旧快照冒充当前事实。
 
 ### 到场可行性时间预算
 
@@ -69,7 +69,7 @@ T_required(t) = T_deploy + T_spawn_transition + T_travel + T_interact + T_safety
 
 `T_deploy` 是 Start 决策与出生提交前的耗时，`T_spawn_transition` 是实际角色/地图过渡时间，`T_travel` 是该地图与出生点到目标房间的实走时间，`T_interact` 是抵达房间后识别 cue、进入经验证的操作范围、tap 与服务器提交所需时间，`T_safety_margin` 覆盖配置/网络/战斗中断与测量波动。每项需按当前服务器配置、地图、人口、延迟和未来实服观察获得；本文不给任何未经测量的秒数，也不把默认时长当成保证。
 
-当前 M07 默认污染时长为可配置的 45 秒，且 WorldEffect 可在 Beta-7 到场前已消耗一部分生命周期。现在没有上述分布和时间测量，也没有操作入口，因此无法证明 `T_remaining >= T_required`；本稿结论从泛称 **MISSION VIABILITY RISK** 收紧为 **MISSION VIABILITY BLOCKED**。不通过延长 M07 时长、在 Start 重置 失效时间、生成第二种污染或给同一任务复制目标来绕过。
+当前 M07 默认污染时长为可配置的 45 秒，且 WorldEffect 可在 Beta-7 到场前已消耗一部分生命周期。现在没有上述分布和时间测量，也没有操作入口，因此无法证明 `T_remaining >= T_required`；本稿结论从泛称 **MISSION VIABILITY RISK** 收紧为 **MISSION VIABILITY BLOCKED**。不通过延长 M07 时长、在 Start 重置失效时间、生成第二种污染或给同一任务复制目标来绕过。
 
 | 失效时点 | 任务处理 | 目标 / WorldEffect |
 |---|---|---|
@@ -80,13 +80,13 @@ T_required(t) = T_deploy + T_spawn_transition + T_travel + T_interact + T_safety
 | 交互请求到达时已消失 | 服务拒绝目标请求；显示“目标已自然消退/当前不存在”，结果不是净化成功。 | 无效果可清除，不增加成功计数。 |
 | 到场窗口普遍不足 | 保留 `MISSION VIABILITY BLOCKED`；没有有效输入/时间数据前不注册完整 Beta-7 候选。 | 不以高失败率、免费续时或另造危害换取形式上的可启动。 |
 
-## 3. Brief 与 信息流
+## 3. Brief 与信息流
 
-### 玩家简报 示例
+### 玩家简报示例
 
 > **报告：发现一处房间级生物环境效果。目标只在本轮、报告房间和有效期内成立；到场后仍须看到本地危害提示才能尝试处理。049 / 049-2 是另外的角色威胁。提示缺失、效果已消失或房间不可达时，停止净化并按现场情况继续原版战斗。**
 
-这段 Brief 只有在未来 Mission 事实提供器 提供同轮目标实例、房间映射、ObservedAt 与 Expiry 后才可发送；目前 Provider 与玩家提示都未实现，不能拿这段文字伪装成当前生产报告。它不公开 SCP-049 精确位置，也不能单独证明目标到场后仍 active。
+这段 Brief 只有在未来 Mission 事实提供器提供同轮目标实例、房间映射、ObservedAt 与 Expiry 后才可发送；目前 Provider 与玩家提示都未实现，不能拿这段文字伪装成当前生产报告。它不公开 SCP-049 精确位置，也不能单独证明目标到场后仍 active。
 
 | 时点 | 玩家知道 | 玩家不知道 | 信息来源 / 设计状态 |
 |---|---|---|---|
@@ -101,12 +101,17 @@ T_required(t) = T_deploy + T_spawn_transition + T_travel + T_interact + T_safety
 
 以下为玩家操作提案，不是已有输入或提示功能。时间预算使用上节变量；当前到场可行性状态保持 **MISSION VIABILITY BLOCKED**。
 
-### 部署后第一分钟 — 先核实目标，再看真实路线
+### 接近目标与首次判断
 
-1. Candidate/Start/Commit 每阶段都按上一节重验 危机与同一 WorldEffect 事实。任一阶段没有够用的剩余窗口，则不派遣/撤销提交，不刷新 Effect 失效时间。
-2. 玩家出生后收到带报告房间和观察时间的短提示（仅在未来 Provider 可供给时）。出生点和房间间路线仍按目标服务器逐图核对；不预设必定安全或可及时到达。
-3. 玩家通过原生门、走廊和现场敌情接近目标。目标房间信息是 最后已知，不代表到场时仍 active。049、049-2 坐标不随危害报告发送。
-4. 到达房间外后先看本地明确的可处理提示；无提示、提示过期、房间不匹配或有实战封锁时，不发起净化。队伍可先处理真实角色威胁、换可走路线或放弃。
+玩家出生后收到注明报告房间和观察时间的简报，再沿原有门、走廊和当前可走路线接近目标。房间位置是最后确认的信息，抵达时危害可能已经消退；报告不提供 SCP-049 或 SCP-049-2 的坐标。出生点与路线是否安全、能否及时抵达，仍须逐图验证。
+
+到达房间外后，队员先确认本地危害提示。没有提示、提示已过期、房间不匹配或入口被敌人封锁时，不发起净化。小队可以先处理眼前的角色威胁、换路或放弃。目标仍可处理时，一名获准队员进入受影响房间，对本地提示按一次原生 Interact 键；队友可以观察入口、掩护或自行撤出。没有读条，也不要求站着等待进度。
+
+服务器确认目标确实被本次操作清除后，玩家收到“本房间目标效果已清除”。目标自然消退、队友已先完成或请求被拒绝时，不显示净化成功。SCP-049、SCP-049-2 和其他敌对玩家可以占住房间、封门或攻击操作员，阻止其接近并按键；已经成功清除的效果不会因随后受伤而恢复。环境任务结束后，存活成员继续正常基金会战斗。
+
+### 操作判定与实现前提
+
+上述操作仍是提案，本地提示和 Interact 输入接线尚未实现。只有未来事实提供器能给出房间与观察时间时才发送简报。Candidate/Start/Commit 每阶段均重验危机与同一 WorldEffect；剩余窗口不足便拒绝派遣或撤销提交，不延长 Effect 失效时间。
 
 ### Cleanse 玩家操作 — 一次本地、原子提交
 
@@ -130,9 +135,9 @@ T_required(t) = T_deploy + T_spawn_transition + T_travel + T_interact + T_safety
 - **Objective Success：**精确、仍有效的目标 EffectInstance 被一次授权 Cleanse 实际移除。其 `IsActive`/查询状态随 WorldEffect 服务变化；049/049-2、M04 Episode、门、玩家伤亡均不随之改变。
 - **Objective Failure / No Target：**目标自然消失、实例不匹配或服务拒绝都不是净化成功。目标自然消退记录 Expired/No Target；战斗失败、队员撤出或总窗口不足记录 Unresolved/Aborted，Effect 按自己的剩余生命周期运行。
 - **后续参与者行动：**事件目标结束后，存活队员继续普通 Foundation 战斗；不强制退回 Spectator、不移除角色、不清除其装备，也不因残存 049/049-2 扣留玩家。
-- **真实状态保留：**Event 只释放自己的 Brief/操作提示/实例 reservation；不清除别的 owner 的效果，不复活玩家、不恢复已发生的战斗状态、不重置 失效时间。
+- **真实状态保留：**Event 只释放自己的 Brief/操作提示/实例 reservation；不清除别的 owner 的效果，不复活玩家、不恢复已发生的战斗状态、不重置失效时间。
 
-结果规则严格依 DD-06；Cleanse 成功只改变其目标房间 WorldEffect，不直接决定 Vanilla Winner 或 回合结束。[APPROVED PROJECT DECISION：DD-06]
+结果规则严格依 DD-06；Cleanse 成功只改变其目标房间 WorldEffect，不直接决定 Vanilla Winner 或回合结束。[APPROVED PROJECT DECISION：DD-06]
 
 ## 5. 分支与反制
 
@@ -167,9 +172,9 @@ T_required(t) = T_deploy + T_spawn_transition + T_travel + T_interact + T_safety
 | 任务事实 / Target Loss | 派遣前的 M04 BIO 与 hazard facts 在 Candidate、Start、Commit 重验；Commit 后本地动作继续要求同一 hazard instance active。事实撤销/目标消失不回滚已发生 Cleanse/伤亡，不会自动创建另一个任务。 |
 
 **World Impact：**成功改变一个真实 M07 房间效果的活动状态；这不是改变 SCP-049、049-2、房门或原版胜负。失败不恢复已发生的真实游戏事实。
-**观战价值：**只从经批准且不会侵占 M02 主要增援波次 的参与者来源选择专业响应人员；死亡后如何回归普通 Spectator 依赖尚未实现的 ParticipantLease。
+**观战价值：**只从经批准且不会侵占 M02 主要增援波次的参与者来源选择专业响应人员；死亡后如何回归普通 Spectator 依赖尚未实现的 ParticipantLease。
 
-**原版 主要增援波次 分支：**新 M02 Wave 照原生时序与选人进行；事件不得保留/抢占其候选 Spectator，也不延长其计时。若候选参与者发生竞争，Event reservation 失败并释放自身状态。Event 成功、自然失败或全队死亡都不增加/扣除 Wave 人数或 Respawn Token。
+**原版主要增援波次分支：**新 M02 Wave 照原生时序与选人进行；事件不得保留/抢占其候选 Spectator，也不延长其计时。若候选参与者发生竞争，Event reservation 失败并释放自身状态。Event 成功、自然失败或全队死亡都不增加/扣除 Wave 人数或 Respawn Token。
 
 ## 7. 身份、锚点与暂定评分
 
@@ -211,7 +216,7 @@ T_required(t) = T_deploy + T_spawn_transition + T_travel + T_interact + T_safety
 
 1. M05 条件模型与 Environmental Hazard 事实提供器，以及 Candidate / Start / Commit 的一致、原子重验证和失败回滚。
 2. Professional Crisis Response 的完整资格映射；不得把 BIO Crisis 自动等同于 hazard。
-3. 真实到场/交互时间样本，以及每阶段检查 失效时间 的 viability gate；当前 `MISSION VIABILITY BLOCKED`。
+3. 真实到场/交互时间样本，以及每阶段检查失效时间的 viability gate；当前 `MISSION VIABILITY BLOCKED`。
 4. 玩家可读的 WorldEffect Presentation；视觉 lease 失败时必须安全取消派遣或交互。
 5. Beta-7 Interact 输入、房间/距离规则及存活资格验证；当前 service 是程序接口，不是交互系统。
 6. Cleanse 当前可能按 tag 交集清除同房间多个 effect；需要精确实例/owner 限制和多人原子仲裁。
@@ -301,16 +306,16 @@ T_required(t) = T_deploy + T_spawn_transition + T_travel + T_interact + T_safety
 | Q8：Beta-7 与 Nu-7 CBRN 的分界是否成立？ | PARTIALLY ANSWERED | 局部危害处置与设施级武装响应是设计意图；Nu-7 独立事件暂停，边界不是两张已批准事件。 |
 
 **研究门槛：PARTIAL。**核心事实边界有来源，玩家提示、到场、交互与服务器实践仍有缺口。该状态沿用 Phase 4/5，不授予 Runtime 或生产准入。
-**设计结论：MISSION VIABILITY BLOCKED。**玩法 操作提案比 Wave 1A 更具体，但当前到场预算无法验证，交互不能由当前 API 安全执行；不授予 GAMEPLAY COMPLETE、DESIGN REVIEWED、RUNTIME SPEC READY 或 PRODUCTION READY。
+**设计结论：MISSION VIABILITY BLOCKED。**玩法操作提案比 Wave 1A 更具体，但当前到场预算无法验证，交互不能由当前 API 安全执行；不授予 GAMEPLAY COMPLETE、DESIGN REVIEWED、RUNTIME SPEC READY 或 PRODUCTION READY。
 
 ## 12. 未验证事项
 
-- 目标服务器真实 M07 失效时间 配置/分布、事件选择到出生、出生到房间、Interact 到提交的耗时分布与安全余量；当前默认 45 秒下无数据，故 **MISSION VIABILITY BLOCKED**。
+- 目标服务器真实 M07 失效时间配置/分布、事件选择到出生、出生到房间、Interact 到提交的耗时分布与安全余量；当前默认 45 秒下无数据，故 **MISSION VIABILITY BLOCKED**。
 - room-local cue 在客户端是否稳定可见、可辨认，失败时能否在派遣前阻止启动。
 - M05 是否能在 Candidate、Start、Commit 用同一个 RoundId/EffectInstance 一致验证 Crisis 条件与 hazard facts，并失败回滚 Event reservation。
 - 服务器是否能可靠识别原生 Interact tap，及其房间/距离/视线语义；如不能，候选需继续 blocked。
 - Cleanse 是否可准确、原子地只处理 Beta-7 授权的一个 EffectInstance，而不误清同房间其他 owner 的效果。
 - 两人/低人数队伍的路线、战斗压力、操作员死亡/断线/身份转换与接替处理。
-- M02 主要增援波次 同时发生时，ParticipantLease 如何不影响 Wave 玩家选择/计时/Influence/Respawn Token。
+- M02 主要增援波次同时发生时，ParticipantLease 如何不影响 Wave 玩家选择/计时/Influence/Respawn Token。
 - 陌生玩家是否理解“049-2 可继续存活，但环境目标已完成”。
 - 所有评分都是基于有限 Phase 4 证据的设计判断；没有新增外部研究或实服验证。

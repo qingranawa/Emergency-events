@@ -439,8 +439,8 @@
 
 ### P8-TECH-002 — EXILED
 
-- **标题 / 发布者:** EXILED repository / Exiled-队伍
-- **URL:** [GitHub 仓库](https://github.com/Exiled-队伍/EXILED)
+- **标题 / 发布者:** EXILED repository / Exiled-Team
+- **URL:** [GitHub repository](https://github.com/Exiled-Team/EXILED)
 - **发布日期 / 访问日期:** 仓库持续更新；访问 2026-10-10
 - **版本 / 状态:** 当前仓库；本项目依赖版本与部署 build 另行核查
 - **来源类别 / Weight:** S1 / A（框架自述）
@@ -448,7 +448,7 @@
 - **支持的主张:** EXILED 提供通过事件/hook 扩展服务端行为的插件框架。
 - **摘要:** 仓库说明该框架通过 Harmony 与游戏行为集成。
 - **限制:** 插件框架能 hook 不代表临时关系、EventInstanceId lease、回合 End 或并发清理已经有现成安全方案。
-- **独立来源组:** Exiled-队伍 / EXILED repository
+- **独立来源组:** Exiled-Team / EXILED repository
 
 ### P8-TECH-003 — Scripted 事件 Reloaded
 

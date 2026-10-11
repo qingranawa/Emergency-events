@@ -5,6 +5,8 @@
 
 本目录保存 Phase 9 Wave 0 / Wave 1A / Wave 1B / Wave 2A / Wave 2B 的独立 v2 设计草稿。Wave 2A 为 Alpha-4、ARI Lights、Eta-10 与 Delta-5 建立候选流程和单卡验收；Wave 2B 审查 Nu-7 Infantry、Alpha-1 Command、GOC Assessment、Chaos Sabotage Cell 与 Serpent’s Hand Rescue。草稿不改变正式事件卡、M05 注册定义、运行时接口或生产准入决定。
 
+**当前决定覆盖此前排序：** Eta-10 原方案、Wave 2A 视觉流程和光学隔离方向均暂缓，不是当前 Wave 候选或待开发项。其余 V2 新增 MTF 也不进入部署阵容。V1 MTF 精简审查现在优先进行；本目录中的候选顺序保留为历史审查记录，不能据此排产。DD-01～07 不变，M08 仅预留未来独立 Spawn Presentation 模块。
+
 ## 文档范围
 
 | 文档 | 用途 | 本轮结论状态 |
@@ -15,7 +17,7 @@
 | [WAVE1B_REVIEW](WAVE1B_REVIEW.md) | Wave 1B 文档验收、剩余阻塞和 Wave 2 建议顺序 | 文档审查；非陌生玩家测试、实服结果或 负责人批准 |
 | [FOUNDATION_ALPHA4_COURIER](FOUNDATION_ALPHA4_COURIER.md) | 有来源的异常载荷 保管权 与交接候选 | DESIGN BLOCKED；当前载荷、来源 Provider 与接收方未指定 |
 | [SYSTEM_ARI_LIGHTS](SYSTEM_ARI_LIGHTS.md) | 有界局部灯光 incident 候选 | 运行时与实服验证受阻；ARI 全称、触发事实、Light Lease 与 079 仲裁未定 |
-| [FOUNDATION_ETA10_VISUAL](FOUNDATION_ETA10_VISUAL.md) | 单一 SCP-096 或 SCP-173 视觉响应分支 | 文档 PARTIAL / REWORK；身份与目标服验证未通过 |
+| [FOUNDATION_ETA10_VISUAL](FOUNDATION_ETA10_VISUAL.md) | 单一 SCP-096 或 SCP-173 视觉响应分支（历史草稿） | 负责人已暂缓原方案与光学隔离方向；不属于当前候选或待开发 |
 | [FOUNDATION_DELTA5_SWEEP](FOUNDATION_DELTA5_SWEEP.md) | 截断敌对 GOI 真实回收过程的重概念候选 | RECONCEPT REQUIRED / DESIGN BLOCKED；对手意图 与 保管权 事实提供器缺失 |
 | [WAVE2A_REVIEW](WAVE2A_REVIEW.md) | Wave 2A 质量验收、横向对比、负责人决策与缺口 | 文档审查；非 负责人批准、真人试玩或实服结果 |
 | [FOUNDATION_NU7_INFANTRY_ASSAULT](FOUNDATION_NU7_INFANTRY_ASSAULT.md) | Nu-7 Infantry 多区设施夺回候选 | DESIGN BLOCKED；同轮多区占据与通路失控事实未证 |
@@ -32,13 +34,13 @@
 - **E11：**第一行动是按现场观察加入当前 Foundation 战斗；没有可选协助目标也可正常继续。M05 的真实部署事实、ParticipantLease、出生安全及任何结构化报告 Provider 仍未实现。
 - **Beta-7：**需 M04 BIO 与一个同轮、真实有效、可处理的 Environmental Hazard；选择、部署、玩家出生三阶段重验。默认 45 秒不能证明窗口够用；当前结论保持 `MISSION VIABILITY BLOCKED`，不延长或复制污染。
 - **DD-07 / QRT：**已批准状态原样保留；本轮不再设计 QRT 独立事件，响应配置 仍未批准。
-- **Wave 2 建议顺序：**`FOUNDATION_ALPHA4_COURIER` → `SYSTEM_ARI_LIGHTS` → `FOUNDATION_ETA10_VISUAL` → `FOUNDATION_DELTA5_SWEEP`。具体证据、运行时 依赖与限制见 [Wave 1B 审查](WAVE1B_REVIEW.md#6-wave-2-candidates)。
+- **Wave 2 历史建议顺序：**`FOUNDATION_ALPHA4_COURIER` → `SYSTEM_ARI_LIGHTS` → `FOUNDATION_ETA10_VISUAL` → `FOUNDATION_DELTA5_SWEEP`。该顺序已被本文件开头的当前决定覆盖，尤其 Eta-10 不再是候选；详见 [Wave 1B 审查](WAVE1B_REVIEW.md#6-wave-2-candidates)。
 
 ## Phase 9 Wave 2A 状态
 
 - **Alpha-4：**只能使用本回合真实且 来源链 可追溯的载荷；当前卡没有指定目标、Provider 或接收权限，保持 `DESIGN BLOCKED`。
 - **ARI Lights：**项目资料只把 ARI 当作“ARI 安全系统”标签并提到 AR-500，未给正式全称；草稿不猜 acronym、不碰 Generator、不用全设施 fallback。Room Light Lease、SCP-079 仲裁与安全范围仍 `BLOCKED`。
-- **Eta-10：**096 与 173 采用不同分支，不强制分发 SCP-1344 或声称视觉免疫。Wiki 机制核对只写在此提案中，没有修改现有研究档案；实际目标服和原著使命仍待验证。
+- **Eta-10（历史草稿，当前暂缓）：**旧稿曾把 096 与 173 分为不同分支，不强制分发 SCP-1344 或声称视觉免疫；该流程与光学隔离提案均不再是工作项。Wiki 机制核对仅供历史追溯，不改变负责人决定。
 - **Delta-5：**将 Sweep 作为待评审的对手回收拦截概念；没有可验证的 对手意图 / target 保管权 就不部署，状态保持 `RECONCEPT REQUIRED`。
 - **Wave 2A 验收：**每张草稿有十问文档自检、玩法 与 运行时 分层、与旧稿的差异、变更记录和现实缺口。自检不是盲测或实服测试。综合结论见 [Wave 2A 审查](WAVE2A_REVIEW.md)。
 

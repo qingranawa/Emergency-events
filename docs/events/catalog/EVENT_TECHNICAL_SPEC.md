@@ -148,7 +148,7 @@ D-LRC、Crisis、FDI 和 事件 Director 的作用是帮助事件找到合适的
 
 当前已有 M01–M07 与 M05 框架，生产 事件包 未注册。卡片的 `ProductionReady` 只表示可进入正式实现的规格状态，不表示已完成代码；`YES` 需要资格可表达、必要 Provider 已存在、基础设施契约已确定，`NO` 表示仍有设计/Provider/契约待定，`BLOCKED` 表示关键能力被当前 API 阻断。
 
-卡片使用 事件 实现切片 描述可分别实现的部分；§8 的 实现批次 只安排开发顺序。旧 P0–P3 不再表示整卡完成度或同时充当阶段。只有一个 Spawn slice 完成时，不得宣称整张 目标/Chain 卡完成。
+卡片使用事件实现切片描述可分别实现的部分；§8 保留的是此前的技术候选顺序，当前优先级与授权状态见 §8 开头。旧 P0–P3 不再表示整卡完成度或同时充当阶段。只有一个 Spawn slice 完成时，不得宣称整张目标/Chain 卡完成。
 
 ### 0.8 玩家说明与实际承载物
 
@@ -583,7 +583,7 @@ SCP 基金会的 MTF 不是“换一套皮肤的普通九尾狐”。原著中�
 | Delta-5「Front Runners」 | 深度掩护小组，抢先回收其他 GOI 感兴趣的异常 | 改成敌对 GOI 目标物抢先回收，不再叫普通区域清扫 |
 | Epsilon-11「Nine-Tailed Fox」 | 基金会内部安全，标准协议失效和多重收容失效时部署 | 当前常规清扫符合定位，是 Site-02 的基准 MTF |
 | Eta-5「Jäger Bombers」 | 追踪、捕获和收容30米以上的大型侵略者 | Site-02 默认不刷新；只有存在大型自定义目标时才开放 |
-| Eta-10「See No Evil」 | 视觉认知危害、视觉模因和间接观察 | 当前视觉危机事件符合定位 |
+| Eta-10「See No Evil」 | 视觉认知危害、视觉模因和间接观察 | 仅记录既有身份方向；当前原方案及光学隔离提案均暂缓，不是开发候选 |
 | Gamma-5「Red Herrings」 | 阻止异常知识和事件信息扩散，使用记忆处理和误导 | 当前 AP-5 信息行动符合定位 |
 | Iota-10「Damn Feds」 | 卧底执法、异常证据移交和管辖权转移 | 新增法律管辖和证据接管事件 |
 | Kappa-10「Skynet」 | 使用 AIC 和研究人员处理网络/电子异常 | 新增网络异常事件；不把普通 Intercom 故障冒充 Kappa-10 |
@@ -608,15 +608,15 @@ SCP 基金会的 MTF 不是“换一套皮肤的普通九尾狐”。原著中�
 |---|---|---|
 | NU7_HQ | 指挥、通信、任务分配 | 事件标记、目标分配和一次撤离路线广播 |
 | NU7_INFANTRY_A/B/C | 敌对 GOI、武装暴乱和设施夺回 | 使用不同刷新点进入，分组清除指定区域；三个连级名义是项目编制，不宣称原著固定字母命名 |
-| NU7_CBRN | 生物、化学、放射性污染 | 读取 SCP-049-2、SCP-244、污染区域和样本状态 |
+| NU7_CBRN | 生物、化学、放射性污染任务配置 | DD-01 暂停独立事件；049/049-2 是角色威胁事实，不能代替独立有效的环境危害事实 |
 | NU7_ENGINEER | 被破坏的门、发电机和设施节点 | 维修或封锁门禁，激活发电机，设置工程目标进度 |
 | NU7_NWS | 核武器、弹头和核材料安全 | 保护、锁定或取消核弹流程，监听 Warhead 状态 |
 | NU7_RECON/SUPPORT | 侦察、通信、火力支援 | 标记敌对 GOI、提供补给和区域报告；不直接生成虚假空中载具 |
 | AMTF_HEAVY_SUPPORT | 轻装甲、重火力和地表封锁 | 用 Heavy Armor、FR-MG-0、A-7 和区域封锁效果模拟重型支援；不伪造可驾驶坦克或直升机 |
 
-NU-7 事件不再只使用一个“2–6人落锤小队”模板。较小人口只刷新一个排级分支；B/A 档才允许两个分支协同，例如 CBRN + 工兵、步兵 + NWS 或侦察 + 重火力。每个分支都有独立的响应等级、人口编制、装备预算和目标对象。
+NU-7 的历史设计不再只使用一个“2–6人落锤小队”模板。旧稿拆出多个分支，但 DD-01 已暂停 `FOUNDATION_NU7_CBRN` 独立事件并只保留 CBRN 作为 Nu-7 任务配置；它没有获批的承载事件、profile attach contract 或部署资格。步兵、工兵与 NWS 卡仍是独立设计提案，不因旧稿的 B/A 档协同描述而获得实现排期。
 
-本稿对应的设计事件卡为：`FOUNDATION_NU7_CBRN`（CBRN）、`FOUNDATION_NU7_INFANTRY_ASSAULT`（步兵）、`FOUNDATION_NU7_ENGINEER_RESPONSE`（工兵）和 `FOUNDATION_NU7_NWS_SECURITY`（核武器安全）。`NU7_HQ`、`NU7_RECON/SUPPORT` 和 `AMTF_HEAVY_SUPPORT` 先作为这些卡的设计编制/负载标签（不是已经注册的 CompositionProfileId/LoadoutProfileId）；只有在确实需要独立目标时再拆成单独事件，避免小人口回合一次刷新整营。
+保留的历史 Event ID 为：`FOUNDATION_NU7_CBRN`（DD-01 暂停的独立事件概念）、`FOUNDATION_NU7_INFANTRY_ASSAULT`、`FOUNDATION_NU7_ENGINEER_RESPONSE` 和 `FOUNDATION_NU7_NWS_SECURITY`。`NU7_HQ`、`NU7_RECON/SUPPORT` 和 `AMTF_HEAVY_SUPPORT` 只是设计编制/负载标签，不是已注册的 CompositionProfileId/LoadoutProfileId。此历史列表不批准独立目标、部署顺序或 profile attach。
 
 原著参考：[SCP Foundation Mobile Task Forces](https://scp-wiki.wikidot.com/task-forces)。
 
@@ -711,7 +711,7 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 | 刷新地点 | GATE_B_SURFACE；没有地表插入点时使用配置的 GOC 后备点 |
 | 刷新主体 | GOC 攻击组，使用 Tutorial 承载 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_FACILITY_ASSAULT 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_FACILITY_ASSAULT)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 初始与 Foundation Neutral；与 SCP、Chaos 和其他 GOI Hostile |
 | 攻击关系 | 核弹启动前，Foundation 只能在 HCZ_NUKE 攻击 GOC；Warhead.IsLocked 后允许 Foundation 攻击全部 GOC；小组内部禁止友伤 |
 | 玩家目标 | 进入 HCZ_NUKE 将弹头切换到 Ready，前往 SURFACE_NUKE 启动阿尔法弹头 |
@@ -765,6 +765,8 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 
 **实现切片：** Slice 0: Spawn/Relation；Slice 1: 房间扫描；Slice 2: 后续事件 handoff。
 
+**玩法状态：DESIGN BLOCKED。** 旧稿没有统一随队扫描记录器与房间记录器的关系；两目标后可触发后续事件，与三目标完成并撤离才能成功之间的状态关系也未确定。扫描、记录、撤离、情报移交及后续请求必须分别建模，但本规格没有批准它们的转换规则。
+
 #### 逐卡执行字段
 
 | 字段 | 设计 |
@@ -773,15 +775,17 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | GOC 评估组（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_GOC_ASSESSMENT 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_GOC_ASSESSMENT)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation 初始 Neutral；对 SCP 和敌对 GOI Hostile；被 Foundation 先攻击后转 Hostile |
 | 攻击关系 | 未遭攻击前禁止主动伤害 Foundation；Foundation 先攻击后双方转 Hostile；对 SCP、敌对 GOI 和事件指定目标允许伤害；小组内部禁止友伤 |
 | 目标 | 检查3个随机目标房间，确认 SCP、敌对人员和设施状态 |
-| 系统 | 使用 Workstation、门旁终端或服务器生成的交互对象；单人持续交互20秒，其他成员可以保护 |
+| 系统 | 旧稿列 Workstation、门旁终端或服务器生成的交互对象作为备选；记载单人持续交互 20 秒、其他成员可保护。实际物件与输入方式未选定，20 秒仍是未批准的历史数值 |
 | 后续 | 完成2个目标后，Director 可以选择触发 GOI_FACILITY_ASSAULT、GOI_GOC_THAMATURGIC_STRIKE 或 GOI_GOC_BIO_RECOVERY |
 | 胜利 | 3个目标完成并至少一名成员撤离 |
 | 失败 | 全员死亡、目标房间失效或计时结束 |
 | 清理 | 删除交互对象、扫描状态、Hint 和后续事件请求 |
+
+该表保留旧规格的二目标后续事件分支和三目标撤离成功条件，不表示两者已协调。未决定的问题包括：两目标完成是否仅产生可选的 successor request、事件是否继续等待第三目标、未启动 successor 时怎样结束、三目标后的撤离和情报交接是否为同一动作，以及记录器丢失或持有人死亡怎样影响已完成记录。不得从 `EVENT_DERIVED` 字段名推导状态机。
 
 #### 原卡广播
 
@@ -834,7 +838,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE，随后前往3个异常节点 |
 | 刷新主体 | GOC 奇术攻击组（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_GOC_THAMATURGIC_STRIKE 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_GOC_THAMATURGIC_STRIKE)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对正在阻止同一异常的 Foundation Neutral；对仪式参与者和敌对 GOI Hostile |
 | 攻击关系 | 对 Foundation 默认禁止伤害，若 Foundation 先攻击或进入节点封锁范围则转 Hostile；对仪式参与者和敌对 GOI 允许伤害；小组内部禁止友伤 |
 | 目标 | 关闭3个异常节点，切断仪式或异常通道 |
@@ -895,7 +899,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | UIU（按人口编制表），使用 Tutorial 承载 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_UIU_INVESTIGATION 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_UIU_INVESTIGATION)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 未标记的 Scientist、Class-D 和平民 Neutral；Foundation 武装人员 Neutral；敌对 GOI Hostile |
 | 攻击关系 | UIU 只可主动伤害带有事件违法 Badge 的人类、敌对 GOI 和指定异常目标；对未标记人类禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
 | 目标 | 在 Entrance Zone 完成5个调查终端，每个终端需要一名 UIU 成员持续30秒 |
@@ -956,7 +960,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | CHAOS_SURFACE |
 | 刷新主体 | 混沌 Alpha 重型装备队 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_CHAOS_ALPHA_ASSAULT 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_CHAOS_ALPHA_ASSAULT)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Chaos 和 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile |
 | 攻击关系 | 对 Foundation、MTF、Scientists、SCP 和敌对 GOI 允许主动伤害；对 Chaos/Class-D 禁止伤害；小组内部禁止友伤 |
 | 目标 | 清除 Foundation 现存战斗力量 |
@@ -1016,7 +1020,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | CHAOS_SURFACE |
 | 刷新主体 | 混沌破坏小组（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_CHAOS_SABOTAGE_CELL 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_CHAOS_SABOTAGE_CELL)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Chaos 和 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile |
 | 攻击关系 | 对 Foundation、MTF、Scientists、SCP 和敌对 GOI 允许主动伤害；对 Chaos/Class-D 禁止伤害；任何玩家都可以攻击或拆除破坏装置；小组内部禁止友伤 |
 | 目标 | 从应急发电机、Intercom、HCZ_NUKE 控制台和指定门中破坏至少2个 |
@@ -1075,7 +1079,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | GRU-P 合同小组（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_GRU_P_INTERVENTION 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_GRU_P_INTERVENTION)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 刷新时随机选择 Foundation Support 或 Chaos Support，写入本次实例 |
 | 攻击关系 | Support 路线决定唯一 Hostile 阵营；未被选中的人类阵营 Neutral，携带目标物品的一方可被合同小组攻击；小组内部禁止友伤 |
 | 目标 | 回收一个指定 SCP 物品或 样板，并带到 GATE_B_SURFACE |
@@ -1135,7 +1139,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | TUTORIAL_TOWER；目标区域为 HCZ_106 |
 | 刷新主体 | 猩红之子教会（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_SCARLET_KING_RITUAL 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_SCARLET_KING_RITUAL)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 教会成员 Friendly；对 Foundation、Chaos、UIU、GOC 和其他 GOI Hostile；对 SCP 可配置 Neutral 或 Friendly |
 | 攻击关系 | 对 Foundation、Chaos、UIU、GOC 和敌对 GOI 允许主动伤害；仪式保护目标按实例配置；小组内部禁止友伤 |
 | 目标 | 将 SCP-244-A 运送并放置到 HCZ_106 指定区域 |
@@ -1197,7 +1201,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | 蛇之手（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_SERPENTS_HAND_RESCUE 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_SERPENTS_HAND_RESCUE)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对选定 SCP Friendly；对 Foundation、MTF、UIU Hostile；对 Chaos Neutral |
 | 攻击关系 | 对选定 SCP 和携带救援物品的成员禁止伤害；对 Foundation、MTF、UIU 允许主动伤害；对 Chaos 只有在受到攻击或其阻拦救援时转 Hostile；小组内部禁止友伤 |
 | 目标 | 帮助选定 SCP 到达 ESCAPE_SURFACE，或带出2个指定 SCP 物品 |
@@ -1260,7 +1264,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_B_SURFACE |
 | 刷新主体 | GOC 生物回收组（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_GOC_BIO_RECOVERY 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_GOC_BIO_RECOVERY)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对未武装 Foundation 人员 Neutral；对 SCP-049、SCP-049-2 和敌对 GOI Hostile |
 | 攻击关系 | 对 SCP-049、SCP-049-2、敌对 GOI 和抢夺 样板 的人允许主动伤害；对未武装 Foundation 人员禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
 | 目标 | 从 HCZ_049 或随机 BIO 目标房间回收 样板 |
@@ -1322,7 +1326,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE，目标房间随机选择 |
 | 刷新主体 | UIU（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 CHAIN_UIU_BIOHYBRID_RAID 的“人数、装备与独有技能”表](EVENT_DESIGN.md#CHAIN_UIU_BIOHYBRID_RAID)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对未标记 Foundation 人员 Neutral；对实验目标、敌对 GOI 和失控 SCP Hostile |
 | 攻击关系 | 对实验目标、敌对 GOI 和失控 SCP 允许主动伤害；对未标记 Foundation 人员禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
 | 第一阶段 | 在3个随机房间关闭实验终端，每个25秒 |
@@ -1344,6 +1348,8 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 
 事件 ID：FOUNDATION_NU7_CBRN
 类型：SpawnOnly/目标
+
+**状态：INDEPENDENT_EVENT_SUSPENDED（DD-01）。** 以下资格、目标与执行字段均为历史记录，不是可部署事件规格。DD-04 的角色威胁与环境危害分离仍适用。
 
 响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
 
@@ -1374,6 +1380,8 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；必要 Provider 待定。
 
+**DD-01 / DD-04 边界：** 此独立事件概念已暂停。049/049-2 的存在或数量只可作为 SCP 角色威胁事实，不能单独满足 Environmental Hazard；`CON`、`BIO` 危机标签也不等于一个可处理的环境危害实例。若未来某个获批任务需要环境条件，必须由独立、当前有效且有明确来源与范围的环境事实提供；本条不批准 profile attach、清理目标或独立重新设计。
+
 **实现切片：** Slice 0: Spawn/代号/Loadout；Slice 1: CBRN角色目标；Slice 2: 环境污染/Cleanse 边界。
 
 环境污染接口：按 §2.3.2 / 事件包运行时契约 查询 typed WorldEffect tags，净化用公开 Cleanse contract。角色数量与环境污染分开；保持本卡目标，不自动增加净化胜利条件。
@@ -1386,12 +1394,12 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | NU-7 CBRN 排下属的一支代号作战小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_NU7_CBRN 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_NU7_CBRN)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对 SCP、Chaos 和敌对 GOI Hostile |
 | 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists 和 设施 Guard 禁止伤害；小组内部禁止友伤 |
-| 玩家目标 | 处理 CON + BIO 关联的 SCP-049、SCP-049-2 和事件锁定目标 |
+| 玩家目标 | 旧稿记载为处理 CON + BIO 关联的 SCP-049、SCP-049-2 和事件锁定目标；该写法未把角色威胁与环境危害分开，随独立事件暂停保留为历史字段 |
 | 基础模式 | 没有 CBRN 专属系统时，刷新、装备和广播完成后结束事件流程 |
-| 可选系统 | CBRNProtocol 开启后，使用 Hint 显示污染目标，读取 SCP-049/SCP-049-2 状态，处理 SCP-244 雾区 |
+| 可选系统 | 旧稿记载 CBRNProtocol 可用 Hint 显示污染目标、读取 SCP-049/SCP-049-2 状态并处理 SCP-244 雾区；其中角色状态不能证明环境污染，SCP-244 也须有独立有效的环境实例事实，现均不作为已批准规则 |
 | 随机代号 | 启动时从 NATO_A 到 NATO_Z 抽取一个代号，例如 NATO_E 对应 ECHO |
 | 胜利 | 基础模式无独立胜利；CBRNProtocol 模式下，目标全部处理或至少一名成员撤离 |
 | 失败 | 启动失败或小组全灭 |
@@ -1449,7 +1457,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Alpha-1（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_ALPHA1_COMMAND 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_ALPHA1_COMMAND)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对敌对 GOI Hostile；对 SCP 按 Foundation 关系 |
 | 攻击关系 | 对敌对 GOI 和事件锁定 SCP 允许主动伤害；对 Foundation、MTF、Scientists 和 设施 Guard 禁止伤害；核弹拦截阶段只允许目标区域内的阻止动作；小组内部禁止友伤 |
 | 玩家目标 | 处理敌对人类；在核弹已 Ready/Active 时前往 HCZ_NUKE 或 SURFACE_NUKE 拦截 |
@@ -1511,7 +1519,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Beta-7（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_BETA7_BIO 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_BETA7_BIO)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | Foundation Friendly；SCP-049 和 SCP-049-2 Hostile；其他 GOI 按 Foundation 关系 |
 | 攻击关系 | 只对 SCP-049、SCP-049-2 和事件指定敌对 GOI 允许主动伤害；对 Foundation 人员禁止伤害；小组内部禁止友伤 |
 | 玩家目标 | 处理场上的 SCP-049-2，重新收容 SCP-049 |
@@ -1571,7 +1579,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | ETA-10（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_ETA10_VISUAL 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_ETA10_VISUAL)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | Foundation Friendly；相关 SCP Hostile；其他 GOI 按 Foundation 关系 |
 | 攻击关系 | 对目标 SCP 和正在破坏收容的敌对 GOI 允许主动伤害；对 Foundation 人员禁止伤害；不得把 SCP-1344 的视觉信息当作额外伤害判定；小组内部禁止友伤 |
 | 玩家目标 | 重新收容 SCP-096 或 SCP-173，减少错误触发 |
@@ -1633,7 +1641,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | Alpha-4“Pony Express”运输回收小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_ALPHA4_COURIER 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_ALPHA4_COURIER)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、Scientists 和 设施 Guard Friendly；对持有目标的敌对 GOI、目标守卫和主动阻拦者 Hostile |
 | 攻击关系 | 只对事件标记的目标守卫和敌对 GOI 允许主动伤害；对未武装 Foundation 人员和非目标平民禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
 | 玩家目标 | 回收指定异常物，完成 GATE_A_SURFACE 交接并撤离 |
@@ -1693,7 +1701,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE 或事件指定的 RANDOM_SAFE_ROOM |
 | 刷新主体 | Delta-5“Front Runners”深度掩护细胞 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_DELTA5_SWEEP 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_DELTA5_SWEEP)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation Friendly；对目标敌对 GOI 和目标守卫 Hostile；对无关人员 Neutral |
 | 攻击关系 | 只对事件标记的目标守卫、敌对 GOI 和持有目标者允许主动伤害；不因“可疑”自动扩大伤害范围；小组内部禁止友伤 |
 | 玩家目标 | 抢先取得目标物，避开无关交战，并把目标带到指定交接区 |
@@ -1754,7 +1762,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | EZ_INTERCOM |
 | 刷新主体 | Gamma-5（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_GAMMA5_AP5 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_GAMMA5_AP5)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | Foundation Friendly；敌对 GOI Hostile |
 | 攻击关系 | 对敌对 GOI 允许主动伤害；对 Foundation、人类幸存者和真实撤离路线保护对象禁止伤害；小组内部禁止友伤 |
 | 玩家目标 | 建立错误情报，保护真实撤离路线 |
@@ -1814,7 +1822,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | QRT（按人口编制表），从在线 Spectator 中选择 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_QRT 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_QRT)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | Foundation Friendly；敌对 GOI 和 SCP Hostile |
 | 攻击关系 | 对敌对 GOI 和 SCP 允许主动伤害；对 Foundation、MTF、Scientists 和 设施 Guard 禁止伤害；小组内部禁止友伤 |
 | 玩家目标 | 补充防线和保护撤离路线 |
@@ -1875,7 +1883,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_B_SURFACE，随后前往目标所在房间 |
 | 刷新主体 | Alpha-9“Last Hope”人形异常协同小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_ALPHA9_SURFACE 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_ALPHA9_SURFACE)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、Scientists 和协同目标 Friendly；对敌对 GOI、失控 SCP 和未标记人类 Hostile；协同目标不自动成为全体 SCP 的友军 |
 | 攻击关系 | 对事件标记的敌对 GOI 和失控目标允许主动伤害；对协同目标、Foundation 人员和普通幸存者禁止伤害；小组内部禁止友伤 |
 | 玩家目标 | 找到、保护并护送合作人形异常到 ESCAPE_SURFACE |
@@ -1935,7 +1943,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Tau-5“Samsara”奇术节点响应小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_TAU5_RECURSION 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_TAU5_RECURSION)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对奇术节点守卫、失控 SCP 和敌对 GOI Hostile |
 | 攻击关系 | 只对节点守卫、失控 SCP 和敌对 GOI 允许主动伤害；对无关 Foundation 人员禁止伤害；复生成员沿用同一关系矩阵；小组内部禁止友伤 |
 | 玩家目标 | 封锁或净化奇术/灵能异常节点，并在复生次数耗尽前完成节点争夺 |
@@ -1996,7 +2004,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Epsilon-11（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_E11_SWEEP 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_E11_SWEEP)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | Foundation Friendly；SCP、Chaos 和 GOI Hostile |
 | 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists、设施 Guard 和待救援人员禁止伤害；小组内部禁止友伤 |
 | 玩家目标 | 处理 D-Class、阻止 SCP 外逃、协助 Scientist 撤离 |
@@ -2057,7 +2065,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | HCZ_NUKE 或 HCZ 电梯区域 |
 | 刷新主体 | Zeta-9（按人口编制表） |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_ZETA9_MOLE_RATS 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_ZETA9_MOLE_RATS)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | Foundation Friendly；SCP、Chaos 和 GOI Hostile |
 | 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists 和 设施 Guard 禁止伤害；小组内部禁止友伤 |
 | 玩家目标 | 从地下路线进入3个指定房间并处理目标 |
@@ -2117,7 +2125,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | Psi-7“Home Improvement”异常建筑处理小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_PSI7_ENGINEERING 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_PSI7_ENGINEERING)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对异常建筑内的失控目标和主动阻拦的敌对 GOI Hostile |
 | 攻击关系 | 只对事件标记的建筑守卫、异常目标和敌对 GOI 允许主动伤害；对未标记 Foundation 人员禁止伤害；小组内部禁止友伤 |
 | 玩家目标 | 完成异常建筑勘察、隔离和封存/拆除三个阶段 |
@@ -2177,7 +2185,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | Sigma-9“Valkyries”前进空中支援标定小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_SIGMA9_RECON 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_SIGMA9_RECON)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对地表敌对 GOI、异常空中目标和事件标记守卫 Hostile |
 | 攻击关系 | 只对事件标记的地表目标允许主动伤害；未完成标定前不扩大交战范围；对 Foundation 人员禁止伤害；小组内部禁止友伤 |
 | 玩家目标 | 在标定区保持有效信号，触发一次远程空中支援，并安全撤离 |
@@ -2239,7 +2247,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | NU-7 步兵分支；按人口档位表现为排级至连级部署 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_NU7_INFANTRY_ASSAULT 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_NU7_INFANTRY_ASSAULT)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对事件标记的敌对 GOI 和武装暴乱者 Hostile；对 SCP 仅按任务标记或自卫处理 |
 | 攻击关系 | 只对事件标记的敌对 GOI、武装暴乱者和主动攻击者允许主动伤害；对未武装平民与无关 Foundation 人员禁止主动伤害；小组内部禁止友伤 |
 | 玩家目标 | 夺回指定区域，清除标记目标并完成占领计时 |
@@ -2302,7 +2310,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE 或 EZ_INTERCOM |
 | 刷新主体 | NU-7 战斗工兵排 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_NU7_ENGINEER_RESPONSE 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_NU7_ENGINEER_RESPONSE)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对破坏节点的敌对 GOI Hostile；对无关 SCP Neutral，除非其进入目标区造成威胁 |
 | 攻击关系 | 对事件标记的破坏者和目标区内主动攻击者允许主动伤害；保护操作员和未武装人员；小组内部禁止友伤 |
 | 玩家目标 | 完成两个设施节点的修复、封锁或重新上锁 |
@@ -2365,7 +2373,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE，目标为 HCZ_NUKE 或 SURFACE_NUKE |
 | 刷新主体 | NU-7 核武器专家组与近身警戒分队 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_NU7_NWS_SECURITY 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_NU7_NWS_SECURITY)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对非法操作员与进入控制区的敌对 GOI Hostile；对 SCP 仅在其威胁核武器时交战 |
 | 攻击关系 | 只对非法操作员、事件标记的控制区入侵者和主动攻击者允许主动伤害；对合法操作人员与未武装人员禁止主动伤害；小组内部禁止友伤 |
 | 玩家目标 | 控制核弹区域，完成 Warhead 锁定/取消或保护合法启动流程 |
@@ -2427,7 +2435,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | EZ_INTERCOM |
 | 刷新主体 | Mu-4“Debuggers”电子异常响应小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_MU4_CYBER_RESPONSE 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_MU4_CYBER_RESPONSE)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对篡改节点的敌对 GOI Hostile；对未标记人员 Neutral |
 | 攻击关系 | 只对事件标记的篡改者、目标守卫和主动攻击者允许主动伤害；对操作终端的无武装人员禁止主动伤害；小组内部禁止友伤 |
 | 玩家目标 | 完成两个电子节点的隔离、读取和恢复，并带回异常日志 |
@@ -2489,7 +2497,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | EZ_INTERCOM |
 | 刷新主体 | Kappa-10“Skynet”AIC 联络与网络异常小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_KAPPA10_CYBER_ANOMALY 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_KAPPA10_CYBER_ANOMALY)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对被标记的 AIC 载体、网络守卫和敌对 GOI Hostile；对普通玩家 Neutral |
 | 攻击关系 | 只对事件标记目标和主动攻击者允许主动伤害；对无关科研人员与未武装人员禁止主动伤害；小组内部禁止友伤 |
 | 玩家目标 | 隔离网络异常，完成双终端验证并取得会话控制权 |
@@ -2551,7 +2559,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Lambda-5“White Rabbits”现实稳定小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_LAMBDA5_REALITY_STABILIZATION 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_LAMBDA5_REALITY_STABILIZATION)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对节点内失控目标和敌对 GOI Hostile；对普通 SCP 按当前任务标记处理 |
 | 攻击关系 | 只对事件标记的节点守卫和主动攻击者允许主动伤害；对无关 Foundation 人员禁止主动伤害；小组内部禁止友伤 |
 | 玩家目标 | 校准两个现实节点，使设施路线恢复稳定 |
@@ -2613,11 +2621,11 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | RANDOM_SAFE_ROOMS |
 | 刷新主体 | Theta-90“Angle Grinders”拓扑调查小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_THETA90_TOPOLOGY 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_THETA90_TOPOLOGY)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对拓扑区内的失控目标和敌对 GOI Hostile；对无关人员 Neutral |
 | 攻击关系 | 只对事件标记目标和主动攻击者允许主动伤害；不因玩家进入异常房间就自动变成敌人；小组内部禁止友伤 |
-| 玩家目标 | 完成两个锚点的路线验证并关闭拓扑回路 |
-| 事件系统 | 使用白名单 RoomPair、Door 状态、AreaTrigger、路线计数和 TimerService；不运行全图随机传送或改变地图几何 |
+| 玩家目标 | 旧稿写完成两个锚点的路线验证并关闭拓扑回路；但没有定义回路或锚点如何改变玩家路径，拓扑玩法待重构 |
+| 事件系统 | 旧稿列出白名单 RoomPair、Door 状态、AreaTrigger、路线计数和 TimerService；尚未定义任何可观察的拓扑变化或路线反馈，不能据此实现路线标记搬运任务，也不以 Phase 9 提案替换正式卡 |
 | 胜利 | 两个锚点完成且拓扑回路关闭 |
 | 失败 | 锚点失效、房间被净化/核爆覆盖、路线超时或小组全灭 |
 | 清理 | 清除拓扑房间组、门状态、路线计数、Hint 和回调 |
@@ -2675,7 +2683,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | Iota-10“Damn Feds”卧底执法与证据移交小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_IOTA10_JURISDICTION 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_IOTA10_JURISDICTION)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对已授权的 Foundation 交接人员 Friendly；对无关 Foundation、Scientists 和 设施 Guard Neutral；对证据持有的敌对 GOI Hostile |
 | 攻击关系 | 只对事件标记的敌对 GOI、拒绝移交且主动攻击者允许主动伤害；对普通平民和未武装 Foundation 人员禁止主动伤害；小组内部禁止友伤 |
 | 玩家目标 | 找到证据包，确认管辖并完成地表交接/撤离 |
@@ -2737,7 +2745,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE |
 | 刷新主体 | Omega-1“Law’s Left Hand”伦理执行小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_OMEGA1_ETHICS_REVIEW 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_OMEGA1_ETHICS_REVIEW)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对未被标记的 Foundation、MTF、Scientists 和 设施 Guard Friendly；对审查目标在授权确认前 Neutral，确认后 Hostile/Restrained；对敌对 GOI 按 Foundation 关系 |
 | 攻击关系 | 只有授权确认后的审查目标、协助其逃逸的敌对人员和主动攻击者可被主动伤害；禁止无差别攻击基金会人员；小组内部禁止友伤 |
 | 玩家目标 | 核验授权、控制审查目标并完成移交或处置 |
@@ -2799,7 +2807,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | MTF_SURFACE 或 RANDOM_SAFE_ROOM |
 | 刷新主体 | Mu-13“Ghostbusters”无形异常追踪小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_MU13_INCORPOREAL 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_MU13_INCORPOREAL)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对事件标记的无形异常 Hostile；对未标记人类和普通隐身状态 Neutral |
 | 攻击关系 | 仅在异常目标处于 Exposed 状态时允许主动伤害；对无关玩家、普通 SCP 和未标记隐身者禁止主动伤害；小组内部禁止友伤 |
 | 玩家目标 | 追踪异常，建立两个锚点并在暴露窗口内完成封存/击破 |
@@ -2861,7 +2869,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | EZ_INTERCOM 或 GATE_A_SURFACE |
 | 刷新主体 | Beta-1“Cauterizers”反渗透小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_BETA1_COUNTERINFILTRATION 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_BETA1_COUNTERINFILTRATION)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 对未标记 Foundation、MTF、Scientists 和 设施 Guard Friendly；对确认的渗透者、泄密协助者和敌对 GOI Hostile；未完成核验前对嫌疑人 Neutral |
 | 攻击关系 | 只有完成核验的目标、主动攻击者和明确协助逃逸者可被主动伤害；禁止依据外观或钥匙卡单独处决；小组内部禁止友伤 |
 | 玩家目标 | 核验身份、控制渗透者、封存泄密终端并带回证据 |
@@ -3433,7 +3441,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 刷新地点 | TUTORIAL_TOWER，随后进入3个随机安全房间 |
 | 刷新主体 | Foundation、UIU、GOC 或 GOI 小组 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 CHAIN_RANDOM_CHAMBERS 的“人数、装备与独有技能”表](EVENT_DESIGN.md#CHAIN_RANDOM_CHAMBERS)；按 Target 对应人数档读取，不复制第二份装备数据。 |
 | 阵营关系 | 按实例阵营模板初始化，目标房间内的指定对象写入本次事件成员关系 |
 | 攻击关系 | RelationMatrix 随实例阵营确定；指定敌对目标可主动伤害，非目标人类初始 Neutral，遭受攻击后转 Hostile，小组内部禁止友伤 |
 | 目标池 | 激活发电机、回收 SCP 物品、关闭终端、保持区域60秒、处理指定角色 |
@@ -3553,21 +3561,23 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 
 ## 8. 实现顺序
 
-### 实现批次 0 — 事件包基础框架
+**当前优先级：** 先完成 V1 MTF 阵容精简审查。下列 E11、Beta-7 和基础框架顺序是此前的技术候选分析，现保留作历史参考，不构成当前实现批次或排期；审查结论出来后仍须逐卡确认玩法、门禁与实现授权。V2 新增 MTF 不纳入部署阵容，DD-01～07 不变。
 
-先定义/实现 EventInstance、ParticipantLease、SpawnCoordinator、LoadoutService、RelationMatrix 基础版、共用 HUD 接入、Cleanup/Rollback、EventResourceOwnership 基础版与 RuntimeHarness。解决 配置注入机制、共用 Badge、Tutorial 回合结束 等门禁；不注册 47 张生产事件。
+### 历史候选 0 — 事件包基础框架
 
-### 实现批次 1 — SpawnOnly vertical slices
+此前建议先定义 EventInstance、ParticipantLease、SpawnCoordinator、LoadoutService、RelationMatrix 基础版、共用 HUD 接入、Cleanup/Rollback、EventResourceOwnership 基础版与 RuntimeHarness。配置注入机制、共用 Badge、Tutorial 回合结束仍是门禁；本段不是当前开发任务，也不授权注册 47 张生产事件。
 
-优先 `FOUNDATION_E11_SWEEP` 的 Spawn slice、`FOUNDATION_QRT` 的 Spawn slice。先冻结其 Pending eligibility/人数门槛。再用 `GOI_CHAOS_ALPHA_ASSAULT` 的基础 Spawn slice 验证自定义承载/关系/HUD/Badge/cleanup；若实际承载不需要 Tutorial，则另用 `GOI_UIU_INVESTIGATION` 的明确 Spawn slice 验证 Tutorial，自身终端与 Chain 仍未完成。不能把 slice 成功冒充整卡 ProductionReady/完成。
+### 历史候选 1 — SpawnOnly vertical slice
 
-### 实现批次 2 — First 目标
+此前仅建议将 `FOUNDATION_E11_SWEEP` 基础 Spawn slice 作为候选纵向切片；该候选须等待 V1 MTF 阵容审查及后续单卡授权。其他阵营、Tutorial 承载和关系/HUD/Badge/cleanup 能力应由不对应暂停事件 ID 的隔离测试夹具验证。DD-02 的独立 UIU 任务前提和 DD-07 的 QRT 独立事件不进入开发计划；切片通过也不能冒充整卡 ProductionReady 或玩法完成。
 
-`FOUNDATION_BETA7_BIO`：先明确 ordinary/professional gate，使用真实 049/049-2 状态与 BIO 事实；接入 WorldEffect/Cleanse 的明确边界，目标清楚，不依赖复杂终端网络。保持原胜负设计，污染处理需独立声明，不自动扩充目标。
+### 历史候选 2 — First 目标
 
-### 实现批次 3
+此前建议审查 `FOUNDATION_BETA7_BIO`：先明确 ordinary/professional gate，使用真实 049/049-2 状态与 BIO 事实；接入 WorldEffect/Cleanse 的明确边界。该技术候选不构成当前排期；污染处理仍须独立声明，不自动扩充目标。
 
-再进入 GOC 评估、Chaos Sabotage、NU-7 CBRN、Alpha-4 与工程事件；先解决 AnyOf/事实提供器 与资源仲裁，再实现目标。
+### 后续事件门禁（不是实现批次）
+
+其余目标、System 与 Chain 卡没有获准的统一实现顺序。只有单卡玩法动作与状态、资格事实、Provider、资源所有权和清理均通过各自审查后，才可另行确定候选；本节不授权将任何卡排入生产实现。Nu-7 CBRN 独立事件按 DD-01 暂停，UIU Investigation 按 DD-02 暂缓，QRT 按 DD-07 暂停。
 
 ### Later
 
@@ -3594,9 +3604,9 @@ RXSEND 和 SCP: 5K 的数值、模型、地图、角色名称和具体实现不�
 - [SCP:SL C.A.S.S.I.E.](https://en.scpslgame.com/index.php?title=C.A.S.S.I.E.)
 - [SCP:SL Alpha Warhead](https://en.scpslgame.com/index.php?title=Alpha_Warhead)
 - [SCP:SL Keycards](https://en.scpslgame.com/index.php?title=Keycards)
-- [EXILED 官方事件文档](https://github.com/Exiled-队伍/EXILED/blob/master/docs/docs/Plugins/事件.md)
-- [EXILED 玩家 API](https://exmod-team.github.io/EXILED/api/Exiled.API.Features.玩家.html)
-- [EXILED Warhead 事件 API](https://exmod-team.github.io/EXILED/api/Exiled.事件.Handlers.Warhead.html)
+- [EXILED 官方事件文档](https://github.com/Exiled-Team/EXILED/blob/master/docs/docs/Plugins/Events.md)
+- [EXILED Player API](https://exmod-team.github.io/EXILED/api/Exiled.API.Features.Player.html)
+- [EXILED Warhead events API](https://exmod-team.github.io/EXILED/api/Exiled.Events.Handlers.Warhead.html)
 
 ---
 

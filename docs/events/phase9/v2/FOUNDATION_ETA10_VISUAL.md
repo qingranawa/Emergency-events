@@ -3,6 +3,8 @@
 > **状态：DRAFT；双分支玩法提案；独立使命与目标事实仍待评审。不是负责人批准、运行时就绪 或 Production Ready。**
 > **内容处理：REWORK｜框架策略：SHARED spawn / participant lifecycle，分支规则独立｜部署频率：SPECIALIST（提案）**
 > 日期：2026-10-11。保留正式 Event ID；本稿不修改正式卡。
+>
+> **当前状态：暂停。** 保留本稿作为历史提案；Eta-10 原方案和 Phase 9 光学隔离方向均不进入当前开发或原型队列。当前决定见 [Phase 9 工作索引](../README.md#当前负责人决定边界)。
 
 ## 1. 玩法设计
 

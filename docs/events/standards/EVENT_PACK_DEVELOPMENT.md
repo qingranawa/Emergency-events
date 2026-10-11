@@ -117,7 +117,7 @@ M05 第一事件与 事件 #2 NonSupport 可能同时活动；两个事件永远
 
 测试覆盖：AND 与 AnyOf 不混淆、事实 RoundId/失效时间、五档人口、Candidate→Start 人员/危机变化、两事件抢参与者/资源、required 步骤失败、rollback 不覆盖其他 所有者、RoundEnd/disable、M07 hook 共存、Tutorial 提前结束场景。纯逻辑、正式 server-reference build、RuntimeHarness 与真人服结果分开，后续实机流程以 [TESTING](../../current/TESTING.md) 为准。
 
-实施顺序见 EVENT_DESIGN §8：Wave 0 foundation；Wave 1 E11/QRT 与简单 Spawn slice；Wave 2 Beta-7；Wave 3 更复杂目标；Warhead/Reality/Topology/Chain 后置。不把 GOC 核弹行动作为第一张生产事件。
+当前先进行 V1 MTF 阵容精简审查；[技术规格 §8](../catalog/EVENT_TECHNICAL_SPEC.md#8-实现顺序) 中 E11、Beta-7 与基础框架只保留为历史技术候选，不构成当前实现顺序或排期。之后仍须逐卡审查资格、真实环境事实、玩法完整度与实现授权。QRT（DD-07）、独立 UIU（DD-02）和独立 Nu-7 CBRN（DD-01）不得列入开发计划；其他复杂目标没有自动排期。Warhead/Reality/Topology/Chain 仍须逐卡审查，不把 GOC 核弹行动作为第一张生产事件。
 
 CASSIE 语音令牌与显示文本相互独立，未通过目标服 cassiewords 的内容为 CASSIE_VALIDATION_PENDING；非法 voice 跳过并保留中文 Shared HUD、记录 CapabilityUnavailable，除非该卡明确 必需。物品调用以 ItemType.X 为准，数字仅版本参考，不能硬编码。
 

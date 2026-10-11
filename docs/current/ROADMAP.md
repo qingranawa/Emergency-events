@@ -37,6 +37,15 @@ M05 Scheduler 与 M03 30 秒 PERIODIC 独立。正式 Director Cadence 尚未确
 
 GOI Detector 使用 `HostileThirdPartyActive`、战斗人数、D-LRC FinalLevel 和 Foundation disadvantage，但正式 GOI runtime provider 仍是 `INTERFACE READY / PROVISIONAL`。GOI Crisis 不等于 GOI 来源 事件 自动合法。
 
+## 事件设计与阵容审查
+
+当前 47 张正式卡及其实现前置见[事件文档索引](../events/README.md)。这些是设计资料，不代表事件包已注册、Runtime Ready、Production Ready 或实服验证通过。
+
+- Eta-10 原方案与 Phase 9 光学隔离提案均暂缓；V2 新增 MTF 不纳入部署阵容。
+- 先完成[独立 V1 MTF 精简审查](../research/phase9/V1_MTF_ROSTER_REVIEW.md)，不等待 Phase 9 全部 Wave；审查建议不直接决定最终保留名单。
+- M08 保留为未来独立 Spawn Presentation 模块，本路线图不安排其开发。
+- DD-01～07 维持已批准状态，路线图与研究档案不能改写这些决定。
+
 ## M06 O4 面板
 
 M06 核心面板与二选一选择层已实现：动态 Spectator/Overwatch 资格、单 Hint、临时真实客户端 `o4vote` 输入、M05 shortlist/TIE/NO_O4 边界、有界会话和生命周期清理。它不包含 GUI/canvas、正式 事件包 或对事件执行器的控制。

@@ -49,7 +49,7 @@ SCP:SL 的核心不是“基金会刷出一支队伍，然后做完任务”，�
 - **M04.5** FDI 只表示设施秩序扰动，当前用来影响普通 SUPPORT 仲裁；不是收容级别，不可替代危机。
 - **M05** 在 M01–M04.5 事实之上筛选/选择声明式事件候选；专业响应依 Response Level、危机 Tag/Episode、人口/人员和 FacilityState。候选合格不代表会开始，更不代表每局必须出事件。
 - **M07** 拥有角色能力、HUD、modifier/effect 生命周期。已存在能力可重用；新的 MTF 技能、门/光 lease、异常环境和事件执行都必须标“提案/待验证”。
-- **M08** 预留入场演出，不属于设施控制或回合节奏机制。
+- **M08** 保留为未来独立 Spawn Presentation 模块，本轮不开发；不属于设施控制或回合节奏机制。
 
 与当前 M02、D-LRC、Crisis、M05 契约详见 [RUNTIME_CONTRACTS.md](../../current/RUNTIME_CONTRACTS.md) 与 [ARCHITECTURE.md](../../current/ARCHITECTURE.md)。设施正式数据来源尚不完整，见本目录的 [封锁响应专题](LOCKDOWN_RESPONSE_AND_TEMPO.md)。
 

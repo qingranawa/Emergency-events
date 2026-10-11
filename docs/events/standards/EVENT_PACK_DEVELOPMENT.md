@@ -2,7 +2,7 @@
 
 ## 当前边界与权威来源
 
-M05 是 `FRAMEWORK READY / PRODUCTION EVENT PACK NOT STARTED`，当前没有注册 47 张生产事件。新事件必须先通过 [EVENT_GAMEPLAY_DESIGN](EVENT_GAMEPLAY_DESIGN.md) 的设计 Gate，再由 [EVENT_DESIGN](../catalog/EVENT_DESIGN.md) 提供逐卡内容并映射成 EventDefinition 与 executor；事件玩法留在该文档，模块状态所有权留在 [ARCHITECTURE](../../current/ARCHITECTURE.md) / [RUNTIME_CONTRACTS](../../current/RUNTIME_CONTRACTS.md)。未实现的概念契约不能当现成 API。
+M05 是 `FRAMEWORK READY / PRODUCTION EVENT PACK NOT STARTED`，当前没有注册 47 张生产事件。新事件必须先通过 [EVENT_GAMEPLAY_DESIGN](EVENT_GAMEPLAY_DESIGN.md) 的设计 Gate，由 [EVENT_DESIGN](../catalog/EVENT_DESIGN.md) 提供逐卡玩家流程，再由 [EVENT_TECHNICAL_SPEC](../catalog/EVENT_TECHNICAL_SPEC.md) 映射成 EventDefinition 与 executor；模块状态所有权留在 [ARCHITECTURE](../../current/ARCHITECTURE.md) / [RUNTIME_CONTRACTS](../../current/RUNTIME_CONTRACTS.md)。未实现的概念契约不能当现成 API。
 
 完整模块职责与状态所有权以[现行架构总览](../../current/ARCHITECTURE.md)和[运行时契约](../../current/RUNTIME_CONTRACTS.md)为准，本开发指南不另设第二份模块权限表。对 事件包 来说，`Director = Decision`、`事件包 = Execution`：事件不能重算、伪造或覆盖上游事实，也不能把事件刷新冒充 M02 Major Wave。
 

@@ -53,7 +53,8 @@
 
 | 文档 | 权责 |
 |---|---|
-| [EVENT_DESIGN](../../catalog/EVENT_DESIGN.md) | 当前正式的 47 张事件卡。它们在本轮保持原样。 |
+| [EVENT_DESIGN](../../catalog/EVENT_DESIGN.md) | 当前正式的 47 张玩家运行时间线；本目录的 v2 草稿不能自动改写它。 |
+| [EVENT_TECHNICAL_SPEC](../../catalog/EVENT_TECHNICAL_SPEC.md) | 47 张卡的共通与逐卡技术字段、生产门禁和广播原稿。 |
 | [EVENT_GAMEPLAY_SAMPLES](../../samples/EVENT_GAMEPLAY_SAMPLES.md) | Phase 5 证据修订样板；历史和状态仍保持原样。 |
 | [EVENT_GAMEPLAY_DESIGN](../../standards/EVENT_GAMEPLAY_DESIGN.md) | 玩法设计 的统一规则、评分、验收门槛与 Gate。 |
 | [MISSION_IDENTITY](../../catalog/MISSION_IDENTITY.md) | 单位使命、部署理由与已记录的身份风险。 |

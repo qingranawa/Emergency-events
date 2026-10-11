@@ -394,4 +394,4 @@ Known risks / unresolved contract:
 
 ## 9. 规范维护
 
-事件 Design Rules 只定义设计审查标准。47 张事件的现状和逐卡 运行时 映射仍由 [EVENT_DESIGN](../catalog/EVENT_DESIGN.md) 管理；运行接线、owner 与公共架构由 [EVENT_PACK_DEVELOPMENT](EVENT_PACK_DEVELOPMENT.md)、[ARCHITECTURE](../../current/ARCHITECTURE.md) 和 [RUNTIME_CONTRACTS](../../current/RUNTIME_CONTRACTS.md) 管理。更新规范不得暗中改动既有事件玩法或生产代码。
+事件 Design Rules 只定义设计审查标准。47 张事件的玩家流程由 [EVENT_DESIGN](../catalog/EVENT_DESIGN.md) 管理，逐卡运行时映射由 [EVENT_TECHNICAL_SPEC](../catalog/EVENT_TECHNICAL_SPEC.md) 管理；运行接线、owner 与公共架构由 [EVENT_PACK_DEVELOPMENT](EVENT_PACK_DEVELOPMENT.md)、[ARCHITECTURE](../../current/ARCHITECTURE.md) 和 [RUNTIME_CONTRACTS](../../current/RUNTIME_CONTRACTS.md) 管理。更新规范不得暗中改动既有事件玩法或生产代码。

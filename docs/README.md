@@ -19,7 +19,7 @@
 1. **实际实现情况：**以当前源码与测试为准。文档不能证明尚未接线或未验证的能力已经存在。
 2. **模块行为、状态所有权与失败边界：**[RUNTIME_CONTRACTS.md](current/RUNTIME_CONTRACTS.md) 是规范性契约；[ARCHITECTURE.md](current/ARCHITECTURE.md) 提供系统总览；[API_REFERENCE.md](current/API_REFERENCE.md) 记录公开接口与字段。
 3. **负责人批准内容：**[EVENT_DESIGN_DECISIONS.md](events/catalog/EVENT_DESIGN_DECISIONS.md) 是 DD-01～07 的唯一决定记录。批准的是方向与边界，不代表实现已经完成。
-4. **正式事件卡内容：**[EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) 是 47 个正式 Event ID 与卡片内容的唯一目录；其内容不能覆盖已批准决定或运行时契约。
+4. **正式事件卡内容：**[EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) 是 47 个正式 Event ID 与玩家运行时间线的唯一目录；[EVENT_TECHNICAL_SPEC.md](events/catalog/EVENT_TECHNICAL_SPEC.md) 集中保存共通与逐卡技术字段。二者都不能覆盖已批准决定或运行时契约。
 5. **新事件的审查、研究与接线：**分别遵循[玩法设计规范](events/standards/EVENT_GAMEPLAY_DESIGN.md)、[事件包开发规范](events/standards/EVENT_PACK_DEVELOPMENT.md)和[研究协议](research/RESEARCH_PROTOCOL.md)。
 6. **使命身份、平衡与待办事项：**[MISSION_IDENTITY.md](events/catalog/MISSION_IDENTITY.md) 是带有未研究标记的项目工作矩阵，不是 SCP 正典或已批准阵容。[ROADMAP.md](current/ROADMAP.md)记录待决和延期事项；审计、样板与研究文件都不是决定来源。
 
@@ -47,7 +47,7 @@
 | docs/ARCHITECTURE.md、RUNTIME_CONTRACTS.md、API_REFERENCE.md、TESTING.md | docs/current/ |
 | docs/ROADMAP.md、BALANCE_TELEMETRY.md、O4_PANEL.md | docs/current/ |
 | analysis/OPEN_BALANCE_ISSUES.md | docs/current/OPEN_BALANCE_ISSUES.md |
-| docs/EVENT_DESIGN.md、EVENT_DESIGN_DECISIONS.md、MISSION_IDENTITY.md | docs/events/catalog/ |
+| docs/EVENT_DESIGN.md、EVENT_DESIGN_DECISIONS.md、MISSION_IDENTITY.md | docs/events/catalog/；EVENT_DESIGN 的共通与逐卡技术字段另见同目录 EVENT_TECHNICAL_SPEC.md |
 | docs/EVENT_GAMEPLAY_DESIGN.md、EVENT_PACK_DEVELOPMENT.md | docs/events/standards/ |
 | docs/EVENT_GAMEPLAY_SAMPLES.md | docs/events/samples/ |
 | docs/EVENT_RESEARCH_PROTOCOL.md | docs/research/RESEARCH_PROTOCOL.md |

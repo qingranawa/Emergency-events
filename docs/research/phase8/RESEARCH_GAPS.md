@@ -1,70 +1,70 @@
-# Phase 8 — Research Gaps and Non-Research Decisions
+# Phase 8 — 研究缺口与非研究决策
 
-## Purpose
+## 目的
 
-This register separates missing evidence from decisions that belong to the project or Runtime. It does not silently resolve Phase 4 question statuses, DD-01..06, or Phase 7 conclusions. Phase 4 totals remain: 2 CONFLICTING, 10 INSUFFICIENT, 26 PARTIALLY ANSWERED, 2 ANSWERED. Exact original question statuses are retained in the Phase 4 dossiers and summary. Any Phase 8 follow-up is new work and must not be inserted into the frozen Phase 4 Evidence Index without a new evidence record.
+本登记表区分缺失证据与应由项目或运行时决定的问题。它不会静默解决 Phase 4 问题状态、DD-01..06 或 Phase 7 结论。Phase 4 总数仍为：2 项矛盾（CONFLICTING）、10 项证据不足（INSUFFICIENT）、26 项部分回答（PARTIALLY ANSWERED）、2 项已回答（ANSWERED）。原始问题状态仍保留在 Phase 4 档案和摘要中。Phase 8 后续工作属于新增研究；没有新的证据记录时，不得插入冻结的 Phase 4 证据索引。
 
-## Phase 4 questions still conflicting
+## Phase 4 中仍相互矛盾的问题
 
-| Question | Why it matters | Existing evidence | Missing evidence | Best source / next validation | Stop condition |
+| 问题 | 重要性 | 现有证据 | 缺少的证据 | 最佳来源 / 后续验证 | 停止条件 |
 |---|---|---|---|---|---|
-| E11 Q1 — Should ordinary MTF receive more late-game objective direction? | Determines whether E11 remains free-form response or gains optional mission cues. | Conflicting individual views on extra goals vs partial-information immersion. Phase4 E11 dossier; Phase8 P8-COMM-001. | Comparable play sessions, unfamiliar-reader comprehension, retention/participation measures. | Controlled target-server sessions with a short brief vs no brief, plus interviews across waves. | Stop after a few comparable server runs reveal whether cues change first action without reducing vanilla play; if still mixed, keep objective optional. |
-| Blackout Q1 — Does darkness create useful atmosphere or mainly frustration/advantage? | Scope and duration determine whether incident preserves agency or becomes a vision penalty. | Historical/community comments show both horror appeal and navigation/agency complaints. Phase4 Blackout dossier; P8-COMM-008/009. | Current 14.2.x first-person footage, map visibility, flashlight use, SCP/human advantage under controlled duration. | Full round recording and post-round feedback with active/no 079, local/global variants. | Stop after target build and representative map establish safe visibility/agency bounds; keep uncertain preference as a project choice. |
+| E11 Q1 — 普通 MTF 后期是否需要更多目标指引？ | 决定 E11 是保持自由应对，还是获得可选任务提示。 | 个别玩家对额外目标与保留部分信息之间看法相反。Phase 4 E11 档案；Phase 8 P8-COMM-001。 | 可比较的游玩局、陌生读者理解情况、留存 / 参与指标。 | 在目标服务器对比有简短简报与无简报的受控局，并采访不同波次玩家。 | 若少数几次可比的服务器运行能说明提示是否改变玩家第一步行动且不压缩原版玩法，即停止；若仍意见分歧，保持目标可选。 |
+| Blackout Q1 — 黑暗带来有效氛围，还是主要造成挫败 / 优势？ | 范围和时长决定事故是保留行动自主性，还是变成视野惩罚。 | 历史 / 社区评论同时提到恐怖氛围与导航 / 自主性问题。Phase 4 Blackout 档案；P8-COMM-008/009。 | SCP:SL 14.2.x 第一人称录像、地图可见性、手电筒使用、受控时长下 SCP / 人类双方的优势。 | 完整回合录像和局后反馈，比较有 / 无活动 079、局部 / 全局变体。 | 在目标构建和代表性地图中确定安全的视线 / 自主性边界后停止；偏好仍不确定时交由项目决定。 |
 
-## Phase 4 questions still insufficient
+## Phase 4 中仍证据不足的问题
 
-| Question | Why it matters | Existing evidence | Missing evidence | Best source / query or validation | Stop condition |
+| 问题 | 重要性 | 现有证据 | 缺少的证据 | 最佳来源 / 查询或验证 | 停止条件 |
 |---|---|---|---|---|---|
-| E11 Q3 — Are particular routes/target timing fair? | Standard-response map flow and travel time. | Wiki maps/zones only; no EE route telemetry. | Current target-map walk time, crowd/choke behavior. | Real test server, each production map/config; route walk plus adversarial run. | Stop when supported route constraints are recorded for maps in scope; otherwise mark map-specific. |
-| Nu-7 Q3 — Does a two-player carry loop have value / viable minimum? | The original profile proposal could reduce to a fragile courier. | No matched player/server instance. | Minimum team size and alternate action requirements. | Two-player and larger-team adversarial playtest only if owner reopens an independent concept; DD-01 currently suspends it. | Do not research while suspended; reopen only after a separately approved design question. |
-| Nu-7 Q6 — Is there a server practice for specialist CBRN carry/escort and anti-stall? | Determines whether carrying can be contestable without hiding the target. | Generic transport and item precedents only. | Comparable CBRN scenario, loss/recovery and player outcomes. | Public full match recordings or direct operator interview after approved Nu-7 concept. | Stop after specific comparable play evidence or document unavailable. |
-| Nu-7 Q8 — How often should specialist reinforcement appear? | Frequency can dilute E11 or make specialist identity routine. | Opposing individual wave views. | Multi-server frequency, population and acceptance evidence. | Server config/changelog plus player data across server styles. | Research cannot set EE frequency without project policy; use evidence only to bound tradeoffs. |
-| UIU Q2 — Do investigation branches exist in mature server play? | Whether a staged evidence chain has a proven play pattern. | One UIU wave discussion is not investigation evidence. | Full investigation gameplay and observed branch decisions. | Public full event recordings or operator docs after DD-02 is reopened. | Do not undertake while independent UIU event is deferred unless owner authorizes research for a new premise. |
-| UIU Q3 — Do short evidence interactions fit SL tempo? | Long reading/terminal activity can conflict with fast FPS combat. | No user test; Phase4 suggested short text/physical action. | Novel-reader comprehension and in-round time/attention. | Unfamiliar-reader walk-through first, then a test server only if premise approved. | Stop after test shows whether one short clue/action is understood; not a population preference study. |
-| UIU Q7 — Can players be required to surrender a custom evidence object? | Affects authority, opposition, counterplay and potential abuse. | Lore does not grant blanket authority; no server rule precedent researched. | Server policy and player reaction to requests/compulsion. | Specific server's rules/operator interview; project policy review before playtest. | Owner decides permissible authority; external practice cannot approve coercion. |
-| UIU Q8 — How does UIU/custom faction affect Round End and participant release? | Tutorial/Winner/faction lifecycle can prolong or misdeclare the round. | Official Tutorial/round pages are limited; no accessible server proof. | Current API/source path and actual server end behavior. | Runtime source review plus isolated live server test; not internet preference research. | Stop only when implementation and live Round End behavior are observed on target build. |
-| Blackout Q4 — Can players understand/locate a non-forcing response? | Determines whether incident has agency without mandatory waypoint. | No current server test of optional clues. | Blind player route choice and clue comprehension. | Read test, then gameplay observation with no forced objective marker. | Stop after unfamiliar players locate or appropriately ignore the incident without HUD map dump. |
-| Blackout Q7 — Can no-response expiry differ clearly from success? | A no-action branch must not accidentally reward inaction. | No player study of the exact design. | Player comprehension of failure/expiry and world state. | Target server test with separate success/failure/expiry messaging and outcome observation. | Stop after testers distinguish states and no branch stalls vanilla round. |
+| E11 Q3 — 特定路线 / 目标时机是否公平？ | 常规响应的地图流程与行进时间。 | 只有 Wiki 地图 / 区域信息；没有 EE 路线遥测。 | 目标地图当前行走时间、拥挤和狭窄路口行为。 | 对每张生产地图 / 配置使用真实测试服务器；实走路线并进行对抗测试。 | 记录适用地图的路线约束后停止；否则标注为地图专属问题。 |
+| Nu-7 Q3 — 两人运输循环是否有价值 / 可行的最低人数是多少？ | 原始 配置 方案可能退化成脆弱的快递员玩法。 | 没有可比较的玩家 / 服务器实例。 | 最低队伍人数与替代行动要求。 | 只有负责人重开独立概念后，才测试两人及更大队伍的对抗玩法；DD-01 当前仍暂停该方向。 | 暂停期间不研究；只有负责人另行批准设计问题后才重开。 |
+| Nu-7 Q6 — 是否有专业 CBRN 运输 / 护送和防拖局的服务器先例？ | 决定运输能否被争夺且不必隐藏目标。 | 只有泛化运输与物品先例。 | 可比较的 CBRN 场景、丢失 / 找回方式和玩家结果。 | Nu-7 概念获批后，查公开完整对局录像或直接访谈运营者。 | 找到具体可比玩法证据或确认无法获取后停止。 |
+| Nu-7 Q8 — 专业增援应以多高频率出现？ | 频率过高可能削弱 E11 身份，或让专业单位变成常规。 | 个别玩家对波次的意见相反。 | 多服务器频率、人口与接受度证据。 | 不同服务器风格的配置 / 更新日志与玩家数据。 | 研究不能替 EE 制定频率政策，只能用于限定利弊。 |
+| UIU Q2 — 成熟服务器中是否存在调查分支玩法？ | 判断分阶段证据链是否有已验证玩法模式。 | 一则 UIU 波次讨论不能作为调查玩法证据。 | 完整调查玩法和可观察的分支决策。 | DD-02 重开后查公开完整活动录像或运营文档。 | 独立 UIU 事件暂缓期间不开展；除非负责人批准为新前提研究。 |
+| UIU Q3 — 短证据交互是否适合 SCP:SL 节奏？ | 长时间阅读 / 操作终端可能与快速 FPS 战斗冲突。 | 没有用户测试；Phase 4 建议短文本 / 实体动作。 | 非研究者理解程度和回合内耗时 / 注意力。 | 先做陌生读者复述，再仅在前提获批后进行服务器测试。 | 测试能说明玩家是否理解一个简短线索 / 动作后停止；不扩展为总体偏好调查。 |
+| UIU Q7 — 是否能要求玩家交出自定义证据物品？ | 涉及权限、对抗、反制和滥用风险。 | 原著没有授予一概适用的权限；未研究服务器规则先例。 | 服务器政策以及玩家对请求 / 强制交出的反应。 | 查询具体服务器规则并访谈运营者；游玩测试前先由项目审查政策。 | 可接受的权限由负责人决定；外部实践不能批准强制手段。 |
+| UIU Q8 — UIU / 自定义阵营如何影响 回合 End 与参与者释放？ | Tutorial / 胜者 / 阵营生命周期可能拖延或误判回合结束。 | 官方 Tutorial / 回合页面有限；没有可访问的服务器证据。 | 当前 API / 源码路径与真实服务器结束行为。 | 审查运行时源码，并在隔离服务器上实测；这不是网络偏好研究。 | 在目标构建上观察实现和实测 回合 End 行为后才可停止。 |
+| Blackout Q4 — 玩家能否理解 / 找到非强制响应方式？ | 决定没有强制路标时事件是否仍有自主性。 | 没有可选线索的当前服务器测试。 | 盲测玩家的路线选择和线索理解。 | 先做读者测试，再观察没有强制目标标记的实战。 | 陌生玩家能找到或合理忽略事故，且无需 HUD 倾倒大量信息后停止。 |
+| Blackout Q7 — 无人响应时到期，能否与成功明确区分？ | 无行动分支不应意外奖励不作为。 | 没有对该具体设计的玩家研究。 | 玩家对失败 / 到期和世界状态的理解。 | 在目标服务器测试，并分开呈现成功 / 失败 / 到期消息，观察实际结果。 | 测试者能区分状态且任何分支都不拖住原版回合后停止。 |
 
-## Cross-cutting external evidence gaps
+## 跨领域外部证据缺口
 
-### CHINESE COMMUNITY COVERAGE GAP
+### 中文社区覆盖缺口
 
-Chinese searches used public terms for 特殊九尾狐、自定义阵营、服务器事件、特殊复活、停电、感染、活动服 and plugins. Accessible results were mainly public plugin documentation, server rules/listings and a translated developer feature. One Bilibili video page returned an internal access error; title/snippet/thumbnail were not used as evidence. No comparable sample of Chinese players discussing the same event loop was found. Do not infer cultural differences.
+中文检索使用了“特殊九尾狐”“自定义阵营”“服务器事件”“特殊复活”“停电”“感染”“活动服”和插件等公开关键词。可访问结果主要是插件文档、服务器规则 / 列表，以及一篇介绍开发者项目的文章。一个 Bilibili 视频页面返回内部访问错误；没有将标题 / 摘要 / 缩略图作为证据。未找到讨论相同事件玩法循环的可比较中文玩家样本。不得推断文化偏好差异。
 
-### SERVER OPERATIONS EVIDENCE GAP
+### 服务器运营证据缺口
 
-Public repositories/announcements establish that a feature was described or coded, not that it was deployed continuously, understood, balanced or retained after feedback. Missing: complete round videos, deployment frequency, concurrent wave counts, average round duration, event abandonment, player interview, and revision/changelog after failures. A single server cannot define “best practice.”
+公开仓库 / 公告只能证明功能曾被描述或编码，不能证明它持续部署、被玩家理解、平衡良好或在反馈后保留。缺少完整回合录像、部署频率、并发波次数、平均回合时长、事件弃玩率、玩家访谈以及失败后修订 / 更新记录。单个服务器不能定义“最佳实践”。
 
-### 14.2.7 behavior validation gap
+### 14.2.7 行为验证缺口
 
-14.2.7 was the newest official release found at access, but official Wiki mechanics pages are not pinned to that build and no target EE test server was identified. The exact map, item drop, 079/door/light behavior, visibility and Tutorial lifecycle must be verified on the actual intended server. Historical community claims are not converted into current mechanics.
+检索时能确认 SCP:SL 14.2.7 是最新官方版本，但官方 Wiki 机制页面没有锁定该构建版本，也未找到 EE 目标测试服务器。确切地图、物品掉落、079 / 门 / 灯行为、可见性和 Tutorial 生命周期必须在预定服务器验证。不得把历史社区说法改写成当前机制事实。
 
-### Lore coverage gap
+### 原著覆盖缺口
 
-MTF/GOI hubs provide a useful cross-unit overview, but a Hub is not a representative collection of every story or canon. Specific group doctrines (GRU-P, Scarlet-aligned groups), QRT, Alpha-9 and high-concept capability limits need article/story-specific checking if a card depends on them. This pass checked SCP-3673 and SCP-1730 for Zeta-9/Tau-5 only as case studies. Do not use their special scenes as universal rules.
+MTF / GOI Hub 便于跨单位总览，但 Hub 不能代表每篇故事或每种 canon。若卡片依赖特定组织原则（GRU-P、猩红相关组织）、QRT、Alpha-9 或高概念能力边界，需查具体文章 / 故事。本轮只将 SCP-3673 和 SCP-1730 作为 Zeta-9 / Tau-5 个案研究。不得把特殊场景当成普遍规则。
 
-### High-concept play gap
+### 高概念玩法缺口
 
-No public evidence located that measures player comprehension, fairness, safe map behavior or novelty decay for the EE's exact topology, reality, AIC, incorporeal, rift, memetic or custom ritual loops. External technical precedent for plugins does not prove that a target effect exists in current EE or will be fun.
+没有找到公开证据衡量 EE 特定拓扑、现实、AIC、无形实体、裂隙、Memetic 或自定义仪式玩法循环的理解度、公平性、地图安全性或新鲜感衰减。外部插件技术先例不能证明目标效果已存在于当前 EE，也不能证明它会有趣。
 
-## Project decision, Runtime decision and Live validation (not internet research)
+## 项目决策、运行时决策与实服验证（非网络研究）
 
-| Issue | Type | Why research cannot decide it | Next action |
+| 问题 | 类型 | 研究无法决定的原因 | 后续行动 |
 |---|---|---|---|
-| Reopen Nu-7 CBRN independent event or UIU Investigation | PROJECT DECISION | DD-01/02 already approve suspension/deferment; research does not reverse approval. | Reopen only by explicit Owner request. |
-| Cross-event D-Class / faction handling policy | PROJECT DECISION | Lore and server precedent do not establish this project's desired player permissions. | Separate owner decision if a consistent policy is needed. |
-| Warhead, Omega-1, Beta-1, UIU authority | PROJECT DECISION + DESIGN | External source cannot grant Site-02/round permission or determine who is justified. | State authorized premise and limits before objective design. |
-| M05 Conditions, Crisis AND, mission facts, Professional Response eligibility | RUNTIME DECISION | Current API/compiler constraints and Provider facts decide expression, not server examples. | Source-contract review; keep AnyOf and new Provider pending. |
-| ParticipantLease / M02 / Tutorial Round End / custom faction | RUNTIME DECISION + LIVE VALIDATION | Must inspect implementation and observe actual round lifecycle. | Trace source, then isolated server test. |
-| Item identity/custody and recovery | RUNTIME DECISION | Vanilla pickups do not provide EE serial/custody contract. | Define identity, owner, drop, recovery and expiry; inspect current APIs. |
-| Door/Light/079/resource ownership and Blackout slot/concurrency | RUNTIME DECISION + LIVE VALIDATION | Current ownership/precedence/slot policy is not derived from public plugin examples. | Define event instance lease and validate with active 079, exit routes and parallel events. |
-| WorldEffect presentation / Cleanse entry | RUNTIME DECISION + LIVE VALIDATION | Source says current service exists, but player-facing visibility and usable interaction need current EE source/server. | Read current service and inspect actual room/prompt in test server. |
-| Event outcome vs vanilla winner | PROJECT/RUNTIME | DD-06 fixed boundary; concrete adapters and rare exception approval remain separate. | Preserve four distinct outcome states; never assign vanilla winner by event default. |
+| 重开 Nu-7 CBRN 独立事件或 UIU Investigation | 项目决策 | DD-01/02 已批准暂停 / 延期；研究不会推翻批准。 | 只有负责人明确要求后才重开。 |
+| 跨事件 D-Class / 阵营处理政策 | 项目决策 | 原著和服务器先例不能决定本项目希望赋予玩家哪些权限。 | 若需要统一规则，由负责人单独决定。 |
+| Warhead、Omega-1、Beta-1、UIU 权限 | 项目决策 + 设计 | 外部来源不能授予 Site-02 / 回合操作权限，也不能决定谁有理。 | 设计目标前先写明获批前提和限制。 |
+| M05 条件、Crisis AND、任务事实、Professional Response 资格 | 运行时决策 | 条件表达由当前 API / 编译器约束和 Provider 事实决定，不能参考服务器示例自行推断。 | 审查源码契约；AnyOf 和新 Provider 仍列为待定。 |
+| ParticipantLease / M02 / Tutorial 回合结束 / 自定义阵营 | 运行时决策 + 实服验证 | 必须检查实现并观察真实回合生命周期。 | 追踪源码，再在隔离服务器测试。 |
+| 物品身份 / 保管权与找回 | 运行时决策 | 原版 Pickup 没有 EE 序列号 / 保管权契约。 | 定义身份、所有者、掉落、找回和到期；检查当前 API。 |
+| Door / Light / 079 / 资源所有权及 Blackout 名额 / 并发 | 运行时决策 + 实服验证 | 公开插件示例不能决定当前所有权 / 优先级 / 名额政策。 | 定义 EventInstance 租约，并在 079 活动、出口路线和并行事件下验证。 |
+| WorldEffect 呈现 / Cleanse 交互 | 运行时决策 + 实服验证 | 源码显示当前有服务，但玩家可见性和可用交互需检查 EE 当前源码 / 服务器。 | 读当前服务，并在测试服务器查看真实房间提示 / 交互。 |
+| 事件结果与原版胜者 | 项目 / 运行时 | DD-06 已固定边界；具体适配器和 Rare 例外批准是另外的问题。 | 保留四种不同结果状态；不得默认由事件指定原版胜者。 |
 
-## Stop conditions
+## 停止条件
 
-- A specific fact question stops when an authoritative page directly answers the narrow fact; version details still need a server build check.
-- A preference question stops only when the sample is adequate for its claim; otherwise record insufficient evidence rather than search indefinitely.
-- If sources conflict, preserve both and shift the issue to a scoped project choice or controlled validation.
-- Do not reopen broad external research before a concrete Phase 9 design question identifies which evidence would change.
+- 特定事实问题在权威页面直接回答窄问题时停止；版本细节仍需检查目标服务器构建。
+- 偏好问题只有样本足以支撑结论时才停止；否则记录证据不足，不要无限搜索。
+- 来源冲突时保留双方证据，并把问题交给明确范围的项目选择或受控验证。
+- 在具体 Phase 9 设计问题指出哪些证据会改变设计前，不要重开宽泛外部研究。

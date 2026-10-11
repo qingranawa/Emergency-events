@@ -1,50 +1,50 @@
-# Phase 8 — Facility and System Event Findings
+# Phase 8 — 设施与系统事件发现
 
-## Baseline and evidence boundary
+## 基线与证据边界
 
-Latest official release found at access was SCP:SL **14.2.7** (30 May 2026; P8-SL-001). The official Wiki pages opened for mechanics are maintained and are not build-pinned. They establish the described native systems, but exact timing, visibility, door types, API behavior and server build must be verified on the target test server. Relevant records: P8-SL-002..008; prior Phase 4 SL-003/005/006/007/014; approved DD-05 and DD-06.
+检索时能确认的最新官方版本为 SCP:SL **14.2.7**（2026 年 5 月 30 日；P8-SL-001）。本研究打开的官方 Wiki 机制页面持续维护，未锁定到具体构建版本。页面能支持下列原版系统的概述；具体时序、可见性、门类型、API 行为和目标服务器版本仍须在目标测试服务器验证。相关记录：P8-SL-002..008、Phase 4 SL-003/005/006/007/014，以及已批准的 DD-05 和 DD-06。
 
-## Native mechanism findings
+## 原版机制发现
 
-| Native anchor | Confirmed page-level behavior | Design consequence |
+| 原版机制锚点 | 页面确认的行为 | 设计影响 |
 |---|---|---|
-| MTF / Chaos respawn | Native reinforcement uses a Respawn token flow from Spectator population; details vary by server configuration and wave mode. P8-SL-002 / Phase 4 SL-003. | A custom event wave consumes or redirects real waiting players unless the runtime explicitly defines otherwise. Count normal-wave delay on the target server; public pages do not quantify EE impact. |
-| Generator / Emergency Power Station | Three Emergency Power Stations in HCZ are part of SCP-079 containment: access/start triggers an opposed sequence and notification to 079. They are not ordinary building electrical repair. P8-SL-003 / Phase 4 SL-006. | `SYSTEM_GENERATOR_CASCADE` cannot use native Generator as generic power restoration. If Generator state is touched, it is a change to 079 containment facts and must be treated as real round state, not a temporary light switch. |
-| SCP-079 / blackout / doors | Native 079 has room/area blackout and door control capabilities. P8-SL-004 / Phase 4 SL-007. | An EE blackout or door override overlaps with native 079 resources. Design cannot assume exclusive ownership, and a script must not impersonate or silently override active 079 behavior. |
-| Victory conditions | Native round outcomes derive from original team/state conditions; the public page lists winner inputs and excludes 049-2 as “living SCP” for that calculation. P8-SL-005 / Phase 4 SL-014. | Event objective success, event lifecycle, participant exit and vanilla winner remain separate under DD-06. Tutorial/custom team Round End behavior remains unverified. |
-| Decontamination | Native LCZ decontamination announces and closes the zone as the round space compresses. P8-SL-007. | This is not a reversible generic bio timer. An event that triggers it must accept its real irreversible consequence and provide evacuation readability; cleanup must not pretend the zone reopened. |
-| Warhead | Native Alpha Warhead can destroy underground facility and force Surface evacuation. P8-SL-008. | Treat detonation and state changes as irreversible world facts; event success cannot assign a vanilla winner. Objective permissions must be resolved before active use. |
-| Rooms / zones / route | Official maps divide LCZ/HCZ/EZ/Surface and have a real movement/visibility layout; map travel time and route reachability are build/map-dependent. Phase 4 SL-005 and sample live-validation gaps. | Randomized room objectives, three-zone search and long transport require actual map-path testing; no universal duration can be inferred from Wiki layout alone. |
-| Pickup / inventory | Inventory and world objects are native; original items can be held and moved. Details of death/drop/recovery are referenced in Phase 4 SL-010, not inferred from P8-SL-006 alone. | EE custody identity, custom item tracking and anti-hide/recovery are not vanilla contracts. Treat them as separate runtime dependencies. |
+| MTF / Chaos 增援 | 原版增援从 Spectator 人群中按 Respawn token 流程选择玩家；细节会随服务器配置和波次模式变化。P8-SL-002 / Phase 4 SL-003。 | 除非运行时另有明确定义，自定义事件波次会消耗或转移真实等待增援的玩家。应在目标服务器记录普通波次延迟；公开页面没有量化 EE 的影响。 |
+| Generator / Emergency Power Station | HCZ 内三个 Emergency Power Station 属于 SCP-079 收容流程：访问 / 启动会触发对抗序列并通知 079。它们不是普通建筑电力维修设施。P8-SL-003 / Phase 4 SL-006。 | `SYSTEM_GENERATOR_CASCADE` 不能把原版 Generator 当作通用电力恢复目标。若操作 Generator 状态，就会改变 079 收容事实，应视为真实回合状态，而不是临时灯光开关。 |
+| SCP-079 / 黑障 / 门 | 原版 079 能控制房间 / 区域黑障与门。P8-SL-004 / Phase 4 SL-007。 | EE 黑障或门覆盖会与原版 079 的资源重叠。设计不能假设独占权，脚本也不能冒充 079 或静默覆盖仍在活动的 079 行为。 |
+| 胜利条件 | 原版回合结果由原生阵营 / 状态条件决定；公开页面列出胜负判断输入，并指出 049-2 不计作该判断中的“存活 SCP”。P8-SL-005 / Phase 4 SL-014。 | 按 DD-06，事件目标是否成功、事件生命周期、参与者退出和原版胜者必须分开处理。Tutorial / 自定义阵营对 回合 End 的行为仍未验证。 |
+| Decontamination | 原版 LCZ 去污流程会播报并关闭区域，随之压缩回合空间。P8-SL-007。 | 这不是可逆的通用生化计时器。触发该状态的事件必须接受其真实且不可逆的后果，清楚呈现疏散信息；清理时不得假装区域已经重新开放。 |
+| Warhead | 原版 Alpha Warhead 可以摧毁地下设施并迫使玩家撤至 Surface。P8-SL-008。 | 爆炸和状态变化应视为不可逆的世界事实；事件成功不能自行指定原版胜者。启用前必须明确目标操作权限。 |
+| 房间 / 区域 / 路线 | 官方地图划分 LCZ / HCZ / EZ / Surface，并具有真实的移动与视线布局；地图行进时间和路线可达性取决于地图 / 构建。另见 Phase 4 SL-005 与样板实服验证缺口。 | 随机房间目标、跨三区搜索和长距离运输需要实测地图路线；不能仅凭 Wiki 地图信息推导通用时长。 |
+| 拾取 / 库存 | 库存和世界物品是原版机制；原版物品可以被携带和移动。死亡后掉落 / 找回的细节引用 Phase 4 SL-010，不仅凭 P8-SL-006 推断。 | EE 的物品保管权身份、自定义物品追踪、防隐藏 / 找回均不是原版契约，应视为独立运行时依赖。 |
 
-## System / chain event mapping
+## 系统型与链式事件映射
 
-| Event ID | Native anchor and finding | Design implication | Open dependency |
+| 事件 ID | 原版机制锚点与发现 | 设计影响 | 未解决依赖 |
 |---|---|---|---|
-| `SYSTEM_ARI_DOOR_OVERRIDE` | Real door state is a navigation/control resource; native 079 also operates doors. P8-SL-004. | Can be a bounded M05 gameplay profile, but lock/unlock changes a real route and must not trap players or suppress native 079. | Door lease/priority/safe-exit arbitration; no current EE lease assumed. |
-| `SYSTEM_ARI_LIGHTS` | Darkness is an existing facility effect and 079 action. Community response to blackout is split (P8-COMM-008/009). | Prefer local and bounded scope as a design hypothesis; no evidence proves exact scope/duration is best. | Light lease, 079 coexistence, map visibility testing. |
-| `SYSTEM_EMERGENCY_EVACUATION` | Native Escape, Surface and Warhead are actual world states (P8-SL-005/008). | Define who is asked to leave and how this differs from vanilla end/winner; do not make every player stop play without a premise. | Participant scope, Escape adapter, Round End integration. |
-| `SYSTEM_079_FACILITY_TAKEOVER` | Native 079 already controls doors/lights/blackout. P8-SL-004. | A second “079” incident risks duplicating/overriding an active playable SCP; either define non-079 cause and affected resources or reconcept. | Resource arbitration and attribution. |
-| `SYSTEM_DECONTAMINATION_OVERRIDE` | Native LCZ decontamination is an advancing irreversible round state. P8-SL-007. | Use only if the event premise accepts closure and real player evacuation; don't reset decon during cleanup. | Trigger permission, evacuation boundary, DD-06 integration. |
-| `SYSTEM_GENERATOR_CASCADE` | Generator is part of 079 containment, not generic electric supply. P8-SL-003/004. | Existing “activate generators to repair lights/power” framing is contradicted by native semantics; select a distinct facility incident representation or suspend. | New event-specific recovery representation, object visibility and ownership. |
-| `SYSTEM_POCKET_RIFT` | Native rooms, doors and traversal are real; the two-point teleport phenomenon is custom. P8-LORE-004 offers a story-level topology example, not runtime support. | If retained, the anomaly must be visible/avoidable and safe; “room teleport” is not an assumed native feature. | Custom phenomenon provider, safe teleporting and map validation. |
-| `SYSTEM_MEMETIC_BROADCAST` | Shared HUD, CASSIE/Radio are information channels, not proof of a real memetic effect. P8-LORE-003; runtime shared HUD contract. | False information cannot be a free-form UI lie with no evidence path; players need a perceivable and testable information hazard source. | Source facts, information presentation, Shared HUD channel and CASSIE availability. |
-| `SYSTEM_DEADMAN_SWITCH` | Warhead is a real, high-impact world state. P8-SL-008. | Decide authorized controller, cancellation and what “success” changes before implementing; participant death must not silently become vanilla victory. | Controller/authorization facts, Warhead adapter and DD-06 outcome contract. |
-| `CHAIN_RANDOM_CHAMBERS` | Uses mixed native objects (rooms, Generator, items) plus random task pool and event-specific participant rules. | Randomness does not make several incompatible mission loops one event; preserve only if the goal and allowed objective pool form one coherent scenario. | Provider pool, participant lease, M02, cleanup, round end. |
-| `CHAIN_FACILITY_BLACKOUT` | Native 079 can blackout/control doors; original Generator is a containment objective. P8-SL-003/004. | Under DD-05 remain an M05-managed Event with Facility Incident Gameplay Profile. It is not a new Director category, not an “all players repair power” objective, and does not block native Round End. | Slot/concurrency, Door/Light/079 arbitration, recovery object, duration and real visibility validation remain open. |
+| `SYSTEM_ARI_DOOR_OVERRIDE` | 真实门状态是导航 / 控制资源；原版 079 也能控制门。P8-SL-004。 | 可以作为有界的 M05 玩法 配置，但锁门 / 开门会改变真实路线，不得困住玩家或压制原版 079。 | 门资源租约、优先级和安全出口仲裁；目前不能假设 EE 已有门租约。 |
+| `SYSTEM_ARI_LIGHTS` | 黑暗是已存在的设施效果，也是 079 能力。社区对黑障的反馈相反（P8-COMM-008/009）。 | 可将局部、有界范围作为设计假设；目前没有证据能证明某一范围 / 时长最优。 | 灯光租约、与 079 共存、地图可见性测试。 |
+| `SYSTEM_EMERGENCY_EVACUATION` | 原版 Escape、Surface 和 Warhead 都是真实世界状态（P8-SL-005/008）。 | 明确要求谁撤离、与原版结束 / 胜者有何不同；没有合理前提时，不能让所有玩家停止正常游玩。 | 参与者范围、Escape 适配器、回合 End 接入。 |
+| `SYSTEM_079_FACILITY_TAKEOVER` | 原版 079 已能控制门 / 灯光 / 黑障。P8-SL-004。 | 第二个“079”事件可能重复或覆盖一个正在游玩的 SCP；应说明非 079 的原因和受影响资源，或重构概念。 | 资源仲裁与归因。 |
+| `SYSTEM_DECONTAMINATION_OVERRIDE` | 原版 LCZ 去污是持续推进且不可逆的回合状态。P8-SL-007。 | 仅在事件前提接受区域关闭和真实玩家疏散时使用；清理时不要重置去污。 | 触发权限、疏散边界、DD-06 接入。 |
+| `SYSTEM_GENERATOR_CASCADE` | Generator 属于 079 收容，而非通用电力供应。P8-SL-003/004。 | 现有“启动发电机以修复灯光 / 电力”的表述与原版语义冲突；应改用独立的设施事故表现，或暂停该方向。 | 新的事件专用恢复表现、对象可见性和归属。 |
+| `SYSTEM_POCKET_RIFT` | 原版房间、门和移动路线是真实机制；两点间传送现象属于自定义机制。P8-LORE-004 有故事层面的拓扑先例，但不代表运行时支持。 | 若保留，异常必须可见、可规避且安全；不能假设“房间传送”是原版功能。 | 自定义现象提供器、安全传送与地图验证。 |
+| `SYSTEM_MEMETIC_BROADCAST` | Shared HUD、CASSIE / Radio 是信息渠道，不代表真实模因效应。P8-LORE-003；另见现行 Shared HUD 契约。 | 不能让 UI 任意撒谎而无证据来源；玩家需要能感知、能检验的信息危害源。 | 来源事实、信息呈现、Shared HUD 渠道与 CASSIE 可用性。 |
+| `SYSTEM_DEADMAN_SWITCH` | Warhead 是真实且影响很大的世界状态。P8-SL-008。 | 实施前决定有权操作的人、取消条件，以及“成功”会改变什么；参与者死亡不能静默地变成原版胜利。 | 控制者 / 授权事实、Warhead 适配器和 DD-06 结果契约。 |
+| `CHAIN_RANDOM_CHAMBERS` | 混用原版对象（房间、Generator、物品）与随机目标池和事件专属参与者规则。 | 随机性不能把多个互不相容的任务循环变成一个统一事件；只有目标和可选目标池组成连贯场景时才应保留。 | Provider 目标池、参与者租约、M02、清理、回合 End。 |
+| `CHAIN_FACILITY_BLACKOUT` | 原版 079 可以控制黑障 / 门；原版 Generator 是收容目标。P8-SL-003/004。 | 按 DD-05 保留为由 M05 管理、带设施事故玩法 配置 的 事件。它不是新的 Director 类别，不是“全员修电”目标，也不能阻止原版 回合 End。 | 名额 / 并发、Door / Light / 079 仲裁、恢复目标、时长及实际可见性验证仍未解决。 |
 
-## Three design classifications (not M05 categories)
+## 三种设计分类（不是 M05 分类）
 
-- **Environmental Incident:** bounded environment change that modifies risk or routes; response can remain optional. Example candidate: localized lighting disturbance. It must have a natural expiry and must not imply that every player has joined a mission.
-- **Objective Event:** a declared player group has a task, visible objective and defined resolution. It uses the existing Event lifecycle; this label does not create a new Director category.
-- **Chain Scenario:** player actions and real game state change which subsequent phase is available. Each phase needs a causal state transition, not only a timer.
+- **环境事故：**有界环境变化，改变风险或路线；玩家可以选择不参与。候选示例：局部灯光异常。必须自然结束，不能暗示所有玩家都已加入任务。
+- **目标事件：**明确的玩家群体接到任务，目标可见，结果有定义。使用现有 事件生命周期；该分类不会新建 Director 类别。
+- **链式场景：**玩家行动与真实游戏状态决定后续可进入的阶段。每个阶段需要因果明确的状态变化，而不只是计时器。
 
-These labels are research/design vocabulary. M05 publicly exposes the current EventDefinition fields and current categories; do not infer a new Incident scheduler or Director behavior from this taxonomy. DD-05 expressly keeps Blackout under the M05 Event lifecycle. Concurrency, slot usage and exact timing are **not approved** by this research.
+这些名称是研究 / 设计用语。M05 对外提供的是当前 EventDefinition 字段和现有类别；不能从这组分类推导出新的 Incident 调度器或 Director 行为。DD-05 明确要求 Blackout 留在 M05 事件生命周期中。本研究**没有批准**并发、名额使用和具体时序。
 
-## Counter-evidence and limits
+## 反向证据与局限
 
-P8-COMM-008/009 show both blackout-atmosphere interest and complaints about blindness/forced movement; P8-SERVER-004 shows a plugin implementing total darkness and Generator-based ending but has no reported outcome data. Therefore no claim is made that “darkness is fun,” “blackout is inherently annoying,” or that a particular duration is suitable. The only strong conclusion is that darkness reduces information while possibly adding atmosphere, so scope, navigation and agency need direct target-server testing. Active 079, each door/light resource and safe egress must be monitored.
+P8-COMM-008/009 既显示玩家对黑障氛围的兴趣，也记录了失明感 / 被迫移动的抱怨；P8-SERVER-004 展示了全局熄灯并用 Generator 结束事件的插件，但没有报告结果。因此，本研究不主张“黑暗一定有趣”“黑障天生令人厌烦”或某个时长合适。较强的结论仅是：黑暗会减少信息，也可能增加氛围，因此需要在目标服务器直接测试范围、导航和行动自主性，并观察活动中的 079、每个门 / 灯资源和安全出口。
 
-## Runtime / live boundary
+## 运行时与实服边界
 
-This research did not implement or verify current EE interfaces. Before any facility card enters Runtime Specification, inspect source for the existing event registration, resource ownership, round-end checks and current 079/M07 integrations. Then run target-server tests for a normal 14.2.x server build, active 079 and no 079, each affected door/light, extraction/exit safety and expiry/reload. Do not treat external LabAPI/EXILED hooks as an Emergency Events production contract.
+本研究没有实现或验证 EE 当前接口。任何设施卡进入运行时规格前，先检查源码中的事件注册、资源所有权、回合结束检查以及当前 079 / M07 接入；再针对正常 SCP:SL 14.2.x 服务端构建、079 活动与未活动、每个受影响门 / 灯、撤离 / 出口安全、效果到期和插件重载进行目标服测试。外部 LabAPI / EXILED Hook 不应被当作 Emergency 事件 的生产契约。

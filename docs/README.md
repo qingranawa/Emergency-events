@@ -1,41 +1,58 @@
-# Emergency Events 开发文档
+# Emergency Events 文档入口
 
-这套文档描述当前工作树中的 Emergency Events 真实架构、公开契约和扩展边界。它面向维护者、未来的 Coding Agent 和 Event Pack 开发者，不是玩家宣传页。
+本目录包含现行实现契约、正式事件卡、负责人批准决定、设计研究、历史审计和未批准提案。文档所在位置及其状态说明共同决定用途；研究、审计和草稿不会因归档或被引用而自动成为批准决定。
 
-## 模块状态
+## 快速入口
 
-| 模块 | 当前状态 | 说明 |
-| --- | --- | --- |
-| M01 — Round Core | READY | 回合资格、人口锁定、生命周期边界和开局 SCP 物种抽取规则。 |
-| M02 — Reinforcement Integration | READY | 保留原版 Primary Wave，补充人数上限、Mini-Wave 策略和波次事实。 |
-| M03 — D-LRC Evaluator | LOGIC READY / BALANCE PENDING | 纯逻辑和接口已实现；人口可达性、L3/L4/L5 分布和 `BALANCE-001` 仍需后续验证。 |
-| M04 — Crisis System | READY | Active/Inactive 危机与 Episode 模型。 |
-| M04.5 — Facility Disorder | LOGIC READY / BALANCE PENDING | FDI 结算和去重已实现，秩序恢复参数仍需真人数据校准。 |
-| M05 — Event Director | FRAMEWORK READY / PRODUCTION EVENT PACK NOT STARTED | Director、资格判断和运行时安全边界已实现，正式事件未注册。 |
-| M06 — O4 Panel | CORE IMPLEMENTED / LIVE VALIDATION PENDING | 动态 O4 observer decision layer、单 Hint 面板、临时客户端投票通道、M05 shortlist 边界和生命周期清理。 |
+| 要查找的内容 | 入口 |
+|---|---|
+| 当前 M01–M07 架构、模块契约、API、验证方法与待决事项 | [现行文档索引](current/README.md) |
+| 47 张正式事件卡、DD-01～07、事件设计标准 | [事件文档索引](events/README.md) |
+| Phase 1、4、8、9 研究及研究方法 | [研究档案索引](research/README.md) |
+| Phase 7 / 7.5 历史审计 | [历史档案索引](archive/README.md) |
+| Phase 9 Wave、v2 草稿、联合设计提案及跨 Wave 关系 | [Phase 9 工作索引](events/phase9/README.md) |
 
-## 阅读顺序
+## 权威来源与冲突处理
 
-- [Architecture](ARCHITECTURE.md)：模块调用链、状态所有权和边界。
-- [API Reference](API_REFERENCE.md)：当前类、接口、字段和生命周期契约。
-- [Event Pack Development](EVENT_PACK_DEVELOPMENT.md)：未来新增事件的步骤和禁止事项。
-- [Runtime Contracts](RUNTIME_CONTRACTS.md)：回合状态、危机、FDI、波次和 Director 的运行规则。
-- [Testing](TESTING.md)：自动化、RuntimeHarness、隔离服和真人验证的区别。
+不同资料回答不同问题，不能相互替代：
 
-`analysis/BALANCE_ANALYSIS_PHASE1.md` 及其 CSV 是 2026-08-27 的历史离线分析归档，所有结果均为模拟数据；它们不代表当前实现，当前行为以源码和本目录中的现行契约文档为准。
-- [Roadmap](ROADMAP.md)：未决定事项和明确延期事项。
+1. **实际实现情况：**以当前源码与测试为准。文档不能证明尚未接线或未验证的能力已经存在。
+2. **模块行为、状态所有权与失败边界：**[RUNTIME_CONTRACTS.md](current/RUNTIME_CONTRACTS.md) 是规范性契约；[ARCHITECTURE.md](current/ARCHITECTURE.md) 提供系统总览；[API_REFERENCE.md](current/API_REFERENCE.md) 记录公开接口与字段。
+3. **负责人批准内容：**[EVENT_DESIGN_DECISIONS.md](events/catalog/EVENT_DESIGN_DECISIONS.md) 是 DD-01～07 的唯一决定记录。批准的是方向与边界，不代表实现已经完成。
+4. **正式事件卡内容：**[EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) 是 47 个正式 Event ID 与卡片内容的唯一目录；其内容不能覆盖已批准决定或运行时契约。
+5. **新事件的审查、研究与接线：**分别遵循[玩法设计规范](events/standards/EVENT_GAMEPLAY_DESIGN.md)、[事件包开发规范](events/standards/EVENT_PACK_DEVELOPMENT.md)和[研究协议](research/RESEARCH_PROTOCOL.md)。
+6. **使命身份、平衡与待办事项：**[MISSION_IDENTITY.md](events/catalog/MISSION_IDENTITY.md) 是带有未研究标记的项目工作矩阵，不是 SCP 正典或已批准阵容。[ROADMAP.md](current/ROADMAP.md)记录待决和延期事项；审计、样板与研究文件都不是决定来源。
 
-## 核心原则
+出现冲突时，已批准 DD 约束设计方向，运行时契约描述项目承诺的行为，源码和测试决定当前可验证的实现状态。正式卡、研究和草稿不得暗中改变这些来源。
 
-1. Population Tier、D-LRC Response Level 和 Crisis Tag 是事件资格的三个独立维度。
-2. Crisis 只有 Active/Inactive，不拥有独立 Severity。
-3. M02 不重实现原版阵营、职业组成、装备、选择或出生流程。
-4. M05 只消费 M01–M04.5 已发布事实，不重复计算上游状态。
-5. Event Pack 负责执行，不能自行重算 D-LRC、Crisis、Population Tier、FDI 或资格。
-6. 任何 provisional 行为都必须继续保持显式标记，不能写成已完成的正式规则。
+## Phase 历史位置
 
-M06 的详细边界、客户端命令和真人验证限制见 [O4 Panel](O4_PANEL.md)。
+- **Phase 1：**历史离线分析与 CSV 位于 [research/phase1](research/phase1/)，数据是当时的模拟分析，不是当前服务器实测。
+- **Phase 2–3：**当前目录没有独立的阶段历史档案；实现行为记录在现行架构和 API 文档中，不据此补造历史决策。
+- **Phase 4：**事件样板外部研究与证据目录位于 [research/phase4](research/phase4/)，保留原研究问题、证据和置信度。
+- **Phase 5：**五张研究样板位于 [events/samples](events/samples/)，作为非最终设计输入，不替换正式卡。
+- **Phase 6.1：**负责人批准的 DD-01～07 保存在[决定记录](events/catalog/EVENT_DESIGN_DECISIONS.md)。
+- **Phase 7 / 7.5：**正式卡内容审计与独立质量复核位于 [archive/phase7](archive/phase7/)，作为历史审查意见保留。
+- **Phase 8：**逐卡研究与后续 Wave 输入位于 [research/phase8](research/phase8/)。
+- **Phase 9：**Wave 候选与审查位于 [events/phase9/v2](events/phase9/v2/)；共同设计提案与研究之间的关系见 [Phase 9 工作索引](events/phase9/README.md)及 [research/phase9](research/phase9/)。
 
-## 当前开放平衡问题
+当前没有独立的 Phase 0、2、3 审计或研究档案；其他文档提及的阶段名称保留原有语境，不重建缺失结论。
 
-- [BALANCE-001：D-LRC 评估与当前场上局面略有不合理](../analysis/OPEN_BALANCE_ISSUES.md)：记录了“4 只主要 SCP 对约 6 名人类仍可能为 D-LRC L2”的实服证据。该问题目前是 `OPEN / PENDING BALANCE REVIEW`，不代表评估器存在已确认的算术错误。
+## 旧路径迁移对照
+
+下表记录仓库内已移动文件的新位置。文件内容没有因迁移而删除；相对链接已随位置调整。
+
+| 旧路径 | 新位置 |
+|---|---|
+| docs/ARCHITECTURE.md、RUNTIME_CONTRACTS.md、API_REFERENCE.md、TESTING.md | docs/current/ |
+| docs/ROADMAP.md、BALANCE_TELEMETRY.md、O4_PANEL.md | docs/current/ |
+| analysis/OPEN_BALANCE_ISSUES.md | docs/current/OPEN_BALANCE_ISSUES.md |
+| docs/EVENT_DESIGN.md、EVENT_DESIGN_DECISIONS.md、MISSION_IDENTITY.md | docs/events/catalog/ |
+| docs/EVENT_GAMEPLAY_DESIGN.md、EVENT_PACK_DEVELOPMENT.md | docs/events/standards/ |
+| docs/EVENT_GAMEPLAY_SAMPLES.md | docs/events/samples/ |
+| docs/EVENT_RESEARCH_PROTOCOL.md | docs/research/RESEARCH_PROTOCOL.md |
+| docs/event-design-v2/ | docs/events/phase9/v2/ |
+| docs/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md | docs/events/phase9/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md |
+| docs/research 下的 Phase 4 研究档案、证据索引、查询日志与综合分析 | docs/research/phase4/ |
+| analysis/BALANCE_ANALYSIS_PHASE1.md 与三个 CSV | docs/research/phase1/ |
+| docs/EVENT_CONTENT_AUDIT.md、EVENT_AUDIT_QUALITY_REVIEW.md | docs/archive/phase7/ |

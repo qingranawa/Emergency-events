@@ -2,11 +2,11 @@
 
 > 本文集中保存共通运行时规则、逐卡 Director 配置、事实要求、生产门禁与广播原稿。玩家流程以 [EVENT_DESIGN](EVENT_DESIGN.md) 为入口。这里的字段和 Pending 项不代表能力已实现。
 
-# 紧急事件插件事件设计稿
+## 共通技术规则（重构前 §0–§3）
 
 > 设计状态：事件内容规格；调度器配置摘要 已按当前本地 M01–M07 契约迁移，未决字段不是可注册配置。
 >
-> 本文保留 47 张事件卡的玩法。当前生产 事件包 未注册；规格完成不代表实现或实服验证完成。
+> 本文保留 47 张卡的共通技术规则与逐卡实现字段。当前生产事件包未注册；规格完成不代表实现或实服验证完成。
 >
 > 新事件的 玩法设计 准入规则见 [EVENT_GAMEPLAY_DESIGN](../standards/EVENT_GAMEPLAY_DESIGN.md)；本文负责事件身份、目标、人数、装备、地点、关系、胜负、执行前提与实现切片。模块所有权以 [ARCHITECTURE](../../current/ARCHITECTURE.md) / [RUNTIME_CONTRACTS](../../current/RUNTIME_CONTRACTS.md) 为准；开发接线以 [EVENT_PACK_DEVELOPMENT](../standards/EVENT_PACK_DEVELOPMENT.md) 为准，M07 角色以当前源码为准。
 >
@@ -703,6 +703,25 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Loadout/Relation；Slice 1: 核弹与区域控制；Slice 2: 锁定后撤离/结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 已满足本卡 L3 响应等级，核弹尚未爆炸，可用 Spectator 满足当前人口档位 |
+| 刷新地点 | GATE_B_SURFACE；没有地表插入点时使用配置的 GOC 后备点 |
+| 刷新主体 | GOC 攻击组，使用 Tutorial 承载 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 初始与 Foundation Neutral；与 SCP、Chaos 和其他 GOI Hostile |
+| 攻击关系 | 核弹启动前，Foundation 只能在 HCZ_NUKE 攻击 GOC；Warhead.IsLocked 后允许 Foundation 攻击全部 GOC；小组内部禁止友伤 |
+| 玩家目标 | 进入 HCZ_NUKE 将弹头切换到 Ready，前往 SURFACE_NUKE 启动阿尔法弹头 |
+| 事件系统 | 监听 Warhead 控制杆、Starting、Stopping、Detonating、Detonated；进入锁定阶段后把成员送到 ESCAPE_SURFACE |
+| 胜利条件 | 核弹进入不可逆锁定阶段，并至少一名 GOC 成员通过插件撤离判定 |
+| 失败条件 | GOC 全灭、启动失败、核弹状态不合法、回合结束或插件禁用 |
+| 清理 | 恢复失败转换的角色、位置、物品、称号、伤害过滤、传送和回调 |
+
+Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，可以打开高权限门禁和核弹控制面板。Tutorial 进入逃生区域不自动等同于原版 D-Class/Scientist Escape，撤离结果必须由 事件包 明确处理。
+
 #### 原卡广播
 
 ~~~text
@@ -745,6 +764,24 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；Tutorial 回合结束/身份契约 Pending。
 
 **实现切片：** Slice 0: Spawn/Relation；Slice 1: 房间扫描；Slice 2: 后续事件 handoff。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 已满足本卡 L3 响应等级，或 Director 检测到 GOI/CON Active；核弹未爆炸 |
+| 刷新地点 | GATE_A_SURFACE |
+| 刷新主体 | GOC 评估组（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation 初始 Neutral；对 SCP 和敌对 GOI Hostile；被 Foundation 先攻击后转 Hostile |
+| 攻击关系 | 未遭攻击前禁止主动伤害 Foundation；Foundation 先攻击后双方转 Hostile；对 SCP、敌对 GOI 和事件指定目标允许伤害；小组内部禁止友伤 |
+| 目标 | 检查3个随机目标房间，确认 SCP、敌对人员和设施状态 |
+| 系统 | 使用 Workstation、门旁终端或服务器生成的交互对象；单人持续交互20秒，其他成员可以保护 |
+| 后续 | 完成2个目标后，Director 可以选择触发 GOI_FACILITY_ASSAULT、GOI_GOC_THAMATURGIC_STRIKE 或 GOI_GOC_BIO_RECOVERY |
+| 胜利 | 3个目标完成并至少一名成员撤离 |
+| 失败 | 全员死亡、目标房间失效或计时结束 |
+| 清理 | 删除交互对象、扫描状态、Hint 和后续事件请求 |
 
 #### 原卡广播
 
@@ -789,6 +826,24 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Relation；Slice 1: 节点交互；Slice 2: 灯光/视觉状态与结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 猩红之子仪式或其他异常节点已经建立 |
+| 刷新地点 | GATE_A_SURFACE，随后前往3个异常节点 |
+| 刷新主体 | GOC 奇术攻击组（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对正在阻止同一异常的 Foundation Neutral；对仪式参与者和敌对 GOI Hostile |
+| 攻击关系 | 对 Foundation 默认禁止伤害，若 Foundation 先攻击或进入节点封锁范围则转 Hostile；对仪式参与者和敌对 GOI 允许伤害；小组内部禁止友伤 |
+| 目标 | 关闭3个异常节点，切断仪式或异常通道 |
+| 系统 | 节点由 SCP-244-A/B、Workstation 或服务器生成的可交互对象表示；一名成员持续交互25秒，离开范围会暂停进度 |
+| 奇术效果 | 节点激活时可以改变房间灯光、施加短暂失明/减速、播放 Hint 或生成冰雾；每个效果都由事件状态统一清理 |
+| 胜利 | 3个节点关闭，关联仪式或裂隙进入失败状态 |
+| 失败 | 全员死亡、节点全部超时或回合结束 |
+| 清理 | 删除节点、恢复灯光、清除状态效果、Hint 和阶段回调 |
+
 #### 原卡广播
 
 ~~~text
@@ -831,6 +886,24 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；必要 Provider 待定；Tutorial 回合结束/身份契约 Pending。
 
 **实现切片：** Slice 0: Spawn/Loadout/Relation；Slice 1: Terminal 目标；Slice 2: Chain Successor。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 已满足本卡 L4 响应等级，且 GOI/SEC Active；可用观察者达到当前人口档位最低人数 |
+| 刷新地点 | GATE_A_SURFACE |
+| 刷新主体 | UIU（按人口编制表），使用 Tutorial 承载 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 未标记的 Scientist、Class-D 和平民 Neutral；Foundation 武装人员 Neutral；敌对 GOI Hostile |
+| 攻击关系 | UIU 只可主动伤害带有事件违法 Badge 的人类、敌对 GOI 和指定异常目标；对未标记人类禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
+| 目标 | 在 Entrance Zone 完成5个调查终端，每个终端需要一名 UIU 成员持续30秒 |
+| 系统 | 终端使用 Workstation、Intercom 终端或指定房间交互对象；一次只能处理一个终端 |
+| 执法扩展 | 事件开始后的人类对人类击杀可以生成可处决 Badge；SCP、环境、核弹和净化不生成 Badge |
+| 胜利 | 至少完成3个终端，并有一名 UIU 成员到达撤离点 |
+| 失败 | UIU 全灭或调查计时结束 |
+| 清理 | 删除终端、Badge、Hint、伤害过滤、证据状态和计时器 |
 
 #### 原卡广播
 
@@ -875,6 +948,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: 基础 Spawn/Loadout/Relation；Slice 1: 可选目标/结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 已满足本卡 L3 响应等级，且 Foundation 存在可攻击力量 |
+| 刷新地点 | CHAOS_SURFACE |
+| 刷新主体 | 混沌 Alpha 重型装备队 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Chaos 和 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile |
+| 攻击关系 | 对 Foundation、MTF、Scientists、SCP 和敌对 GOI 允许主动伤害；对 Chaos/Class-D 禁止伤害；小组内部禁止友伤 |
+| 目标 | 清除 Foundation 现存战斗力量 |
+| 系统 | 默认无持续系统；刷新完成后结束事件流程 |
+| 胜利 | SpawnOnly 模式无独立胜利；目标 模式下基金会目标清空且至少一名成员撤离 |
+| 失败 | 启动失败或全员死亡 |
+| 清理 | 启动失败时恢复玩家状态；成功后只保留事件关系和回合清理 |
+
 #### 原卡广播
 
 ~~~text
@@ -918,6 +1008,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Relation；Slice 1: 目标装置；Slice 2: 延时破坏与结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | SYS、SEC 或 GOI 危机，核弹未爆炸 |
+| 刷新地点 | CHAOS_SURFACE |
+| 刷新主体 | 混沌破坏小组（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Chaos 和 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile |
+| 攻击关系 | 对 Foundation、MTF、Scientists、SCP 和敌对 GOI 允许主动伤害；对 Chaos/Class-D 禁止伤害；任何玩家都可以攻击或拆除破坏装置；小组内部禁止友伤 |
+| 目标 | 从应急发电机、Intercom、HCZ_NUKE 控制台和指定门中破坏至少2个 |
+| 系统 | 目标点使用20秒放置进度；完成后进入90秒倒计时；其他玩家可以拆除未完成装置 |
+| 胜利 | 至少2个目标完成，并有一名成员撤离 |
+| 失败 | 装置全部拆除、全员死亡或计时结束 |
+| 清理 | 删除装置、恢复门/发电机状态和爆炸回调 |
+
 #### 原卡广播
 
 ~~~text
@@ -959,6 +1066,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；Tutorial 回合结束/身份契约 Pending。
 
 **实现切片：** Slice 0: Spawn/合同关系；Slice 1: 物品回收/交接；Slice 2: 次数门禁与结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 已满足本卡 L3 响应等级，每局最多3次 |
+| 刷新地点 | GATE_A_SURFACE |
+| 刷新主体 | GRU-P 合同小组（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 刷新时随机选择 Foundation Support 或 Chaos Support，写入本次实例 |
+| 攻击关系 | Support 路线决定唯一 Hostile 阵营；未被选中的人类阵营 Neutral，携带目标物品的一方可被合同小组攻击；小组内部禁止友伤 |
+| 目标 | 回收一个指定 SCP 物品或 样板，并带到 GATE_B_SURFACE |
+| 系统 | 目标只在刷新时抽取一次；目标掉落后参与者看到最后已知位置 |
+| 胜利 | 目标到达撤离点 |
+| 失败 | 目标被摧毁、全员死亡或合同计时结束 |
+| 清理 | 清除路线关系、目标标记、物品归属和计时器 |
 
 #### 原卡广播
 
@@ -1003,6 +1127,24 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Relation；Slice 1: 仪式物与计时；Slice 2: 结果/节点事实发布。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | CON 或 GOI 危机，HCZ_106 可用；可用参与者达到当前人口档位最低人数 |
+| 刷新地点 | TUTORIAL_TOWER；目标区域为 HCZ_106 |
+| 刷新主体 | 猩红之子教会（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 教会成员 Friendly；对 Foundation、Chaos、UIU、GOC 和其他 GOI Hostile；对 SCP 可配置 Neutral 或 Friendly |
+| 攻击关系 | 对 Foundation、Chaos、UIU、GOC 和敌对 GOI 允许主动伤害；仪式保护目标按实例配置；小组内部禁止友伤 |
+| 目标 | 将 SCP-244-A 运送并放置到 HCZ_106 指定区域 |
+| 系统 | SCP-244-A 使用真实冰雾效果；插件额外检查区域和持续240秒计时 |
+| 阶段 | 搬运 → 放置 → 保护容器 → 仪式完成 |
+| 胜利 | 容器在目标区域连续240秒 |
+| 失败 | 容器被移走或摧毁、区域失守或教会全灭 |
+| 清理 | 删除仪式状态、计时器、目标标记、效果和容器归属 |
+
 #### 原卡广播
 
 ~~~text
@@ -1046,6 +1188,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；必要 Provider 待定；Tutorial 回合结束/身份契约 Pending。
 
 **实现切片：** Slice 0: Spawn/目标关系；Slice 1: 物品或SCP救援；Slice 2: 临时传送/撤离。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 场上存在至少1名 SCP，或有2个可回收 SCP 物品 |
+| 刷新地点 | GATE_A_SURFACE |
+| 刷新主体 | 蛇之手（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对选定 SCP Friendly；对 Foundation、MTF、UIU Hostile；对 Chaos Neutral |
+| 攻击关系 | 对选定 SCP 和携带救援物品的成员禁止伤害；对 Foundation、MTF、UIU 允许主动伤害；对 Chaos 只有在受到攻击或其阻拦救援时转 Hostile；小组内部禁止友伤 |
+| 目标 | 帮助选定 SCP 到达 ESCAPE_SURFACE，或带出2个指定 SCP 物品 |
+| 系统 | 设置一对固定 Wormhole 传送点；进入区域后传送到另一端，冷却90秒 |
+| 胜利 | 一名选定 SCP 完成插件撤离，或2个目标物品到达撤离点 |
+| 失败 | SCP 被重新收容、物品被摧毁或蛇之手全灭 |
+| 清理 | 删除传送点、关系覆盖、目标和冷却回调 |
 
 #### 原卡广播
 
@@ -1093,6 +1252,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 环境污染接口：按 §2.3.2 / 事件包运行时契约 查询 typed WorldEffect tags，净化用公开 Cleanse contract。角色数量与环境污染分开；保持本卡目标，不自动增加净化胜利条件。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | BIO 危机，SCP-049 或大量 SCP-049-2 存在，核弹未爆炸 |
+| 刷新地点 | GATE_B_SURFACE |
+| 刷新主体 | GOC 生物回收组（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对未武装 Foundation 人员 Neutral；对 SCP-049、SCP-049-2 和敌对 GOI Hostile |
+| 攻击关系 | 对 SCP-049、SCP-049-2、敌对 GOI 和抢夺 样板 的人允许主动伤害；对未武装 Foundation 人员禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
+| 目标 | 从 HCZ_049 或随机 BIO 目标房间回收 样板 |
+| 系统 | 样板 使用 SCP-1853 或插件自定义物品承载；持有者死亡后掉落，其他回收组成员可以拾取 |
+| 胜利 | 样板 到达 GATE_B_SURFACE，至少一名成员存活 |
+| 失败 | 样板 被摧毁、全员死亡或回收时间结束 |
+| 清理 | 删除 样板、携带者状态、目标标记和临时关系 |
+
 #### 原卡广播
 
 ~~~text
@@ -1137,6 +1313,24 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **实现切片：** Slice 0: Spawn/Relation；Slice 1: 终端/样板/混合体阶段；Slice 2: Chain handoff。
 
 环境污染接口：按 §2.3.2 / 事件包运行时契约 查询 typed WorldEffect tags，净化用公开 Cleanse contract。角色数量与环境污染分开；保持本卡目标，不自动增加净化胜利条件。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | BIO Active 且已满足本卡 L4 响应等级，或资料窃取终端在最后阶段发现生物混合体目标 |
+| 刷新地点 | GATE_A_SURFACE，目标房间随机选择 |
+| 刷新主体 | UIU（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对未标记 Foundation 人员 Neutral；对实验目标、敌对 GOI 和失控 SCP Hostile |
+| 攻击关系 | 对实验目标、敌对 GOI 和失控 SCP 允许主动伤害；对未标记 Foundation 人员禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
+| 第一阶段 | 在3个随机房间关闭实验终端，每个25秒 |
+| 第二阶段 | 完成2个终端后，从 Spectator 中刷新一小波 SCP-049-2；没有可用观察者时启用服务器生成的伤害区域 |
+| 第三阶段 | 在最后目标房间取得 样板 并撤离 |
+| 胜利 | 样板 带出设施 |
+| 失败 | 样板 被摧毁、终端全部失败或 UIU 全灭 |
+| 清理 | 删除终端、样板、阶段状态、SCP-049-2 事件标记和回调 |
 
 #### 原卡广播
 
@@ -1184,6 +1378,25 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 环境污染接口：按 §2.3.2 / 事件包运行时契约 查询 typed WorldEffect tags，净化用公开 Cleanse contract。角色数量与环境污染分开；保持本卡目标，不自动增加净化胜利条件。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | CON + BIO 同时活动，或场上 SCP-049/SCP-049-2 达到 CBRN 阈值 |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | NU-7 CBRN 排下属的一支代号作战小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对 SCP、Chaos 和敌对 GOI Hostile |
+| 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists 和 设施 Guard 禁止伤害；小组内部禁止友伤 |
+| 玩家目标 | 处理 CON + BIO 关联的 SCP-049、SCP-049-2 和事件锁定目标 |
+| 基础模式 | 没有 CBRN 专属系统时，刷新、装备和广播完成后结束事件流程 |
+| 可选系统 | CBRNProtocol 开启后，使用 Hint 显示污染目标，读取 SCP-049/SCP-049-2 状态，处理 SCP-244 雾区 |
+| 随机代号 | 启动时从 NATO_A 到 NATO_Z 抽取一个代号，例如 NATO_E 对应 ECHO |
+| 胜利 | 基础模式无独立胜利；CBRNProtocol 模式下，目标全部处理或至少一名成员撤离 |
+| 失败 | 启动失败或小组全灭 |
+| 清理 | 清除 CBRNProtocol、Hint、代号和关系；失败时恢复承载玩家 |
+
 #### 原卡广播
 
 ~~~text
@@ -1227,6 +1440,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；必要 Provider 待定。
 
 **实现切片：** Slice 0: Spawn/指挥关系；Slice 1: 核弹占领/指挥目标；Slice 2: 结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | GOI 活动、核弹已解锁，或 Foundation 指挥链需要恢复 |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | Alpha-1（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对敌对 GOI Hostile；对 SCP 按 Foundation 关系 |
+| 攻击关系 | 对敌对 GOI 和事件锁定 SCP 允许主动伤害；对 Foundation、MTF、Scientists 和 设施 Guard 禁止伤害；核弹拦截阶段只允许目标区域内的阻止动作；小组内部禁止友伤 |
+| 玩家目标 | 处理敌对人类；在核弹已 Ready/Active 时前往 HCZ_NUKE 或 SURFACE_NUKE 拦截 |
+| 事件系统 | 监听核弹控制杆、Starting、Stopping 和 Detonating；O5 Keycard 只作为真实钥匙卡使用 |
+| 胜利 | 目标 GOI 清除且核弹未进入锁定，或至少一名成员完成核弹控制点占领 |
+| 失败 | Alpha-1 全灭或核弹锁定 |
+| 清理 | 清除核弹占领进度、关系覆盖和成员状态 |
 
 #### 原卡广播
 
@@ -1273,6 +1503,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 环境污染接口：按 §2.3.2 / 事件包运行时契约 查询 typed WorldEffect tags，净化用公开 Cleanse contract。角色数量与环境污染分开；保持本卡目标，不自动增加净化胜利条件。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 场上 SCP-049-2 数量不少于6名 |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | Beta-7（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | Foundation Friendly；SCP-049 和 SCP-049-2 Hostile；其他 GOI 按 Foundation 关系 |
+| 攻击关系 | 只对 SCP-049、SCP-049-2 和事件指定敌对 GOI 允许主动伤害；对 Foundation 人员禁止伤害；小组内部禁止友伤 |
+| 玩家目标 | 处理场上的 SCP-049-2，重新收容 SCP-049 |
+| 事件系统 | 直接读取 SCP-049 和 SCP-049-2 角色状态；不创建假的感染次数 |
+| 胜利 | SCP-049 被重新收容且场上没有 SCP-049-2 |
+| 失败 | Beta-7 全灭或回合结束 |
+| 清理 | 清除目标计数、Hint 和标记 |
+
 #### 原卡广播
 
 ~~~text
@@ -1315,6 +1562,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending。
 
 **实现切片：** Slice 0: Spawn/1344 Loadout；Slice 1: 视觉目标/结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 场上存在 SCP-096 或 SCP-173 |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | ETA-10（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | Foundation Friendly；相关 SCP Hostile；其他 GOI 按 Foundation 关系 |
+| 攻击关系 | 对目标 SCP 和正在破坏收容的敌对 GOI 允许主动伤害；对 Foundation 人员禁止伤害；不得把 SCP-1344 的视觉信息当作额外伤害判定；小组内部禁止友伤 |
+| 玩家目标 | 重新收容 SCP-096 或 SCP-173，减少错误触发 |
+| 事件系统 | SCP-1344 使用5秒，装备后不能正常取下；只使用真实透墙识别和失明代价 |
+| 胜利 | 目标 SCP 被重新收容 |
+| 失败 | ETA-10 全灭或目标被其他事件移除 |
+| 清理 | 清除事件 Hint 和关系；不强制移除玩家已经装备的 SCP-1344 |
 
 #### 原卡广播
 
@@ -1361,6 +1625,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 回收/交接；Slice 2: 逃脱与次数门禁。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | CON/GOI Active 且已满足本卡 L2 响应等级，存在指定异常物或资料包；同一回合最多一次 |
+| 刷新地点 | GATE_A_SURFACE |
+| 刷新主体 | Alpha-4“Pony Express”运输回收小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、Scientists 和 设施 Guard Friendly；对持有目标的敌对 GOI、目标守卫和主动阻拦者 Hostile |
+| 攻击关系 | 只对事件标记的目标守卫和敌对 GOI 允许主动伤害；对未武装 Foundation 人员和非目标平民禁止主动伤害；遭受攻击时允许自卫；小组内部禁止友伤 |
+| 玩家目标 | 回收指定异常物，完成 GATE_A_SURFACE 交接并撤离 |
+| 事件系统 | 使用 ItemObjective 记录物品归属、拾取、掉落、交接和 ESCAPE_SURFACE；原版物品直接使用 ItemType，样板/资料包使用 Plugin Object |
+| 胜利 | 目标物完成交接，且至少一名 Alpha-4 成员撤离 |
+| 失败 | 目标物被摧毁、永久离场、交接计时结束或小组全灭 |
+| 清理 | 删除目标标记、交接区、临时关系和未完成的 Plugin Object |
+
 #### 原卡广播
 
 ~~~text
@@ -1403,6 +1684,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；必要 Provider 待定。
 
 **实现切片：** Slice 0: Spawn/掩护关系；Slice 1: 物品回收/交接；Slice 2: 结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | GOI Active 且已满足本卡 L3 响应等级，存在被敌对 GOI 标记或正在运输的异常物/资料包 |
+| 刷新地点 | GATE_A_SURFACE 或事件指定的 RANDOM_SAFE_ROOM |
+| 刷新主体 | Delta-5“Front Runners”深度掩护细胞 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation Friendly；对目标敌对 GOI 和目标守卫 Hostile；对无关人员 Neutral |
+| 攻击关系 | 只对事件标记的目标守卫、敌对 GOI 和持有目标者允许主动伤害；不因“可疑”自动扩大伤害范围；小组内部禁止友伤 |
+| 玩家目标 | 抢先取得目标物，避开无关交战，并把目标带到指定交接区 |
+| 事件系统 | 使用 ItemObjective、深度掩护标记、路线和交接计时；净化区、核爆区和不可达房间不得入选 |
+| 胜利 | 目标物先于敌对 GOI 完成交接，至少一名 Delta-5 成员撤离 |
+| 失败 | 敌对 GOI 先完成交接、目标物被摧毁、计时结束或小组全灭 |
+| 清理 | 清除目标物、掩护标记、路线 Hint、临时关系和交接状态 |
 
 #### 原卡广播
 
@@ -1448,6 +1746,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Relation；Slice 1: AP-5信息与目标；Slice 2: 次数门禁/结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | GOI 危机或敌对势力人数较多，每局最多1次 |
+| 刷新地点 | EZ_INTERCOM |
+| 刷新主体 | Gamma-5（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | Foundation Friendly；敌对 GOI Hostile |
+| 攻击关系 | 对敌对 GOI 允许主动伤害；对 Foundation、人类幸存者和真实撤离路线保护对象禁止伤害；小组内部禁止友伤 |
+| 玩家目标 | 建立错误情报，保护真实撤离路线 |
+| 事件系统 | 使用个人 Hint、3个假目标房间和1个真目标房间；不伪造核弹和 主要 Wave 状态 |
+| 胜利 | 真目标完成并至少一名成员撤离 |
+| 失败 | 真目标被发现或 Gamma-5 全灭 |
+| 清理 | 删除假目标、Hint、阶段状态和房间标记 |
+
 #### 原卡广播
 
 ~~~text
@@ -1490,6 +1805,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；必要 Provider 待定。
 
 **实现切片：** Slice 0: Spawn/Loadout/Relation；Slice 1: Manual/auto入口契约验证。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | Manual 触发：Head of Foundation/管理员调用；自动路径的 D-LRC FinalLevel/EventResponseLevel 与 Active Crisis Tags 分开声明，具体 Tags/组合为 PENDING DESIGN |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | QRT（按人口编制表），从在线 Spectator 中选择 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | Foundation Friendly；敌对 GOI 和 SCP Hostile |
+| 攻击关系 | 对敌对 GOI 和 SCP 允许主动伤害；对 Foundation、MTF、Scientists 和 设施 Guard 禁止伤害；小组内部禁止友伤 |
+| 玩家目标 | 补充防线和保护撤离路线 |
+| 事件系统 | 默认没有独立系统；调用者可以指定 LoadoutProfile |
+| 胜利 | 无独立胜利，刷新完成即结束事件流程 |
+| 失败 | 可用观察者不足或角色转换失败 |
+| 清理 | 启动失败时恢复玩家；成功后只保留正常事件关系 |
 
 #### 原卡广播
 
@@ -1535,6 +1867,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/协作关系；Slice 1: handoff/护送；Slice 2: 结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | CON/GOI Active 且已满足本卡 L4 响应等级，存在被批准的合作人形异常目标；核弹未锁定 |
+| 刷新地点 | GATE_B_SURFACE，随后前往目标所在房间 |
+| 刷新主体 | Alpha-9“Last Hope”人形异常协同小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、Scientists 和协同目标 Friendly；对敌对 GOI、失控 SCP 和未标记人类 Hostile；协同目标不自动成为全体 SCP 的友军 |
+| 攻击关系 | 对事件标记的敌对 GOI 和失控目标允许主动伤害；对协同目标、Foundation 人员和普通幸存者禁止伤害；小组内部禁止友伤 |
+| 玩家目标 | 找到、保护并护送合作人形异常到 ESCAPE_SURFACE |
+| 事件系统 | 通过 Tutorial 或 SCP-049-2 承载目标，使用临时 RelationMatrix、护送标记、AreaTrigger 和 EscapeAdapter；不把任意 SCP 永久改成友军 |
+| 胜利 | 合作目标和至少一名 Alpha-9 成员完成地表撤离 |
+| 失败 | 合作目标死亡、关系初始化失败、Alpha-9 全灭或核弹进入不可逆锁定 |
+| 清理 | 清除协同目标标记、临时关系、护送路线、Hint 和承载玩家状态 |
+
 #### 原卡广播
 
 ~~~text
@@ -1578,6 +1927,24 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 节点目标；Slice 2: 限定续命与结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | SYS/CON Active 且已满足本卡 L5 响应等级，存在奇术/灵能异常节点，且 Director 允许特殊复生 |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | Tau-5“Samsara”奇术节点响应小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对奇术节点守卫、失控 SCP 和敌对 GOI Hostile |
+| 攻击关系 | 只对节点守卫、失控 SCP 和敌对 GOI 允许主动伤害；对无关 Foundation 人员禁止伤害；复生成员沿用同一关系矩阵；小组内部禁止友伤 |
+| 玩家目标 | 封锁或净化奇术/灵能异常节点，并在复生次数耗尽前完成节点争夺 |
+| 事件系统 | 监听节点 AreaTrigger、交互进度和小队全灭；从 Spectator 重选同档成员，最多追加2轮；复生无敌窗口仅作为插件状态，不能改写原版复活波次 |
+| 平衡 | 自定义复生不消费原版 主要 Wave 的 Influence 或 Respawn Token |
+| 胜利 | 节点被封锁/净化，或至少一名成员携带节点控制权撤离 |
+| 失败 | 复生次数耗尽、节点被敌方夺取或事件全灭 |
+| 清理 | 清除节点、WaveIndex、复生计数、临时无敌、装备和回调 |
+
 #### 原卡广播
 
 ~~~text
@@ -1620,6 +1987,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending。
 
 **实现切片：** Slice 0: 基础 Spawn/Loadout/Relation；Slice 1: 可选清扫目标。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 普通 CON 危机或 Director 选择基础 Foundation 响应 |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | Epsilon-11（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | Foundation Friendly；SCP、Chaos 和 GOI Hostile |
+| 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists、设施 Guard 和待救援人员禁止伤害；小组内部禁止友伤 |
+| 玩家目标 | 处理 D-Class、阻止 SCP 外逃、协助 Scientist 撤离 |
+| 事件系统 | 默认无特殊系统，使用原版击杀、收容和逃脱 |
+| 胜利 | SpawnOnly 模式无独立胜利；目标 模式按配置判定 |
+| 失败 | 启动失败或小队全灭 |
+| 清理 | 清除自定义承载状态 |
 
 #### 原卡广播
 
@@ -1665,6 +2049,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 白名单路线/传送；Slice 2: 目标结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | HCZ 或 SYS 危机，HCZ 仍可访问 |
+| 刷新地点 | HCZ_NUKE 或 HCZ 电梯区域 |
+| 刷新主体 | Zeta-9（按人口编制表） |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | Foundation Friendly；SCP、Chaos 和 GOI Hostile |
+| 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists 和 设施 Guard 禁止伤害；小组内部禁止友伤 |
+| 玩家目标 | 从地下路线进入3个指定房间并处理目标 |
+| 事件系统 | 使用固定房间连接和短距离传送点模拟地下穿行；传送点不能穿墙，目标点不能位于核爆/净化区 |
+| 胜利 | 3个地下目标完成并返回 HCZ_NUKE |
+| 失败 | 全灭、目标房间失效或计时结束 |
+| 清理 | 删除传送点、目标状态和 Hint |
+
 #### 原卡广播
 
 ~~~text
@@ -1708,6 +2109,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 建筑目标；Slice 2: 门灯资源/结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | CON/SYS Active 且已满足本卡 L3 响应等级，且配置的异常建筑房间组合仍可访问 |
+| 刷新地点 | GATE_A_SURFACE |
+| 刷新主体 | Psi-7“Home Improvement”异常建筑处理小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对异常建筑内的失控目标和主动阻拦的敌对 GOI Hostile |
+| 攻击关系 | 只对事件标记的建筑守卫、异常目标和敌对 GOI 允许主动伤害；对未标记 Foundation 人员禁止伤害；小组内部禁止友伤 |
+| 玩家目标 | 完成异常建筑勘察、隔离和封存/拆除三个阶段 |
+| 事件系统 | 使用 AreaTrigger、Door/Room 状态、灯光状态、InteractionObjective 和 TimerService；拆除结果记录为 Plugin Object 状态，不改写地图几何 |
+| 胜利 | 三阶段完成且异常建筑被封存或拆除 |
+| 失败 | 小组全灭、目标房间失效、建筑扩散计时结束或回合结束 |
+| 清理 | 清除异常建筑标记、临时门灯状态、SCP-2176 区域和 Hint；保留真实门/发电机的原版状态 |
+
 #### 原卡广播
 
 ~~~text
@@ -1750,6 +2168,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；必要 Provider 待定。
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 地表标定；Slice 2: 支援效果/结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | GOI/CON Active 且已满足本卡 L3 响应等级，且地表存在敌对集结点或空中异常标记 |
+| 刷新地点 | GATE_A_SURFACE |
+| 刷新主体 | Sigma-9“Valkyries”前进空中支援标定小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对地表敌对 GOI、异常空中目标和事件标记守卫 Hostile |
+| 攻击关系 | 只对事件标记的地表目标允许主动伤害；未完成标定前不扩大交战范围；对 Foundation 人员禁止伤害；小组内部禁止友伤 |
+| 玩家目标 | 在标定区保持有效信号，触发一次远程空中支援，并安全撤离 |
+| 事件系统 | 使用 SurfaceAreaTrigger、LineOfSight、Radio 状态和 30 秒 TimerService；RemoteSupportAdapter 只模拟照明/压制/区域伤害，不生成可驾驶载具 |
+| 胜利 | 支援效果成功落地且至少一名成员撤离 |
+| 失败 | 标定中断、目标离开地表、全灭或计时结束 |
+| 清理 | 清除目标标记、标定区、支援回调、区域效果和 Radio Hint |
 
 #### 原卡广播
 
@@ -1795,6 +2230,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；必要 Provider 待定。
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 区域目标；Slice 2: 占领结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | GOI Active 且已满足本卡 L4 响应等级，且指定区域存在至少4名武装敌对人类或设施夺取标记 |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | NU-7 步兵分支；按人口档位表现为排级至连级部署 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对事件标记的敌对 GOI 和武装暴乱者 Hostile；对 SCP 仅按任务标记或自卫处理 |
+| 攻击关系 | 只对事件标记的敌对 GOI、武装暴乱者和主动攻击者允许主动伤害；对未武装平民与无关 Foundation 人员禁止主动伤害；小组内部禁止友伤 |
+| 玩家目标 | 夺回指定区域，清除标记目标并完成占领计时 |
+| 事件系统 | 使用 AreaTrigger、敌对目标清单、人数优势判定和 60 秒 TimerService；不创建虚假区域占领阵营 |
+| 胜利 | 目标区域被夺回且占领计时完成 |
+| 失败 | 小组全灭、目标区域失效或敌对 GOI 在时限内重新夺回区域 |
+| 清理 | 清除区域标记、目标清单、占领进度、Hint 和临时关系 |
 
 #### 原卡广播
 
@@ -1842,6 +2294,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 工程交互；Slice 2: 资源恢复/结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | SYS/CON Active 且已满足本卡 L3 响应等级，且至少一个 Door、Generator 或设施节点被标记为损坏/封锁 |
+| 刷新地点 | GATE_A_SURFACE 或 EZ_INTERCOM |
+| 刷新主体 | NU-7 战斗工兵排 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对破坏节点的敌对 GOI Hostile；对无关 SCP Neutral，除非其进入目标区造成威胁 |
+| 攻击关系 | 对事件标记的破坏者和目标区内主动攻击者允许主动伤害；保护操作员和未武装人员；小组内部禁止友伤 |
+| 玩家目标 | 完成两个设施节点的修复、封锁或重新上锁 |
+| 事件系统 | 使用 UnlockingGenerator、OpeningGenerator、Door 交互、AreaTrigger 和阶段计时；不修改地图文件，不伪造发电机已激活结果 |
+| 胜利 | 两个节点完成并至少一名工兵存活 |
+| 失败 | 节点不可用、交互连续中断超过时限或小组全灭 |
+| 清理 | 清除工程标记、临时门状态、交互回调、Hint 和关系覆盖 |
+
 #### 原卡广播
 
 ~~~text
@@ -1888,6 +2357,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 控制区/操作权限；Slice 2: WarheadAdapter/结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 核弹处于 Ready/Starting，或 GOI 正在非法争夺核弹控制权；响应等级至少 L4 |
+| 刷新地点 | MTF_SURFACE，目标为 HCZ_NUKE 或 SURFACE_NUKE |
+| 刷新主体 | NU-7 核武器专家组与近身警戒分队 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对非法操作员与进入控制区的敌对 GOI Hostile；对 SCP 仅在其威胁核武器时交战 |
+| 攻击关系 | 只对非法操作员、事件标记的控制区入侵者和主动攻击者允许主动伤害；对合法操作人员与未武装人员禁止主动伤害；小组内部禁止友伤 |
+| 玩家目标 | 控制核弹区域，完成 Warhead 锁定/取消或保护合法启动流程 |
+| 事件系统 | 使用 Warhead.IsLocked、启动/停止/爆炸事件、控制区 AreaTrigger 和操作员清单；最终30秒锁定等原版限制优先于事件奖励 |
+| 胜利 | 核弹流程被安全锁定/取消，或合法启动完成并由 Foundation 取得控制权 |
+| 失败 | 核弹爆炸、控制区失守、流程进入不可逆阶段或小组全灭 |
+| 清理 | 解除控制区、操作员清单、临时关系和广播回调，不逆转已发生的爆炸 |
+
 #### 原卡广播
 
 ~~~text
@@ -1932,6 +2418,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；必要 Provider 待定。
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 日志/节点交互；Slice 2: 结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | SYS Active 且已满足本卡 L3 响应等级，且存在两个被标记的异常 Intercom、Workstation 或传输节点 |
+| 刷新地点 | EZ_INTERCOM |
+| 刷新主体 | Mu-4“Debuggers”电子异常响应小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对篡改节点的敌对 GOI Hostile；对未标记人员 Neutral |
+| 攻击关系 | 只对事件标记的篡改者、目标守卫和主动攻击者允许主动伤害；对操作终端的无武装人员禁止主动伤害；小组内部禁止友伤 |
+| 玩家目标 | 完成两个电子节点的隔离、读取和恢复，并带回异常日志 |
+| 事件系统 | 使用 Intercom/Workstation 状态、InteractionObjective、ItemObjective 和 TimerService；异常日志使用 Plugin Object，不能冒充原版物品 |
+| 胜利 | 两个节点恢复，日志交回 EZ_INTERCOM，至少一名成员存活 |
+| 失败 | 节点被摧毁、日志永久丢失、计时结束或小组全灭 |
+| 清理 | 清除电子节点标记、日志对象、终端回调和临时关系 |
 
 #### 原卡广播
 
@@ -1978,6 +2481,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 会话/载体目标；Slice 2: 阶段结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | SYS Active 且已满足本卡 L4 响应等级，且存在 AIC、研究网络或异常会话标记 |
+| 刷新地点 | EZ_INTERCOM |
+| 刷新主体 | Kappa-10“Skynet”AIC 联络与网络异常小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对被标记的 AIC 载体、网络守卫和敌对 GOI Hostile；对普通玩家 Neutral |
+| 攻击关系 | 只对事件标记目标和主动攻击者允许主动伤害；对无关科研人员与未武装人员禁止主动伤害；小组内部禁止友伤 |
+| 玩家目标 | 隔离网络异常，完成双终端验证并取得会话控制权 |
+| 事件系统 | 使用 AICSession、Workstation、InteractionObjective、权限临时覆盖和阶段计时；所有网络状态均为插件对象，不能宣称玩家进入真实网络空间 |
+| 胜利 | 会话被隔离并完成验证，至少一名成员撤离或交回控制权 |
+| 失败 | 异常会话扩散到未标记终端、验证超时或小组全灭 |
+| 清理 | 恢复临时终端权限、清除 AICSession、Hint、广播和阶段回调 |
+
 #### 原卡广播
 
 ~~~text
@@ -2022,6 +2542,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；必要 Provider 待定。
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: RoomPair/节点；Slice 2: 稳定结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | SYS/CON Active 且已满足本卡 L4 响应等级，且存在两个可达的现实不稳定节点 |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | Lambda-5“White Rabbits”现实稳定小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对节点内失控目标和敌对 GOI Hostile；对普通 SCP 按当前任务标记处理 |
+| 攻击关系 | 只对事件标记的节点守卫和主动攻击者允许主动伤害；对无关 Foundation 人员禁止主动伤害；小组内部禁止友伤 |
+| 玩家目标 | 校准两个现实节点，使设施路线恢复稳定 |
+| 事件系统 | 使用白名单 RoomPair、AreaTrigger、InteractionObjective 和 TimerService；连接关闭时玩家回到已验证房间，不允许任意传送 |
+| 胜利 | 两个节点稳定并持续 30 秒 |
+| 失败 | 节点超时、目标房间被净化/核爆覆盖或小组全灭 |
+| 清理 | 关闭 RoomPair、清除节点、传送回调、Hint 和临时关系 |
 
 #### 原卡广播
 
@@ -2068,6 +2605,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: 锚点/路线；Slice 2: Topology 结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | CON Active 且已满足本卡 L4 响应等级，且存在可用的拓扑异常房间组 |
+| 刷新地点 | RANDOM_SAFE_ROOMS |
+| 刷新主体 | Theta-90“Angle Grinders”拓扑调查小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对拓扑区内的失控目标和敌对 GOI Hostile；对无关人员 Neutral |
+| 攻击关系 | 只对事件标记目标和主动攻击者允许主动伤害；不因玩家进入异常房间就自动变成敌人；小组内部禁止友伤 |
+| 玩家目标 | 完成两个锚点的路线验证并关闭拓扑回路 |
+| 事件系统 | 使用白名单 RoomPair、Door 状态、AreaTrigger、路线计数和 TimerService；不运行全图随机传送或改变地图几何 |
+| 胜利 | 两个锚点完成且拓扑回路关闭 |
+| 失败 | 锚点失效、房间被净化/核爆覆盖、路线超时或小组全灭 |
+| 清理 | 清除拓扑房间组、门状态、路线计数、Hint 和回调 |
+
 #### 原卡广播
 
 ~~~text
@@ -2112,6 +2666,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；必要 Provider 待定。
 
 **实现切片：** Slice 0: Spawn/授权关系；Slice 1: 证据交接；Slice 2: 结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | GOI Active 且已满足本卡 L3 响应等级，且存在异常证据包、管辖移交标记或敌对 GOI 证据链 |
+| 刷新地点 | GATE_A_SURFACE |
+| 刷新主体 | Iota-10“Damn Feds”卧底执法与证据移交小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对已授权的 Foundation 交接人员 Friendly；对无关 Foundation、Scientists 和 设施 Guard Neutral；对证据持有的敌对 GOI Hostile |
+| 攻击关系 | 只对事件标记的敌对 GOI、拒绝移交且主动攻击者允许主动伤害；对普通平民和未武装 Foundation 人员禁止主动伤害；小组内部禁止友伤 |
+| 玩家目标 | 找到证据包，确认管辖并完成地表交接/撤离 |
+| 事件系统 | 使用 ItemObjective、证据持有者标记、角色识别、交接区和 EscapeAdapter；证据包使用 Plugin Object 或事件指定 ItemType |
+| 胜利 | 证据完成交接，至少一名 Iota-10 成员离开交接区 |
+| 失败 | 证据被摧毁、敌对 GOI 完成交接、超时或小组全灭 |
+| 清理 | 清除证据包、交接标记、临时关系、路线 Hint 和日志 |
 
 #### 原卡广播
 
@@ -2158,6 +2729,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/审查关系；Slice 1: 授权/目标；Slice 2: 审查结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | SEC Active 且已满足本卡 L4 响应等级，且存在经 Director 授权的审查目标 |
+| 刷新地点 | MTF_SURFACE |
+| 刷新主体 | Omega-1“Law’s Left Hand”伦理执行小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对未被标记的 Foundation、MTF、Scientists 和 设施 Guard Friendly；对审查目标在授权确认前 Neutral，确认后 Hostile/Restrained；对敌对 GOI 按 Foundation 关系 |
+| 攻击关系 | 只有授权确认后的审查目标、协助其逃逸的敌对人员和主动攻击者可被主动伤害；禁止无差别攻击基金会人员；小组内部禁止友伤 |
+| 玩家目标 | 核验授权、控制审查目标并完成移交或处置 |
+| 事件系统 | 使用 TargetAuthorization、角色标记、InteractionObjective、Restrained 状态和交接区；授权失败时事件立即转入取消清理 |
+| 胜利 | 目标完成移交/处置，或违规终端与审查文件被安全封存 |
+| 失败 | 授权目标逃离、证据被摧毁、授权撤销或小组全灭 |
+| 清理 | 清除授权标记、目标关系、Restrained 状态、事件装备和审查日志 |
+
 #### 原卡广播
 
 ~~~text
@@ -2202,6 +2790,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；必要 Provider 待定。
 
 **实现切片：** Slice 0: Spawn/Loadout；Slice 1: PhaseTarget/锚点；Slice 2: 暴露与结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | CON Active 且已满足本卡 L4 响应等级，且存在无形、非实体或自适应异常目标标记 |
+| 刷新地点 | MTF_SURFACE 或 RANDOM_SAFE_ROOM |
+| 刷新主体 | Mu-13“Ghostbusters”无形异常追踪小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对事件标记的无形异常 Hostile；对未标记人类和普通隐身状态 Neutral |
+| 攻击关系 | 仅在异常目标处于 Exposed 状态时允许主动伤害；对无关玩家、普通 SCP 和未标记隐身者禁止主动伤害；小组内部禁止友伤 |
+| 玩家目标 | 追踪异常，建立两个锚点并在暴露窗口内完成封存/击破 |
+| 事件系统 | 使用 PhaseTarget、SCP-1344 识别、SCP-2176 区域锚、AreaTrigger 和暴露计时；PhaseTarget 是 Plugin Object，不伪造原版角色能力 |
+| 胜利 | 目标被封存/击破且至少一名成员存活 |
+| 失败 | 目标离开白名单区域、暴露窗口耗尽、计时结束或小组全灭 |
+| 清理 | 清除 PhaseTarget、锚点、暴露状态、临时关系、Hint 和区域效果 |
 
 #### 原卡广播
 
@@ -2248,6 +2853,23 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Spawn/授权关系；Slice 1: 证据/终端核验；Slice 2: 结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | SEC/GOI Active 且已满足本卡 L4 响应等级，且存在已确认的渗透或信息泄露标记 |
+| 刷新地点 | EZ_INTERCOM 或 GATE_A_SURFACE |
+| 刷新主体 | Beta-1“Cauterizers”反渗透小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 对未标记 Foundation、MTF、Scientists 和 设施 Guard Friendly；对确认的渗透者、泄密协助者和敌对 GOI Hostile；未完成核验前对嫌疑人 Neutral |
+| 攻击关系 | 只有完成核验的目标、主动攻击者和明确协助逃逸者可被主动伤害；禁止依据外观或钥匙卡单独处决；小组内部禁止友伤 |
+| 玩家目标 | 核验身份、控制渗透者、封存泄密终端并带回证据 |
+| 事件系统 | 使用 TargetAuthorization、Keycard/Role 标记、Workstation、ItemObjective、交接区和阶段计时；身份判定由事件标记提供，不读取单一外观作为证据 |
+| 胜利 | 目标被控制，终端被封存，证据完成交接 |
+| 失败 | 渗透者逃离、证据被摧毁、泄密扩散或小组全灭 |
+| 清理 | 清除目标授权、证据、终端状态、Hint、临时关系和审查日志 |
+
 #### 原卡广播
 
 ~~~text
@@ -2292,6 +2914,18 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；必要 Provider 待定。
 
 **实现切片：** Slice 0: 门状态exclusive lease；Slice 1: 计时/释放。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | SYS 危机或管理员调用 |
+| 作用范围 | 配置指定的 Door 集合 |
+| 机制 | 对每扇目标门执行强制打开或强制锁定中的一种状态，并保存原状态 |
+| 限制 | SCP-079、SCP-106 收容门和核弹流程相关门逐项配置 |
+| 胜利 | 目标门状态持续到计时结束；系统事件不拥有阵营胜利 |
+| 失败 | 目标门已被摧毁、设施进入核爆清理或插件无法取得门状态快照 |
+| 清理 | 释放本实例 Door lease，由资源仲裁决定恢复状态；不得用快照覆盖另一 owner |
 
 #### 原卡广播
 
@@ -2338,6 +2972,18 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: 区域灯光exclusive lease；Slice 1: 阶段恢复。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | SYS 危机、发电机级联或管理员调用 |
+| 作用范围 | 配置指定区域；无法局部控制时使用全设施模式 |
+| 机制 | 使用房间灯光接口，或 Map.TurnOffAllLights 施加持续时间 |
+| 限制 | 不直接篡改核弹、应急发电机和 SCP-079 核心状态 |
+| 胜利 | 系统效果持续到计时结束 |
+| 失败 | 局部灯光接口不可用且配置禁止全设施模式，或设施进入不可恢复状态 |
+| 清理 | 释放本实例灯光 lease，由资源仲裁恢复有效状态，删除本实例回调 |
+
 #### 原卡广播
 
 ~~~text
@@ -2382,6 +3028,18 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
 
 **实现切片：** Slice 0: 疏散区/HUD；Slice 1: 区域计时/结果。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | END、核弹、CON Active 与待定 D-LRC 门槛（PENDING DESIGN） 或管理员调用 |
+| 作用范围 | 全设施 |
+| 机制 | CASSIE 广播、Surface 逃生点 Hint、可选区域计时；广播本身不改变玩家角色和原版回合状态 |
+| 目标 | 引导玩家离开指定区域，或为当前事件提供一个明确的插件撤离点 |
+| 胜利 | 指定人数进入 ESCAPE_SURFACE，或核弹爆炸前达到撤离人数 |
+| 失败 | 计时结束仍未达到人数，或设施进入不可恢复状态 |
+| 清理 | 清除区域计时、Hint 和事件标记，不强制结束回合 |
 
 #### 原卡广播
 
@@ -2428,6 +3086,18 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: 门灯广播leases；Slice 1: 阶段目标/恢复。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | SYS 危机或 SCP-079 达到事件配置状态 |
+| 作用范围 | 3–6扇门、一个区域灯光和一个广播状态 |
+| 机制 | 使用 Door、灯光、CASSIE 和 Hint 模拟系统接管，不伪造 SCP-079 玩家控制权 |
+| 阶段 | 接管门禁 → 关闭灯光 → 错误路线提示 → 恢复或被切断 |
+| 胜利 | 系统接管持续60秒，或 Foundation 完成指定恢复操作 |
+| 失败 | Foundation 未在时间内恢复 |
+| 清理 | 恢复事件临时改动的门、灯光、广播和阶段状态 |
+
 #### 原卡广播
 
 ~~~text
@@ -2471,6 +3141,18 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
 
 **实现切片：** Slice 0: 净化exclusive control；Slice 1: 倒计时/释放（不逆转已开始净化）。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | BIO/CON 危机，LCZ 尚未净化 |
+| 作用范围 | Light Containment Zone |
+| 机制 | 调用 Map.StartDecontamination 或当前 EXILED 等价接口 |
+| 目标 | 让 LCZ 人员在净化开始前离开 |
+| 胜利 | 指定人员全部离开 LCZ |
+| 失败 | 净化开始时目标仍在 LCZ，或事件启动条件失效 |
+| 清理 | 净化开始后不逆转原版流程，只清理事件提示和目标 |
 
 #### 原卡广播
 
@@ -2517,6 +3199,19 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Generator 目标；Slice 1: 灯光leases；Slice 2: 结果事实。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | SYS 危机、发电机状态异常或管理员调用 |
+| 作用范围 | 随机选择3个 Emergency Power Station |
+| 机制 | 生成逐个激活的修复链，使用发电机解锁、打开和激活事件 |
+| 阶段 | 第一个目标警告 → 第二个目标关闭部分灯光 → 第三个目标触发区域黑障 |
+| 反制 | Foundation/Psi-7 激活目标，可提前结束当前阶段 |
+| 胜利 | 全部目标发电机激活 |
+| 失败 | 计时结束或设施进入不可恢复状态 |
+| 清理 | 不删除玩家已经完成的原版发电机激活，只清除级联目标和灯光效果 |
+
 #### 原卡广播
 
 ~~~text
@@ -2560,6 +3255,19 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
 
 **实现切片：** Slice 0: 安全RoomPair/触发区；Slice 1: 传送/计时。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | CON、GOI 或异常事件阶段 |
+| 作用范围 | 两个随机安全房间 |
+| 机制 | 生成两个不可见或低装饰传送区域，玩家进入后传送到另一端，冷却15秒 |
+| 反制 | Foundation 在两个节点各保持一名成员20秒 |
+| 限制 | 不传送到核爆区、净化区、墙体内部或不可达区域 |
+| 胜利 | 两个节点关闭 |
+| 失败 | 90秒后裂隙扩大，触发一次区域伤害或随机位移 |
+| 清理 | 删除传送区域、冷却、Hint 和位移回调 |
 
 #### 原卡广播
 
@@ -2605,6 +3313,19 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: CASSIE/Shared HUD；Slice 1: 分组信息/结果。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | SYS/GOI 危机或认知危害阶段 |
+| 作用范围 | 一次全服 CASSIE，随后按玩家分组发送 Hint |
+| 机制 | CASSIE 只播放广播系统故障通知；真假路线通过个人 Hint 提供 |
+| 目标 | 让玩家识别真实撤离点或目标房间 |
+| 限制 | 不篡改核弹、净化和 主要 Wave 的真实状态 |
+| 胜利 | 情报持有者到达正确房间 |
+| 失败 | 错误目标被激活或计时结束 |
+| 清理 | 清除个人 Hint、分组和目标房间状态 |
+
 #### 原卡广播
 
 ~~~text
@@ -2649,6 +3370,18 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 
 **实现切片：** Slice 0: Warhead exclusive control；Slice 1: controller/deadman timer。
 
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | 核弹已 Ready，指定控制者存在，或管理员调用 |
+| 作用范围 | HCZ_NUKE、SURFACE_NUKE |
+| 机制 | 监听指定控制者死亡；死亡后进入 Deadman 倒计时，并尝试启动原版核弹 |
+| 目标 | Foundation 在倒计时结束前到达控制室并取消，或让死手协议完成 |
+| 胜利 | 按配置判定核弹被取消或进入锁定 |
+| 失败 | 控制者不存在、核弹已爆炸或事件对象失效 |
+| 清理 | 取消 Deadman 回调、解除面板状态和清除目标 Hint |
+
 #### 原卡广播
 
 ~~~text
@@ -2691,6 +3424,24 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定。
 
 **实现切片：** Slice 0: Spawn/阵营模板；Slice 1: 随机房间目标；Slice 2: 限定续命/Chain。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 刷新条件 | 已满足本卡 L3 响应等级或由 Director 选择更高等级，可用 Spectator 达到当前人口档位最低人数，且至少一个目标房间可用 |
+| 刷新地点 | TUTORIAL_TOWER，随后进入3个随机安全房间 |
+| 刷新主体 | Foundation、UIU、GOC 或 GOI 小组 |
+| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
+| 装备 | 按上方“人口编制与装备”表逐档发放；只使用表中列出的原版 ItemType 或明确标注的 Plugin Object。 |
+| 阵营关系 | 按实例阵营模板初始化，目标房间内的指定对象写入本次事件成员关系 |
+| 攻击关系 | RelationMatrix 随实例阵营确定；指定敌对目标可主动伤害，非目标人类初始 Neutral，遭受攻击后转 Hostile，小组内部禁止友伤 |
+| 目标池 | 激活发电机、回收 SCP 物品、关闭终端、保持区域60秒、处理指定角色 |
+| 阶段 | 每次只开放一个目标；完成后解锁下一个随机目标 |
+| 续命 | 可配置0–2枚 事件 Revival Token；团队全灭时从 Spectator 刷新一名或一小组成员 |
+| 胜利 | 完成3个房间目标并从 ESCAPE_SURFACE 撤离 |
+| 失败 | 目标全部失败、续命耗尽或计时结束 |
+| 清理 | 删除目标房间状态、交互对象、续命代币和阶段回调 |
 
 #### 原卡广播
 
@@ -2735,6 +3486,19 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 **ProductionReady：NO** — Priority/Weight 未定；System Population/资源 adapter 待接线；条件模型 Pending；必要 Provider 待定。
 
 **实现切片：** Slice 0: Room light/door leases；Slice 1: 扩散阶段；Slice 2: 结果/恢复。
+
+#### 逐卡执行字段
+
+| 字段 | 设计 |
+|---|---|
+| 触发条件 | SYS 危机、发电机级联或 ARI 电力事件 |
+| 作用范围 | 从 HCZ 逐阶段扩散到 EZ 和 LCZ |
+| 机制 | 由 StageController 按阶段计时切换指定区域灯光与门状态；每次切换保存快照，只允许一个事件实例拥有同一目标区域 |
+| 阶段 | HCZ 黑障30秒 → 门禁干扰30秒 → EZ 黑障30秒 → 恢复或进入疏散 |
+| 反制 | Foundation/Psi-7 激活指定发电机或完成修复进度 |
+| 胜利 | Foundation 完成恢复，或黑障自然结束 |
+| 失败 | 全阶段完成后进入 SYSTEM_EMERGENCY_EVACUATION |
+| 清理 | 释放本实例灯光/门 lease，清除本 owner HUD 与阶段回调 |
 
 #### 原卡广播
 

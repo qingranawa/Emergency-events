@@ -448,7 +448,7 @@ VoiceToken: NATO_E
 DisplayCallsign: ECHO
 ~~~
 
-语音使用 VoiceToken，字幕、Hint、日志和后续广播显示 DisplayCallsign。NATO_A 到 NATO_Z 的映射表保留在 NU-7 CBRN 事件中。
+语音使用 VoiceToken，字幕、Hint、日志和后续广播显示 DisplayCallsign。NATO_A 到 NATO_Z 的历史映射见 [NU-7 CBRN 原卡呼号映射表](#foundation-nu7-cbrn-callsign-map)。
 
 每次游戏更新后，在 RA 或 Localadmin 执行 cassiewords，以当前版本的词库为准。
 
@@ -1410,6 +1410,41 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 ~~~text
 注意。<link=" Attention "><split>机动特遣队 <color=#70C3FF>NU-7“落锤”</color> <color=#FFFF00>CBRN 排·ECHO 作战小组</color> 已进入设施。<link=" MtfUnit NU 7 C B R N Team Designated NATO_E HasEntered "><split><link=" AllRemaining ">建议所有幸存人员继续执行标准疏散方案，直至 NU-7 CBRN ECHO 小组抵达您所处的位置。<split>NU-7 CBRN ECHO 小组将报告 SCP 收容与生物危害状态。<link=" Report SCP And Biological Hazard Status ">
 ~~~
+
+<a id="foundation-nu7-cbrn-callsign-map"></a>
+
+#### 原卡随机呼号映射表
+
+| VoiceToken | DisplayCallsign |
+|---|---|
+| NATO_A | ALPHA |
+| NATO_B | BRAVO |
+| NATO_C | CHARLIE |
+| NATO_D | DELTA |
+| NATO_E | ECHO |
+| NATO_F | FOXTROT |
+| NATO_G | GOLF |
+| NATO_H | HOTEL |
+| NATO_I | INDIA |
+| NATO_J | JULIET |
+| NATO_K | KILO |
+| NATO_L | LIMA |
+| NATO_M | MIKE |
+| NATO_N | NOVEMBER |
+| NATO_O | OSCAR |
+| NATO_P | PAPA |
+| NATO_Q | QUEBEC |
+| NATO_R | ROMEO |
+| NATO_S | SIERRA |
+| NATO_T | TANGO |
+| NATO_U | UNIFORM |
+| NATO_V | VICTOR |
+| NATO_W | WHISKEY |
+| NATO_X | XRAY |
+| NATO_Y | YANKEE |
+| NATO_Z | ZULU |
+
+> 历史广播样例固定写 `ECHO` / `NATO_E`，而同一卡的随机代号字段要求启动时从 NATO_A–NATO_Z 抽取。原文没有定义随机值如何替换进字幕、语音词串和显示呼号；此映射表仅恢复历史映射，不补定替换规则，也不代表词库已验证。
 
 ### 5.2 Alpha-1“红右手”指挥安全行动
 

@@ -1,0 +1,23 @@
+# 当前规范与实现参考
+
+**状态：**现行文档入口。实现以当前源码和测试为准；规范性运行时规则以运行时契约为准。
+
+## 权威文档
+
+| 文档 | 职责 |
+|---|---|
+| [RUNTIME_CONTRACTS.md](RUNTIME_CONTRACTS.md) | 规定模块状态所有权、运行时契约、边界、失败处理与清理语义。 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 说明系统总览、模块关系与主要数据流；细节以运行时契约为准。 |
+| [API_REFERENCE.md](API_REFERENCE.md) | 记录当前公开类型、接口、字段与 API 使用边界。 |
+| [TESTING.md](TESTING.md) | 说明验证层级、命令及每种验证能证明和不能证明的内容。 |
+
+## 现行运营与待决事项
+
+| 文档 | 状态与边界 |
+|---|---|
+| [O4_PANEL.md](O4_PANEL.md) | 说明 M06 已有实现；详细运行时事实仍以运行时契约和源码为准。 |
+| [BALANCE_TELEMETRY.md](BALANCE_TELEMETRY.md) | 记录已实现的遥测格式与用途；数据收集不等于平衡验证已经完成。 |
+| [OPEN_BALANCE_ISSUES.md](OPEN_BALANCE_ISSUES.md) | 汇总待审查的平衡问题，不表示已确认存在算术缺陷。 |
+| [ROADMAP.md](ROADMAP.md) | 记录 Pending Design / Deferred by Design；不代表已批准策略，也不补齐未定契约。 |
+
+M01–M07 的模块边界与 M08 的预留状态，以当前运行时契约、架构文档和源码为准。本索引不复制模块状态表，避免形成第二份容易过期的权威清单。

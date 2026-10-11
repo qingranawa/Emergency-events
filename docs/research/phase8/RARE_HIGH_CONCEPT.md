@@ -1,51 +1,52 @@
-# Phase 8 — Rare and High-Concept Event Review
+# Phase 8 — 稀有与高概念事件审查
 
-## Review rule
+## 审查原则
 
-“Rare” describes a justified low-frequency deployment condition; it is not a content quality verdict and does not excuse an invisible target, unclear player action or missing Runtime contract. These are research recommendations only. They do not change Phase 7/7.5 Verdicts or Owner Decisions. Lore sources are page-/story-specific (P8-LORE-001..005); public player/server evidence about high-concept cards is generally absent, so gameplay confidence stays lower than lore confidence.
+“Rare”表示有正当理由的低频部署条件，不是内容质量结论，也不能豁免不可见目标、玩家行动不清或缺少 运行时 契约的问题。以下仅为研究建议，不改变 Phase 7 / 7.5 结论或负责人决定。原著来源限定于具体页面 / 故事（P8-LORE-001..005）；高概念卡的公开玩家 / 服务器证据普遍缺失，因此玩法置信度低于原著置信度。
 
-## Existing Phase 7 RARE set
+## Phase 7 原有 RARE 卡片
 
-| Event ID | Lore / SCP:SL anchor | Current playable core and issue | Research result | Phase 9 content treatment | Research confidence |
+| 事件 ID | 原著 / SCP:SL 锚点 | 当前可玩核心与问题 | 研究结论 | Phase 9 内容处理 | 研究置信度 |
 |---|---|---|---|---|---|
-| `GOI_GOC_THAMATURGIC_STRIKE` | GOC has a broad parathreat mission; original MTF/GOI pages do not verify this EE strike team or SCP-244 nodes as standard. Rooms and pickups are native; ritual nodes are custom. P8-LORE-002, P8-SL-006. | Three carried items / custom nodes / repeated holds; what each node reveals or changes is missing. | PARTIALLY SUPPORTED: GOC may handle a defined parathreat, but this exact ritual profile is Project Adaptation. Community/server precedent insufficient. | CONCEPT/GAMEPLAY REWORK; only consider Rare if a visible, bounded occult threat has a distinct consequence. | LOW-MEDIUM |
-| `GOI_SCARLET_KING_RITUAL` | Children of Scarlet King are an umbrella, not one uniform command doctrine. P8-LORE-002/003. | Carry SCP-244-A to a location and hold for 240s; object/ritual state, why this group is present and world outcome are unclear. | PARTIALLY SUPPORTED: theme is plausible only in a chosen canon/project premise; existing hold loop and organization identity not established. | RECONCEPT or RARE CANDIDATE after naming a specific group, observable ritual state and non-static counterplay. | LOW |
-| `FOUNDATION_ALPHA9_SURFACE` | Alpha-9 is tied to a particular Resurrection/collaborative-humanoid context, not a universal anomalous-player unit. P8-LORE-001/003. | Escort an anomalous ally to Surface; current candidate body may be Tutorial or 049-2, which are not interchangeable. | PARTIALLY SUPPORTED: source-level idea exists in a specific canon, but the participant and permitted relation are not established for this round. | REWORK after a chosen premise, target agency and lifecycle; preserve rare possibility, not current eligibility. | LOW-MEDIUM |
-| `FOUNDATION_TAU5_RECURSION` | Tau-5 story material includes extreme anomalous team capabilities; the SCP-1730 case is one canon/story, not a standard every-action template. P8-LORE-001/005. | Custom respawn/recursion dominates the objective and changes vanilla death/wave expectation. | PARTIALLY SUPPORTED: the concept has story-level anchor but resurrection changes Round End, Spectator and M02 behavior. | RARE candidate only after Owner approval of respawn exception and a mission that remains primary; no current approval. | LOW |
-| `FOUNDATION_ZETA9_MOLE_RATS` | Hub supports underground/enclosed anomalous exploration, especially inconsistent topology; SCP-3673 is a specific route-marking/exploration case. P8-LORE-001/004. | Current three-room search relies on plugin teleport and unspecified room tasks; not a demonstrably rare condition. | NOT SUPPORTED for original RARE classification; support exists for underground exploration identity, not this task loop. | RECONCEPT as a visible route/space exploration profile or ordinary Facility Search rework; only later consider Rare if a real anomaly precondition exists. | MEDIUM |
-| `FOUNDATION_PSI7_ENGINEERING` | Psi-7’s source anchor is anomalous building/structure response. P8-LORE-001. | “Anomalous building” is a name/configured room group; players do not see how it is anomalous or how marking/containing changes it. | PARTIALLY SUPPORTED: identity could fit if facility structure behaves anomalously; no evidence the current EE map/object does so. | DEEP CONCEPT REWORK; no rarity recommendation until an anomaly can be seen and acted on. | LOW-MEDIUM |
-| `FOUNDATION_KAPPA10_CYBER_ANOMALY` | Kappa-10 source anchor is cyber/AIC virtual anomalies. P8-LORE-001. | Workstations verify an AIC session that has no current fact provider or perceptible presence. | PARTIALLY SUPPORTED as a mission identity; current card’s premise and two-terminal sequence are unverified. | RECONCEPT only if an AIC/session is an explicit, observable PENDING_PROVIDER; do not substitute ordinary equipment fault. | LOW |
-| `FOUNDATION_LAMBDA5_REALITY_STABILIZATION` | Lambda-5 source anchor concerns reality/space-time instability. P8-LORE-001. | Move fog items to room pairs and hold; “stability” or route change is a hidden variable. | PARTIALLY SUPPORTED on unit theme, NOT SUPPORTED for invisible stabilization as a complete player loop. | RECONCEPT with a visibly changing route/room condition; otherwise pause rather than create an abstract meter. | LOW |
-| `FOUNDATION_THETA90_TOPOLOGY` | Theta-90 is linked to anomalous topology. P8-LORE-001. | Route anchors and an ordered loop do not demonstrate topology change; current gameplay risks becoming repeated carry. | PARTIALLY SUPPORTED for theme, insufficient evidence that current mechanics make it perceptible. | RECONCEPT around an observable map/route anomaly only if safe within real SL rooms/doors; no assumed topology API. | LOW |
-| `FOUNDATION_MU13_INCORPOREAL` | Mu-13 source anchor is incorporeal entities. P8-LORE-001. | Tutorial target + goggles/exposure/anchor resolution require new presentation, participant and winner contracts. | PARTIALLY SUPPORTED for identity; current objective feasibility and player comprehension insufficiently evidenced. | RARE candidate after visible target, counterplay, and Tutorial lifecycle are approved; otherwise defer. | LOW |
-| `SYSTEM_POCKET_RIFT` | Native rooms/doors are SL anchors; a rift/room-link effect is custom. SCP-3673 offers story precedent for confusing routes, not an in-game teleport precedent. P8-SL-006, P8-LORE-004. | Two teleport areas, hold to close and potential harm/forced movement; safe use and route choice are unclear. | PARTIALLY SUPPORTED as a high-concept theme; no player/server evidence that current version feels fair. | RECONCEPT / RARE CANDIDATE only with obvious entry/exit, opt-out route, safe teleport and bounded natural end. | LOW |
-| `SYSTEM_MEMETIC_BROADCAST` | CASSIE/Shared HUD can deliver messages, but message contradiction is not itself a memetic hazard. P8-LORE-003 and current Shared HUD contract. | Players distinguish true/false hints through unsupported evidence; risks UI confusion without visible threat. | PARTIALLY SUPPORTED for information play; current card lacks a verifiable source/effect. | RECONCEPT; keep as Rare only if the hazard can be perceived/tested in world and misinformation has safe recovery. | LOW |
+| `GOI_GOC_THAMATURGIC_STRIKE` | GOC 有处理 parathreat 的广泛任务定位；原 MTF / GOI 页面没有证实该 EE 打击队或 SCP-244 节点是标准编制。房间和拾取为原版机制，仪式节点为自定义机制。P8-LORE-002、P8-SL-006。 | 携带三件物品 / 自定义节点 / 重复坚守；缺少节点各自揭示或改变的内容。 | 部分支持：GOC 可以处理明确的 parathreat，但该仪式 配置 属于 项目改编。缺少社区 / 服务器先例。 | 概念 / 玩法重构；只有可见、有界的神秘威胁产生独特后果时才考虑 Rare。 | 低至中（LOW-MEDIUM） |
+| `GOI_SCARLET_KING_RITUAL` | Children of the Scarlet King 是伞形团体，并非统一行动体系。P8-LORE-002/003。 | 将 SCP-244-A 搬到地点后坚守 240 秒；物品 / 仪式状态、团体来此原因和世界结果都不清楚。 | 部分支持：只有选定 canon / 项目设定后主题才可能成立；当前坚守循环和组织身份尚未确立。 | 重构概念；先指定团体、可观察仪式状态和非静态反制。 | 低（LOW） |
+| `FOUNDATION_ALPHA9_SURFACE` | Alpha-9 关联特定 Resurrection / 合作型人形异常背景，不是通用异常玩家单位。P8-LORE-001/003。 | 护送异常盟友到 Surface；候选主体可能是 Tutorial 或 049-2，两者不可互换。 | 部分支持：特定 canon 有来源依据，但本回合参与者身份和关系许可未定。 | 先选定前提、目标自主性与生命周期，再重构；保留低频可能性，不保留当前资格判断。 | 低至中（LOW-MEDIUM） |
+| `FOUNDATION_TAU5_RECURSION` | Tau-5 故事材料包含极端异常小队能力；SCP-1730 是具体故事，并非每次行动都通用的模板。P8-LORE-001/005。 | 自定义复活 / 递归压过任务本身，并改变原版死亡 / 波次预期。 | 部分支持：概念有故事锚点，但复活会改变 回合 End、Spectator 和 M02 行为。 | 仅在负责人批准复活例外、且使命仍是核心后，才列 Rare 候选；当前未批准。 | 低（LOW） |
+| `FOUNDATION_ZETA9_MOLE_RATS` | Hub 支持地下 / 封闭异常环境探索，尤其是拓扑不一致；SCP-3673 是特定路线标记 / 探索案例。P8-LORE-001/004。 | 当前三房搜索依赖插件传送和未定义房间任务；没有证明触发 Rare 的条件。 | 原 RARE 分类不获支持；来源支持地下探索身份，不支持当前任务循环。 | 重构为可见路线 / 空间探索 配置，或改作常规设施搜索；只有真实异常前提成立才考虑 Rare。 | 中（MEDIUM） |
+| `FOUNDATION_PSI7_ENGINEERING` | Psi-7 的来源锚点是异常建筑 / 结构响应。P8-LORE-001。 | “异常建筑”目前只是命名 / 配置的房间组；玩家看不出异常所在，也看不出标记 / 收容带来何种变化。 | 部分支持：若设施结构确实表现异常，身份可能匹配；没有证据表明当前 EE 地图 / 对象具备该表现。 | 深度重构概念；在异常可见且可操作前，不建议标 Rare。 | 低至中（LOW-MEDIUM） |
+| `FOUNDATION_KAPPA10_CYBER_ANOMALY` | Kappa-10 来源身份是网络 / AIC 虚拟异常。P8-LORE-001。 | Workstation 用于确认一个没有现有事实 Provider 或可感知表现的 AIC 会话。 | 身份部分支持；当前卡片前提和两终端序列未经证实。 | 只有 AIC / 会话成为明确且可观察的待实现 Provider 时才重构；不要用普通设备故障替代。 | 低（LOW） |
+| `FOUNDATION_LAMBDA5_REALITY_STABILIZATION` | Lambda-5 来源身份涉及现实 / 时空不稳定。P8-LORE-001。 | 把雾罐搬到房间对并坚守；“稳定度”或路线变化只是隐藏数值。 | 单位主题部分支持；看不见稳定过程的玩法循环不获支持。 | 围绕可见的路线 / 房间状态改变重构；否则暂停，不新造抽象计量条。 | 低（LOW） |
+| `FOUNDATION_THETA90_TOPOLOGY` | Theta-90 与异常拓扑相关。P8-LORE-001。 | 路线锚点与按序绕行不能证明拓扑变化；当前玩法可能退化为反复搬运。 | 主题部分支持；没有足够证据证明当前机制可感知。 | 仅在真实 SCP:SL 房间 / 门中可安全呈现地图 / 路线异常时重构；不得假设存在拓扑 API。 | 低（LOW） |
+| `FOUNDATION_MU13_INCORPOREAL` | Mu-13 来源身份是无实体异常。P8-LORE-001。 | Tutorial 目标 + 护目镜 / 暴露 / 锚定需要新的呈现、参与者和胜者契约。 | 身份部分支持；当前目标可行性和玩家理解证据不足。 | 目标可见、反制明确且 Tutorial 生命周期获批后再考虑 Rare；否则暂缓。 | 低（LOW） |
+| `SYSTEM_POCKET_RIFT` | 原版房间 / 门是 SCP:SL 锚点；裂隙 / 房间链接为自定义。SCP-3673 提供故事中路线混乱先例，不代表游戏内传送先例。P8-SL-006、P8-LORE-004。 | 两个传送点、关闭坚守和潜在伤害 / 强制移动；安全使用与路线选择不清楚。 | 高概念主题部分支持；没有玩家 / 服务器证据说明当前版本公平。 | 只有入口 / 出口醒目、有退出路线、传送安全且自然结束有界时，才重构并列为 Rare 候选。 | 低（LOW） |
+| `SYSTEM_MEMETIC_BROADCAST` | CASSIE / Shared HUD 能传递消息，但消息互相矛盾本身不构成模因危害。P8-LORE-003 及现行 Shared HUD 契约。 | 玩家只能凭无依据证据判断提示真假；没有可见威胁时容易变成 UI 混乱。 | 信息玩法部分支持；当前卡片缺少可验证来源 / 效果。 | 围绕玩家可感知、可检验的世界危害重构；错误信息必须能安全恢复后才考虑 Rare。 | 低（LOW） |
 
-## High-concept cards outside the original RARE Verdict
+## 原始 RARE 结论以外的高概念卡
 
-| Event ID | Concern / research result | Recommendation input |
+| 事件 ID | 研究关注点 | 建议输入 |
 |---|---|---|
-| `FOUNDATION_SIGMA9_RECON` | Sigma-9’s aerial source identity is real at the MTF Hub level, but the current card’s air-target/airstrike provider is not a native SL object and has no visible evidence basis. P8-LORE-001; current Audit §5.14. | CONCEPT REWORK: find an observable surface reconnaissance objective or keep the identity out of an invented “air anomaly” mission. Do not treat a successful role name check as a working air-support system. |
-| `SYSTEM_079_FACILITY_TAKEOVER` | The playable SCP-079 already controls doors and blackouts. P8-SL-004. | RECONCEPT: explain a non-native cause or avoid duplicating 079’s active agency; requires resource/attribution arbitration. |
-| `SYSTEM_GENERATOR_CASCADE` | Original Generators are part of SCP-079 containment, not generic power stations. P8-SL-003/004. | CONCEPT REWORK: remove generic power-repair interpretation; if no distinct incident object exists, pause. |
-| `CHAIN_RANDOM_CHAMBERS` | Random objective pool mixes role, item, Generator, terminal, hold and respawn cases; native locations do not make the pool one coherent identity. P8-SL-002/003/006 and DD-06. | CONCEPT REWORK: decide if this is one bounded scenario, a test harness, or several separate profiles; participant/wave contracts are prerequisites. |
+| `FOUNDATION_SIGMA9_RECON` | MTF Hub 确有 Sigma-9 空中身份，但当前卡片的空中目标 / 空袭 Provider 不是 SCP:SL 原版对象，也没有可见证据基础。P8-LORE-001；当前审计 §5.14。 | 概念重构：寻找可观察的 Surface 侦察目标，或不再编造“空中异常”任务。不要把角色名称检查通过当成空中支援系统可用。 |
+| `SYSTEM_079_FACILITY_TAKEOVER` | 可玩的 SCP-079 已控制门和黑障。P8-SL-004。 | 重构概念：解释一个不同于 079 的原因，或避免重复其能动性；需资源 / 归因仲裁。 |
+| `SYSTEM_GENERATOR_CASCADE` | 原版 Generator 属于 SCP-079 收容，不是通用电站。P8-SL-003/004。 | 概念重构：移除通用电力维修含义；若找不到独立事故对象，则暂停。 |
+| `CHAIN_RANDOM_CHAMBERS` | 随机目标池混合角色、物品、Generator、终端、坚守和复活；原版地点不能把它们变成统一身份。P8-SL-002/003/006、DD-06。 | 概念重构：决定它是一个有界场景、测试工具还是多个独立 配置；参与者 / 波次契约是前置条件。 |
 
-## QRT focused review
+<a id="qrt-focused-review"></a>
+## QRT 专项审查
 
-**Original Verdict Review:** Phase 7 `MERGE_FRAMEWORK` remains archived and unchanged. Phase 7.5 found that the label was not supported as an objective-framework claim, since `FOUNDATION_QRT` is currently a SpawnOnly reinforcement without a common objective loop (P7.5 §12). This does not prove QRT should be complex, merged, removed or unsupported.
+**原始结论复核：**Phase 7 的 `MERGE_FRAMEWORK` 保持归档且不变。Phase 7.5 指出，该分类不能作为目标框架共享的结论，因为 `FOUNDATION_QRT` 当前是没有共用目标循环的 SpawnOnly 增援（P7.5 §12）。这不代表 QRT 应当变复杂、合并、删除或不能使用。
 
-**Research findings:** The current card’s low-complexity tactical reserve can be useful only if there is a real deployment reason not already satisfied by the ordinary MTF respawn. The MTF Hub examined in this pass does not establish a single EE-specific QRT doctrine; lack of an entry is not proof of non-existence in every canon. Community posts about waves show competing concerns about wait, wave size and teamwork (P8-COMM-002/004); they do not show a simple reinforcement profile is unfun.
+**研究发现：**只有在普通 MTF 增援无法满足某个真实部署需求时，当前低复杂度战术预备力量才可能有价值。本轮查看的 MTF Hub 没有确立 EE 专属的统一 QRT 体系；Hub 未提及也不能证明任何 canon 中都不存在 QRT。关于增援波次的社区意见涉及等待、波次规模和协作，彼此不一（P8-COMM-002/004）；没有证据表明简单增援 配置 不好玩。
 
-**Recommended Content Treatment:** `REWORK / PROFILE SCREEN`, not CUT. Compare: (a) ordinary MTF wave already covers the need, (b) QRT provides a short, readable tactical response without a separate long mission, or (c) no distinct reason exists and the event should remain disabled. Do not invent a new specialist MTF canon. **Confidence: MEDIUM** for the missing repository-level doctrine; LOW for player preference.
+**建议内容处理：**选择“重构 / 配置 筛查”，不要直接删除。比较：(a) 普通 MTF 波次是否已满足需求；(b) QRT 能否提供短而清晰的战术响应，而不必有长任务；(c) 是否根本没有独立理由，应保持禁用。不要虚构新的专业 MTF canon。**仓库级定位置信度：中（MEDIUM）；玩家偏好置信度：低（LOW）。**
 
-## Zeta-9 focused review
+## Zeta-9 专项审查
 
-**Original Verdict Review:** Phase 7 `RARE` remains archived; Phase 7.5 marked the rare classification unsupported because the card lacks a clear rare trigger. It did not conclude the unit itself lacks value (P7.5 §12).
+**原始结论复核：**Phase 7 的 `RARE` 保持归档；Phase 7.5 认为卡片缺少明确 Rare 触发条件，因此不支持该分类。它没有得出该单位本身没有价值的结论（P7.5 §12）。
 
-**Research findings:** The MTF Hub ties Zeta-9 to underground/enclosed anomalous environments and inconsistent topology. SCP-3673 presents route marking and navigation teamwork in one story; SCP-1730 includes a large abnormal facility operation involving multiple units. These are useful examples of information, route planning and coordination, but not a universal Zeta-9 procedure. SCP:SL already has underground rooms, doors and routes; current card’s three generic rooms and plugin short-distance teleport do not, by themselves, enact an anomalous topology event (P8-LORE-001/004/005; Phase 4 SL-005).
+**研究发现：**MTF Hub 将 Zeta-9 与地下 / 封闭异常环境及拓扑不一致联系起来。SCP-3673 在一个故事中呈现路线标记与导航协作；SCP-1730 则包含多单位参与的大型异常设施行动。这些案例可供研究信息、路线规划和协作，但不是 Zeta-9 的通用行动流程。SCP:SL 已有地下房间、门和路线；当前卡片的三个普通房间和插件短距传送本身不能构成异常拓扑事件（P8-LORE-001/004/005；Phase 4 SL-005）。
 
-**Recommended Content Treatment:** `RECONCEPT` the current independent task loop into player-visible exploration/route information only if the facility itself yields an unusual, testable route problem. Otherwise consider ordinary underground search as shared framework; preserve the Zeta-9 identity but do not claim rare condition. **Confidence: MEDIUM** on source/task distinction, LOW on player fun and available map mechanics.
+**建议内容处理：**只有当设施本身产生不寻常且可测试的路线问题时，才将当前独立任务循环重构成玩家可见的探索 / 路线信息玩法。否则可将普通地下搜索作为共享框架；保留 Zeta-9 身份，但不要宣称存在 Rare 条件。**来源与任务区分置信度：中（MEDIUM）；玩家趣味与可用地图机制置信度：低（LOW）。**
 
-## Shared approval boundary
+## 共同的批准边界
 
-All concepts above remain in Phase 9 as design inputs. They do not create a new Event, approve a Rare trigger, authorize a new anomaly, change any Event ID, or reopen DD-01/DD-02. Rare/high-concept events should proceed only when the premise is visible, an actual action is possible, failure and natural resolution are defined, and required Runtime capability has been verified.
+以上概念仍是 Phase 9 设计输入，不会新建 事件、批准 Rare 触发、授权新异常、改变任何 事件 ID 或重开 DD-01 / DD-02。只有当前提可见、玩家确有行动、失败与自然结束均有定义，并且所需 运行时 能力已经核实后，才应推进 Rare / 高概念事件。

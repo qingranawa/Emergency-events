@@ -1,74 +1,74 @@
-# Phase 8 — Player Community and Server Practice
+# Phase 8 — 玩家社区与服务器实践
 
-## Scope and confidence
+## 范围与置信度
 
-This cluster searched public English Reddit/Steam discussions, Chinese public plugin/server material, GitHub repositories and public event-server documentation. Accessible sources were opened directly and indexed in [Evidence Index](EVIDENCE_INDEX.md). The result is **not** a representative player survey: most player evidence is one self-selected Reddit/Steam thread (S4/D), and server sources are mostly README/rules/announcements (S2/D). The research can identify concrete risks and implementation patterns, but cannot say what “players generally like,” compare win rates, or prove that a server feature was successful.
+本组研究检索了公开的英语 Reddit / Steam 讨论、中文公开插件与服务器资料、GitHub 仓库以及公开活动服文档。可访问的来源均已直接打开并收录于[证据索引](EVIDENCE_INDEX.md)。这些材料**不构成有代表性的玩家调查**：大多数玩家证据来自单个自选参与的 Reddit / Steam 主题（S4/D），服务器来源则主要是 README、规则或公告（S2/D）。研究可以识别具体风险与实现先例，但无法判断“玩家普遍喜欢什么”、比较胜率，或证明某项服务器功能取得成功。
 
-Coverage gaps are explicit: no accessible Bilibili gameplay video or public Chinese player feedback thread was recovered; private Discord content was not accessed; complete round recordings with participant feedback, event frequency and abandonment/round-duration data were not found. Therefore `CHINESE COMMUNITY COVERAGE GAP` and `SERVER OPERATIONS EVIDENCE GAP` remain open.
+覆盖缺口已明确记录：未能找到可访问的 Bilibili 实战视频或中文公开玩家反馈主题；未访问私人 Discord 内容；也未找到包含参与者反馈、事件频率和弃局 / 回合时长数据的完整回合录像。因此，“中文社区覆盖缺口”和“服务器运营证据缺口”仍未解决。
 
-## Player experience evidence
+## 玩家体验证据
 
-| Finding ID | Observation | What the evidence supports | What it does not support |
+| 发现 ID | 观察 | 证据支持的结论 | 证据不支持的结论 |
 |---|---|---|---|
-| C-F-01 | A late-game MTF/Chaos discussion asked for more to do; one proposed extracting items while a reply valued entering without full context as immersive. | Short optional direction may help some late-wave players; information incompleteness may also be part of the vanilla experience. P8-COMM-001. | That objective markers improve retention or that all waves need missions. Single discussion. |
-| C-F-02 | A spectator-wait thread contains a report of roughly four minutes and replies describing spectator as a chance to view the map/socialize/rest. | Waiting is a real individual complaint, while spectator time is not experienced identically by all posters. Event-reserving a spectator should be treated as a cost. P8-COMM-002. | The reported duration as a general server average, or how an EE wave would change it. |
-| C-F-03 | A post about identifying MTF vs Chaos includes a player saying they struggle to distinguish teams; the same thread is a single, older community example. | A custom faction needs readable team identity and relation cues; color/name alone may not be enough. P8-COMM-003. | Misidentification rates or current 14.2.7 visibility. |
-| C-F-04 | A 2025 spawn-wave complaint receives counter-arguments in favor of smaller, more coordinated waves. | Spawn count/frequency has opposing perceived tradeoffs; “fewer elite players” is not automatically better or worse. P8-COMM-004. | Population-level preference or the correct EE squad size. |
-| C-F-05 | Separate 049-2 threads range from enjoyment of becoming part of a horde to complaints about repetitive attacks and missing later reinforcement; a 2026 thread contains disagreement on whether zombies are boring or powerful. | Infection/role conversion can offer re-entry and group tactics, but can also feel repetitive or displace expected waves. P8-COMM-005..007. | Current mode balance, snowball rate, or a majority view. Historical versions differ. |
-| C-F-06 | Blackout posts include attraction to horror atmosphere and complaints about visibility, forced running, camping or SCP advantage; a 2020 Steam post positively proposes a full-round blackout. | Darkness has both atmospheric upside and agency/navigation downside; scope and duration must be tested in current maps. P8-COMM-008..009. | Current 14.2.7 blackout sentiment or long-term acceptance. |
-| C-F-07 | A “Rate my plugins” thread describes an 8-player-max UIU support wave as better-equipped but fewer than MTF. A reply objects to its Lore, gear, and added spectator wait; another suggests a narrower late-round/post-nuke use. | Faction identity, gear advantage, population displacement, timing and vanilla outcome must be considered together. P8-COMM-010. | Accepted UIU premise, safe Round End integration, actual continuing operation, or broad player preference. |
+| C-F-01 | 一则关于后期 MTF / Chaos 的讨论希望玩家有更多事可做；有人提议撤离物品，回复者则认为不了解完整局势地进入战场更有沉浸感。 | 简短的可选行动指引可能对部分后期波次玩家有帮助；信息不完整也可能是原版体验的一部分。P8-COMM-001。 | 目标标记会提高留存率，或所有增援波次都需要任务。只有单则讨论。 |
+| C-F-02 | 一则关于 Spectator 等待的主题中，有人报告等待约四分钟，也有人把观察地图、社交或休息视为观战体验的一部分。 | 等待确实会令个别玩家不满，但发帖者对观战时间的感受并不一致。把 Spectator 玩家分配给事件应视为一种成本。P8-COMM-002。 | 该时长代表服务器普遍平均值，或 EE 波次会如何改变等待时间。 |
+| C-F-03 | 一则讨论 MTF 与 Chaos 辨识的帖子中，有玩家表示难以区分双方；这只是较早的一则社区个案。 | 自定义阵营需要清晰的队伍身份和敌我提示；仅靠颜色或名称可能不够。P8-COMM-003。 | 误认比例或 SCP:SL 14.2.7 当前版本中的可读性。 |
+| C-F-04 | 一则 2025 年对增援波次的抱怨收到反向回复，认为人数更少、协同更好的波次也有价值。 | 玩家对波次人数和频率的取舍存在不同看法；“精英玩家更少”不会自动变好或变坏。P8-COMM-004。 | 总体人口偏好或 EE 小队的正确人数。 |
+| C-F-05 | 关于 049-2 的不同帖子，有人喜欢成为尸群的一员，也有人抱怨攻击重复、缺少后续增援；2026 年的一则讨论还对僵尸是否无聊或过强意见相左。 | 感染 / 角色转换可以带来重新参战和群体战术，也可能变得重复或挤占玩家期待的增援。P8-COMM-005..007。 | 当前模式平衡、滚雪球速度或多数玩家意见。不同历史版本也有差异。 |
+| C-F-06 | 黑障相关帖子既有人喜欢恐怖氛围，也有人抱怨能见度、被迫奔跑、蹲守或 SCP 优势；2020 年 Steam 帖子曾正面提出整局黑障。 | 黑暗既有氛围收益，也会损害行动自主性和导航；范围与时长需要在当前地图中测试。P8-COMM-008..009。 | SCP:SL 14.2.7 当前版本的黑障反馈或玩家长期接受度。 |
+| C-F-07 | 一则“评价我的插件”主题介绍最多 8 人的 UIU 支援波次，人数少于 MTF 但装备更好。回复有人反对其原著设定、装备和额外观战等待，也有人建议只在后期 / 核弹后使用。 | 阵营身份、装备优势、人口占用、时机和原版结局必须一并考虑。P8-COMM-010。 | UIU 前提已获接受、回合 End 接入安全、该玩法持续运营，或玩家普遍偏好。 |
 
-### Finding about community sentiment
+### 关于社区反馈的发现
 
-No repeated independent sample supports “players prefer complex missions,” “special MTFs are popular,” “players dislike investigation,” or “blackouts are bad.” Multiple points above are observations **within single threads**, not independent-source trends. The most defensible current result is `INSUFFICIENT EVIDENCE` for overall reception and precise duration/frequency. The contradictory 049-2 and blackout views should remain visible in Phase 9 rather than being averaged into a false consensus.
+没有重复且相互独立的样本支持“玩家更喜欢复杂任务”“特殊 MTF 很受欢迎”“玩家不喜欢调查”或“玩家讨厌黑障”等说法。上表多项内容只是**单个主题内部**的观点，并非独立来源形成的趋势。当前最可靠的结论是：整体接受度以及玩家认可的精确时长 / 频率仍属“证据不足”（`INSUFFICIENT EVIDENCE`）。关于 049-2 与黑障的相反意见应在 Phase 9 中继续保留，不能平均成虚假的共识。
 
-## Public server and plugin precedents
+## 公开服务器与插件先例
 
-| Evidence | Declared feature / visible pattern | Reusable design lesson | Limits |
+| 证据 | 公开描述的功能 / 可见模式 | 可借鉴的设计经验 | 局限 |
 |---|---|---|---|
-| P8-SERVER-001, AutoEvents | `Protect the President` describes escorting a Scientist President to Escape while opponents can stop them; repository also lists other event modes. | An escort objective can attach to a real player and native Escape state, with an opposing role. Define target identity, participant ownership, death/drop/escape behavior. | Archived private-server repository; no round video, operational effect, balancing result or current compatibility verified. |
-| P8-SERVER-002, Characters and Factions | Public Chinese plugin lists specialized respawns/factions (GOC, Hand, Alpha-9, CI/MTF profiles) and role instructions; README self-identifies some abilities as excessive/too powerful. | Role instructions and spawn timing matter; loadout strength can overwhelm mission identity. | README/self-report, EXILED 8.x era, deployment and user outcomes unknown. |
-| P8-SERVER-003, AutoEvent 5K Mode | Public Chinese LabAPI plugin README describes multiple factions and endings, and self-reports overpowered role/faction balance. | Multiple endings and custom faction concepts are technically attempted; faction count alone increases balancing and readability burden. | No verified active server, player telemetry or current compatibility. |
-| P8-SERVER-004, Blackout plugin | README says it disables all lights, gives everyone flashlights, disables Tesla and uses three original Generators to end the event. | This is a concrete implementation example of broad global blackout and intervention. It exposes that reusing Generator can change the native 079 containment chain; do not copy its semantics. | Old/unknown runtime version, one-star repository at access, no player outcome evidence; existence is not endorsement. |
-| P8-SERVER-005, Kigen public rules | Public role rules require roles to follow assigned tasks and restrict unsupported/guess-based attacks. | A custom role needs readable permission boundaries and anti-abuse rules. | Scale, date, enforcement and user feedback unknown. |
-| P8-SERVER-006, Einfach Gaming event-server announcement | Announcement describes an event channel, feedback avenue and anti-spawn-teamkill safeguards. | Operators may need out-of-game event communication and spawn protection policy. | Announced/planned operation; no confirmed event footage or post-run evaluation. |
-| P8-SERVER-007, Northwood server guidelines | Official guidance addresses modded-server transparency. | Clearly distinguish modified/event rules from vanilla expectations. | Policy evidence, not evidence of fun or balance. |
+| P8-SERVER-001，AutoEvents | `Protect the President` 描述护送一名 Scientist President 逃脱、由对手阻止；仓库还列出其他事件模式。 | 护送目标可以绑定真实玩家和原版 Escape 状态，并设置对立角色。需定义目标身份、参与者归属、死亡 / 掉落 / 逃脱后的行为。 | 已归档的私人服务器仓库；未核实完整回合录像、运营效果、平衡结果或当前兼容性。 |
+| P8-SERVER-002，Characters and Factions | 中文公开插件列出 GOC、Hand、Alpha-9、CI / MTF 等特殊增援 / 阵营配置及角色说明；README 自述部分能力过强。 | 角色说明与刷新时机很重要；装备强度可能压过任务身份。 | README 自述，EXILED 8.x 时代；是否部署及用户结果未知。 |
+| P8-SERVER-003，AutoEvent 5K 模式 | 中文公开 LabAPI 插件 README 描述多个阵营和结局，并自述角色 / 阵营平衡过强。 | 有人尝试了多结局与自定义阵营；阵营数量本身就会增加平衡和可读性负担。 | 未核实活跃服务器、玩家遥测或当前兼容性。 |
+| P8-SERVER-004，Blackout plugin | README 称插件会关闭所有灯光、给所有人手电筒、关闭 Tesla，并用三个原版 Generator 结束事件。 | 这是全局黑障与玩家干预的一项具体实现先例。它也说明复用 Generator 会改动原版 079 收容流程，不应照搬其语义。 | 运行时版本较旧或未知；检索时仓库仅一颗星；没有玩家结果证据。存在不等于推荐。 |
+| P8-SERVER-005，Kigen public rules | 公开角色规则要求角色执行分配任务，并限制无依据或猜测式攻击。 | 自定义角色需要清晰可读的权限边界和反滥用规则。 | 规模、日期、执行情况和玩家反馈未知。 |
+| P8-SERVER-006，Einfach Gaming event-server announcement | 公告介绍活动频道、反馈渠道和防止刷新点队杀的措施。 | 运营方可能需要游戏外活动沟通和出生保护规则。 | 只是已公告 / 计划运营；未确认活动录像或事后评估。 |
+| P8-SERVER-007，Northwood server guidelines | 官方指南涉及改造服务器的透明度。 | 应明确区分修改过的活动规则与原版预期。 | 这是政策证据，不是趣味或平衡证据。 |
 
-`P8-TECH-001..003` add framework/script precedents. They do not establish current Emergency Events contracts for leases, participant reservation, faction victory, cleanup, safe map/door state, HUD arbitration or custody tracking.
+`P8-TECH-001..003` 补充了框架和脚本先例，但不能证明 Emergency 事件 当前已经具备资源租约、参与者预留、阵营胜利、清理、安全地图 / 门状态、HUD 仲裁或物品保管追踪契约。
 
-## Design patterns supported by evidence and gameplay analysis
+## 证据与玩法分析支持的设计模式
 
-These are **bounded design inferences**, not proven popularity claims.
+以下均为**有边界的设计推断**，不是已证实的玩家偏好。
 
-| Pattern | Basis | Affected cards | Design use |
+| 模式 | 依据 | 相关卡片 | 设计用途 |
 |---|---|---|---|
-| Keep event direction optional when vanilla already supplies the core fight. | P8-COMM-001 shows both desire for direction and value in incomplete information; P8-SL-004/005 show native objectives/round continue independently. | E11, QRT, late-wave cards | Short state brief and opportunistic action, not a mandatory quest list. |
-| Treat special-wave capacity as a scarce resource. | P8-COMM-002/004/010 raise wait/size concerns; P8-SL-002 says waves are a spectator-fed system. | All MTF/GOI participants | Validate who is selected, how many and whether normal waves remain viable; the sources do not supply numbers. |
-| Make custom faction identity immediately legible. | P8-COMM-003/010; P8-SERVER-002/003 | CI, GOC, UIU, Alpha-9 | Communicate friend/enemy, goal and limits using more than a name or weapon tier. Verify in an unfamiliar-player read test. |
-| Separate threat role from environmental state. | Native 049/049-2 and M07 WorldEffect are separate facts; Phase 4 DD-04 and Beta-7 research. | Beta-7, GOC Bio, UIU Biohybrid, Nu-7 profile | A role count cannot stand in for contamination; each event declares its own eligibility facts. |
-| Turn transport into contestable custody, not empty travel. | AutoEvents President escort precedent; Phase 4 item-drop evidence SL-010; ordinary item mechanics P8-SL-006. | Alpha-4, Delta-5, Iota-10, GRU-P, GOC Bio, Serpent’s Hand | Identify target, last-known location, recover/drop rules and recipient; no evidence says any duration is optimal. |
-| Bound environmental disturbance and preserve player choice. | Conflicting blackout sentiments P8-COMM-008/009; P8-SERVER-004 demonstrates a global-dark implementation, not its success. | Blackout, ARI Lights, 079 facility events | Local/temporary scope, visible safe routes, optional response and natural expiry are testable hypotheses, not currently verified outcomes. |
-| Preserve native outcome semantics. | Official Generator/079 and victory facts P8-SL-003..005; DD-05/06. | Blackout, Generator Cascade, Decon, Warhead, Evacuation | Treat original objects as their actual systems. Event status and vanilla winner remain separate. |
+| 原版已提供主要战斗时，让事件指引保持可选。 | P8-COMM-001 同时呈现了玩家对行动目标的需求，以及信息不完整的价值；P8-SL-004/005 表明原版目标与回合仍会独立推进。 | E11、QRT、后期波次卡 | 提供简短局势简报和机会性行动，而不是强制任务清单。 |
+| 把特殊波次名额视为稀缺资源。 | P8-COMM-002/004/010 提出等待与规模问题；P8-SL-002 指出增援由 Spectator 人口提供。 | 所有 MTF / GOI 参与事件 | 验证选人、人数以及普通波次是否仍可进行；现有来源没有给出适用人数。 |
+| 让自定义阵营身份一眼可辨。 | P8-COMM-003/010、P8-SERVER-002/003。 | CI、GOC、UIU、Alpha-9 | 除名称或武器等级外，还要传达敌我、目标与限制；通过不熟悉玩法的读者测试验证。 |
+| 把威胁角色与环境状态分开。 | 原版 049 / 049-2 与 M07 WorldEffect 是不同事实；另见 Phase 4 DD-04 与 Beta-7 研究。 | Beta-7、GOC Bio、UIU Biohybrid、Nu-7 方案 | 角色数量不能代替污染事实；每个事件应声明自己的资格事实。 |
+| 让运输变成可争夺的保管权，而不是空跑。 | AutoEvents 的总统护送先例、Phase 4 SL-010 的物品掉落证据、P8-SL-006 的原版物品机制。 | Alpha-4、Delta-5、Iota-10、GRU-P、GOC Bio、Serpent’s Hand | 明确目标、最后已知位置、找回 / 掉落规则和接收方；没有证据表明任何时长最优。 |
+| 限制环境扰动范围并保留玩家选择。 | P8-COMM-008/009 对黑障的意见相反；P8-SERVER-004 展示全局黑暗实现，但不证明其成功。 | Blackout、ARI Lights、079 设施事件 | 局部 / 临时范围、可见安全路线、可选响应和自然结束都属于可测试假设，不是已验证结果。 |
+| 保留原版结局语义。 | P8-SL-003..005 的 Generator / 079 与胜利事实，以及 DD-05/06。 | Blackout、Generator Cascade、Decon、Warhead、Evacuation | 按原版对象真实语义处理；事件结果与原版胜者分开。 |
 
-## Failure patterns and mitigations
+## 失败模式与缓解方式
 
-| Failure mode | Evidence basis | Affected events | Phase 9 mitigation |
+| 失败模式 | 证据依据 | 相关事件 | Phase 9 缓解方式 |
 |---|---|---|---|
-| `ROLE_CONFUSION` / custom-faction unreadability | P8-COMM-003; P8-COMM-010 shows disagreement about UIU gear and identity. | Chaos Alpha/Sabotage, GOC, UIU, Alpha-9, QRT | Show faction/relation/goal at a glance; test with first-time readers; don't infer friends from Lore names. |
-| `RESPAWN_STARVATION` / added waiting | P8-COMM-002/004/010 plus spectator-fed native waves P8-SL-002. | Special MTF and GOI wave events | Treat selection as a limited allocation; do not assume the event creates net new players. Measure normal wave timing on target server. |
-| `ONLY_KILL_COUNTERPLAY` / generic gunmen | P8-SERVER-002 declares several faction waves but often uses combat; Community sources do not prove combat-only is broadly disliked. | GOC Assault, Chaos Alpha, GRU-P, some MTF assaults | Require a distinctive objective consequence or explicitly keep as simple spawn profile, not a falsely “unique” mission. |
-| `STATIC_HOLD` / darkness disables agency | P8-COMM-008/009; P8-SERVER-004 demonstrates a broad dark interval. | Ritual, blackout, generator, protect/hold | Test sightlines and alternate actions; convert long holds only where there is a natural contest, not automatic timers. |
-| `OBJECTIVE_HIDING` / `TARGET_LOSS` | Native inventory is transferable; event plugin docs show objectives depend on plugin handling. P8-SL-006; Phase4 SL-010; P8-SERVER-001. | All pickup/sample/record/item transport cards | Require recoverability, owner-scoped tracking and clear expiry behavior before production; these are EE runtime gaps. |
-| `NOVELTY_ONLY` / powerful unit replaces task identity | P8-COMM-010 and P8-SERVER-002/003 include gear/balance concerns. | Alpha/Chaos specialized wave, Nu-7 profiles, UIU | Unit identity must change mission behavior, not just loadout; use standard loadouts unless the role justifies otherwise. |
-| `EVENT_HIJACKS_ROUND` | Low-quality but direct blackout examples and special-wave wait concerns; vanilla Generator, decon and Warhead are high-impact real systems. | Global blackout, evacuation, Warhead, decon and chain cards | Keep optional scope and bound duration; all irreversible state changes need DD-06 semantics. |
+| `ROLE_CONFUSION` / 自定义阵营难以辨认 | P8-COMM-003；P8-COMM-010 对 UIU 装备与身份有分歧。 | Chaos Alpha / Sabotage、GOC、UIU、Alpha-9、QRT | 一眼显示阵营、敌我关系与目标；让首次接触玩法的读者试读；不要只凭原著名称推断敌友。 |
+| `RESPAWN_STARVATION` / 增加等待 | P8-COMM-002/004/010，以及 P8-SL-002 的原版 Spectator 增援机制。 | 特殊 MTF 与 GOI 波次事件 | 把选人视为有限分配；不要假设事件凭空增加玩家。测量目标服务器上的普通波次时序。 |
+| `ONLY_KILL_COUNTERPLAY` / 变成普通枪手 | P8-SERVER-002 描述了多个阵营增援，但常用战斗玩法；社区来源不能证明玩家普遍不喜欢纯战斗。 | GOC Assault、Chaos Alpha、GRU-P、部分 MTF 突击 | 要求目标产生独特结果，或明确作为简单刷新方案保留；不要把它包装成“独特任务”。 |
+| `STATIC_HOLD` / 黑暗让玩家失去行动空间 | P8-COMM-008/009；P8-SERVER-004 展示了长时间全局黑暗。 | Ritual、Blackout、Generator、守护 / 坚守 | 测试视线与替代行动；只有存在自然争夺时才把长时间等待改成占点。 |
+| `OBJECTIVE_HIDING` / `TARGET_LOSS` | 原版物品可以转移；事件插件资料表明目标处理依赖插件逻辑。P8-SL-006、Phase 4 SL-010、P8-SERVER-001。 | 所有拾取 / 样本 / 记录 / 物品运输卡 | 进入生产前必须明确可找回机制、事件归属追踪和过期行为；这些仍是 EE 运行时缺口。 |
+| `NOVELTY_ONLY` / 强力单位取代任务身份 | P8-COMM-010 和 P8-SERVER-002/003 提及装备 / 平衡顾虑。 | Alpha / Chaos 特殊波、Nu-7 方案、UIU | 单位身份应改变任务行为，而非只改变装备；除非角色定位需要，否则使用标准装备。 |
+| `EVENT_HIJACKS_ROUND` / 事件劫持整局 | 黑障低质量实现先例及特殊波次等待顾虑；原版 Generator、Decon 和 Warhead 都会显著影响回合。 | 全局黑障、撤离、Warhead、Decon 与链式卡 | 保持范围可选、时长有界；所有不可逆状态变化都需要 DD-06 定义的语义。 |
 
-## Regional and platform comparison
+## 地区与平台比较
 
-**`INSUFFICIENT COMPARABLE EVIDENCE`.** International evidence in this pass is mostly English Reddit/Steam plus public GitHub. Chinese evidence is mainly plugin README/rules and a Chinese newsletter page about the same Scripted Events developer project; no reliable player feedback sample or accessible Bilibili playthrough was obtained. These samples differ in evidence type and cannot support a claim that Chinese and international players prefer different event styles.
+**“缺少可比较证据”（`INSUFFICIENT COMPARABLE EVIDENCE`）。**本轮国际材料主要来自英语 Reddit / Steam 和公开 GitHub；中文材料主要是插件 README / 规则，以及介绍同一 Scripted 事件 开发团队的中文报道。没有取得可靠的中文玩家反馈样本或可访问的 Bilibili 实战过程。两者证据类型不同，不能据此声称中文玩家和国际玩家偏好不同事件风格。
 
-## What remains for Phase 9 / live validation
+## Phase 9 与实服验证待办
 
-- Recruit unfamiliar Chinese and English readers separately; ask each to restate mission, relation, first action, counterplay, success/failure and what happens after event completion.
-- Run a target-server pilot with normal Respawn tracking: queue size, event slots, time-to-next-wave, proportion of participants who know the objective, optional objective participation, round duration and abandonment/AFK signals. No such telemetry was found in public sources.
-- Record full gameplay, not highlight clips, for escort, blackout, custom factions and biohazard; include player interviews from both sides and from spectators.
-- Keep server-specific values out of design claims unless multiple comparable operations or a controlled test supports them.
+- 分别招募不熟悉玩法的中文和英语读者，请他们复述任务、敌我关系、第一步行动、反制方式、成功 / 失败结果及事件结束后的状态。
+- 在目标服务器进行试运行并追踪普通 Respawn：排队人数、事件名额、下一波所需时间、理解目标的参与者比例、可选目标参与情况、回合时长及弃局 / AFK 信号。公开来源没有发现这类遥测。
+- 记录完整玩法过程，而非精彩片段，覆盖护送、黑障、自定义阵营和生化危害；采访双方玩家及观战者。
+- 除非多次可比运营或受控测试提供支持，不要把单个服务器的数值写成普遍设计结论。

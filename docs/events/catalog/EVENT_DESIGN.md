@@ -4,7 +4,7 @@
 
 时间标记：**T0** 是事件成功启动时；**相对时间**只沿用旧卡已经写出的数值；**条件触发**由核弹、净化、死亡等真实状态改变；**玩家驱动**由到场、拾取、守点等行动推进，耗时不固定。
 
-负责人决定以 [DD-01～07](EVENT_DESIGN_DECISIONS.md) 为准。Nu-7 CBRN、UIU 独立调查、QRT 独立事件暂停；Eta-10 暂缓。V2 新增 MTF 不纳入当前部署阵容；V1 MTF 去留待 Phase 9 全部 Wave 后 Review；DD-01～07 不变；M08 继续预留。
+负责人决定以 [DD-01～07](EVENT_DESIGN_DECISIONS.md) 为准。Nu-7 CBRN、UIU 独立调查、QRT 独立事件暂停；Eta-10 原方案及 Phase 9 光学隔离提案均暂缓。V2 新增 MTF 不纳入部署阵容；V1 MTF 精简审查现在优先开展，尚不决定保留名单。M08 仍预留为未来独立的 Spawn Presentation 模块；DD-01～07 不变。
 
 共通 Director Header、事实模型、CASSIE、ItemType、M07 集成、清理规范和逐卡原技术字段集中在[事件技术规格](EVENT_TECHNICAL_SPEC.md)。[重构前完整原稿](../../archive/event-design/EVENT_DESIGN_PRE_TIMELINE_20261011.md)用于历史追溯。旧稿、现行卡与批准记录冲突时，以批准记录、当前运行时契约和源码各自负责的事实为准。
 
@@ -12,7 +12,9 @@
 
 SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 与 Chain 必须说明目标如何出现、玩家怎样操作、敌方怎样干预和状态怎样变化。本文没有把 47 张卡一律宣称为合格方案：E11 的基础增援可复述，但可选目标不足；ARI 灯光效果可复述；黑障主线可复述，但修复动作与原版发电机语义冲突。
 
-逐卡验收问题是：“我出生在哪里，接下来经历什么，可以做什么，敌人怎样干预，最后怎样结束？”正文答不出的部分即为设计缺口。生产准入仍全部为 NO，详见技术规格。
+逐卡验收问题是：“我出生在哪里，接下来经历什么，可以做什么，敌人怎样干预，最后怎样结束？”正文答不出的部分即为设计缺口。重复出现的通用对抗、阶段转换和中止说明是阅读边界，不会替任何卡定义夺物、交互、技能、成功或失败条件；只有卡片明确写出的专属动作和状态才可作为规则。标为“时间线草案”或“需重构”的卡均未通过玩法完成审查。生产准入仍全部为 NO，详见技术规格。
+
+本轮逐卡复核没有把所有卡判为可实施：GOC 评估卡存在设备与二/三目标状态冲突；Nu-7 CBRN 旧稿混淆角色威胁与环境危害，且独立事件已暂停；Theta-90 旧稿只有路线标记搬运，未展示拓扑如何改变玩家路线。这些缺口均明确保留为待审，不用 Phase 9 联合提案替代正式卡。
 
 ## 4. GOI 与外部组织
 
@@ -20,6 +22,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让全球超自然联盟（GOC）的到场真正改变核弹争夺，而不是只多出一队拿枪的人。
 
+<a id="GOI_FACILITY_ASSAULT"></a>
 **Event ID：** `GOI_FACILITY_ASSAULT` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_FACILITY_ASSAULT)。
 
 **发生背景及参与阵营。** GOC和基金会的冲突很适合围绕核弹展开。核弹控制杆、启动倒计时和地表控制室本来就在游戏里，玩家不用学习一套凭空出现的新按钮。 触发前提沿用原卡：已满足本卡 L3 响应等级，核弹尚未爆炸，可用 Spectator 满足当前人口档位 初始关系：初始与 Foundation Neutral；与 SCP、Chaos 和其他 GOI Hostile
@@ -54,21 +57,24 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让GOC先摸清Site-02现在到底乱成什么样，再决定要不要派更重的部队进来。
 
-**Event ID：** `GOI_GOC_ASSESSMENT` · **类型：** 目标/Chain · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_GOC_ASSESSMENT)。
+<a id="GOI_GOC_ASSESSMENT"></a>
+**Event ID：** `GOI_GOC_ASSESSMENT` · **类型：** 目标/Chain · **设计判断：** 状态与设备冲突未决；待重构，不能视为可执行流程。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_GOC_ASSESSMENT)。
 
-**发生背景及参与阵营。** 评估队不是攻击队。它需要一个拿了就会暴露、丢了就会中断的东西，才能让其他玩家有机会追赶和抢夺，而不是让评估变成站在空气旁边等计时器。 触发前提沿用原卡：已满足本卡 L3 响应等级，或 Director 检测到 GOI/CON Active；核弹未爆炸 初始关系：对 Foundation 初始 Neutral；对 SCP 和敌对 GOI Hostile；被 Foundation 先攻击后转 Hostile
+**发生背景及参与阵营。** 旧稿提出从 Gate A 派出评估队，但 L3 与 GOI/CON 条件的 OR 关系尚未决定。旧稿还同时写了“随队携带一台扫描记录器”和“在每间目标房领取房间记录器”，没有说明它们是同一物件、如何存储扫描结果，或其中哪一种是真正可被抢夺的任务物。初始关系沿用旧规格记录：对 Foundation 初始 Neutral；对 SCP 和敌对 GOI Hostile；被 Foundation 先攻击后转 Hostile。这些内容仍是未批准的历史提案。
 
 **实际游戏过程（Gameplay Runtime Timeline）。**
 
-**T0 启动。** 前提：已满足本卡 L3 响应等级，或 Director 检测到 GOI/CON Active；核弹未爆炸 地点：GATE_A_SURFACE 参与者首先收到原卡广播和目标提示，设施中的原版战斗继续。
+**T0 启动。** 旧规格记载的候选地点是 `GATE_A_SURFACE`，并要求广播提示；但启动资格仍有 L3 与 GOI/CON 分支冲突，不能据此实现正式部署条件。设施中的原版战斗继续。
 
-**开场与玩家驱动。** 评估队从 Gate A 进入，带着一件扫描记录器，依次走进三间被选中的房间。每到一间房，他们要拿起房间里的记录器，在里面停留一会儿，让扫描完成；队友负责看住门口。基金会可以趁他们扫描时发动袭击，混沌也可以把记录器抢走。三份记录都拿到后，GOC可以选择撤离，或者把情报交给后续攻击队。 推进耗时由玩家移动、交战、拾取或操作决定；原卡没有写出的秒数不在本文补造。
+**开场与玩家驱动。** 技术旧稿列出 Workstation、门旁终端或生成的交互物三种候选，并写单人持续交互 20 秒；没有选定实际物件与玩家输入。旧叙述要求前往三间目标房，但“随队记录器”与“房间记录器”的关系未定义，因此玩家具体拾取什么、扫描结果如何记录、死亡掉落后能否恢复，均待负责人确认。不能把这些备选项拼接成实现规则。
 
-**对抗与阶段转换。** 对手可按原卡关系进入目标路线、攻击参与者，并在已有规则支持时夺取或移动目标。阶段只在玩家完成原卡明确动作，或核弹、净化、死亡、逃脱等真实状态变化时转换。
+**过程推进与分支。** 旧技术表写“完成两个目标后 Director 可以触发后续事件”，同时把“完成三个目标并至少一人撤离”列为成功；旧叙述则说三份记录完成后可选择撤离或交给后续攻击队。两目标分支是否只是请求后续事件、事件是否继续到第三目标、没有后续事件时如何结束，以及移交是否需要玩家动作，均未有批准定义。扫描、记录、撤离和情报移交目前不是已统一的状态机。
+
+**对抗与阶段转换。** 旧叙述提出 Foundation 可以袭击、Chaos 可以抢记录器；但在记录器身份和可移动性未定前，夺取不是可实现的已批准交互。两目标和三目标后的转换条件按上段保留为冲突，不从通用时间线文字推导。
 
 **玩家选择与双方反制。** 未遭攻击前禁止主动伤害 Foundation；Foundation 先攻击后双方转 Hostile；对 SCP、敌对 GOI 和事件指定目标允许伤害；小组内部禁止友伤 玩家不追事件目标时仍能依自己的角色与装备参与正常回合；独立成功不会自动成立。对手只能使用原卡已有的真实战斗、移动、夺物、占路或设施状态介入。若本卡没有写明夺取、拆除或打断方式，该部分仍是设计缺口。
 
-**成功、失败、中止及特殊情况。** 成功：3个目标完成并至少一名成员撤离 失败：全员死亡、目标房间失效或计时结束 原版回合先结束、核爆或净化使目标不可达、插件禁用、启动失败时，中止本实例并按其所有权退出；事件结果不直接指定原版赢家。目标移动、持有人死亡、敌方夺取、玩家不参与或原版状态提前改变，只按正文已有规则处理，其余保持待定。
+**成功、失败、中止及特殊情况。** 旧技术表的成功条件是 3 个目标完成且至少一名成员撤离；失败条件是全员死亡、目标房间失效或计时结束（未给出时长）。两目标触发后续事件与三目标成功的先后和互斥关系未决。目标移动、设备被夺、持有人死亡、无人参与或原版回合提前结束时的状态转换没有批准规则；在这些问题决议前不能认定本卡可实现。
 
 **人数、装备与独有技能。**
 
@@ -88,6 +94,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让GOC处理正在成形的奇术，而不是拿着一把裂解器到处找普通SCP。
 
+<a id="GOI_GOC_THAMATURGIC_STRIKE"></a>
 **Event ID：** `GOI_GOC_THAMATURGIC_STRIKE` · **类型：** System/目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_GOC_THAMATURGIC_STRIKE)。
 
 **发生背景及参与阵营。** 奇术可以很夸张，但玩家必须知道自己到底要找什么。把三个奇术位置做成三件会被抢走的异常物品，既有仪式感，也给基金会和其他GOI留下了明确的反制手段。 触发前提沿用原卡：猩红之子仪式或其他异常节点已经建立 初始关系：对正在阻止同一异常的 Foundation Neutral；对仪式参与者和敌对 GOI Hostile
@@ -122,6 +129,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让特异事故处（UIU）像执法调查队一样进入设施取证，查清基金会或其他组织到底做了什么。
 
+<a id="GOI_UIU_INVESTIGATION"></a>
 **Event ID：** `GOI_UIU_INVESTIGATION` · **类型：** 目标 · **设计判断：** 暂缓：DD-02。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_UIU_INVESTIGATION)。
 
 **发生背景及参与阵营。** UIU最有意思的地方不是火力，而是它不能随便杀人。调查对象要有可以被拿走的证据，违法人员也要被明确指认，否则所谓调查就只剩下换皮枪战。 触发前提沿用原卡：已满足本卡 L4 响应等级，且 GOI/SEC Active；可用观察者达到当前人口档位最低人数 初始关系：未标记的 Scientist、Class-D 和平民 Neutral；Foundation 武装人员 Neutral；敌对 GOI Hostile
@@ -156,6 +164,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让混沌重装队给基金会防线制造正面压力，同时给设施里的D级人员留出逃生机会。
 
+<a id="GOI_CHAOS_ALPHA_ASSAULT"></a>
 **Event ID：** `GOI_CHAOS_ALPHA_ASSAULT` · **类型：** SpawnOnly/目标 · **设计判断：** Gameplay 设计不足；需重构。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_CHAOS_ALPHA_ASSAULT)。
 
 **发生背景及参与阵营。** 这是一个简单的战斗事件，重点就是队伍怎么推进、谁负责压制、谁保护撤离路线。它不需要额外塞进一个不存在的装置，免得一张本来应该直接开打的卡被复杂目标拖慢。 触发前提沿用原卡：已满足本卡 L3 响应等级，且 Foundation 存在可攻击力量 初始关系：对 Chaos 和 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile
@@ -190,6 +199,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让混沌用一件真正能被抢走的破坏装置，瘫痪基金会的重要设施。
 
+<a id="GOI_CHAOS_SABOTAGE_CELL"></a>
 **Event ID：** `GOI_CHAOS_SABOTAGE_CELL` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_CHAOS_SABOTAGE_CELL)。
 
 **发生背景及参与阵营。** 破坏事件最怕只写“在节点处安装装置”。玩家应该能看见那件东西，把它捡走，丢到角落，甚至拿去反过来利用。 触发前提沿用原卡：SYS、SEC 或 GOI 危机，核弹未爆炸 初始关系：对 Chaos 和 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile
@@ -224,6 +234,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让GRU-P像接了一份危险合同的外来小队，围绕一个明确物品决定帮谁、躲谁。
 
+<a id="GOI_GRU_P_INTERVENTION"></a>
 **Event ID：** `GOI_GRU_P_INTERVENTION` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_GRU_P_INTERVENTION)。
 
 **发生背景及参与阵营。** GRU-P不需要复杂的固定阵营规则。每局给它一件合同物和一个交货地点，玩家就会自然产生护送、背叛和抢货。 触发前提沿用原卡：已满足本卡 L3 响应等级，每局最多3次 初始关系：刷新时随机选择 Foundation Support 或 Chaos Support，写入本次实例
@@ -258,6 +269,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让猩红之子保护一件会被所有人看见、也会被所有人抢走的仪式物品。
 
+<a id="GOI_SCARLET_KING_RITUAL"></a>
 **Event ID：** `GOI_SCARLET_KING_RITUAL` · **类型：** System/目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_SCARLET_KING_RITUAL)。
 
 **发生背景及参与阵营。** 仪式的紧张感来自守不守得住，而不是来自一句“仪式节点已建立”。手提灯本身就是游戏里的物品，拿它当仪式火种比放一个看不见的魔法点可靠得多。 触发前提沿用原卡：CON 或 GOI 危机，HCZ_106 可用；可用参与者达到当前人口档位最低人数 初始关系：教会成员 Friendly；对 Foundation、Chaos、UIU、GOC 和其他 GOI Hostile；对 SCP 可配置 Neutral 或 Friendly
@@ -292,6 +304,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让蛇之手真正帮助异常和SCP物品逃出去，而不是变成另一支进设施杀人的队伍。
 
+<a id="GOI_SERPENTS_HAND_RESCUE"></a>
 **Event ID：** `GOI_SERPENTS_HAND_RESCUE` · **类型：** 目标/System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_SERPENTS_HAND_RESCUE)。
 
 **发生背景及参与阵营。** 蛇之手最清楚的任务就是救人和带走异常物。护送对象必须是一个能移动、能被抢走的玩家或物品，其他阵营才有办法判断自己该拦谁。 触发前提沿用原卡：场上存在至少1名 SCP，或有2个可回收 SCP 物品 初始关系：对选定 SCP Friendly；对 Foundation、MTF、UIU Hostile；对 Chaos Neutral
@@ -326,6 +339,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让GOC生物回收组围绕一份会掉在地上的生物样本展开争夺。
 
+<a id="GOI_GOC_BIO_RECOVERY"></a>
 **Event ID：** `GOI_GOC_BIO_RECOVERY` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#GOI_GOC_BIO_RECOVERY)。
 
 **发生背景及参与阵营。** 生物回收比“杀光僵尸”更像一次行动。样本必须是实体，携带者死了会掉下来，别的阵营才有机会截胡。 触发前提沿用原卡：BIO 危机，SCP-049 或大量 SCP-049-2 存在，核弹未爆炸 初始关系：对未武装 Foundation 人员 Neutral；对 SCP-049、SCP-049-2 和敌对 GOI Hostile
@@ -360,6 +374,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 把UIU的调查推进成一场真正有前后变化的生物混合体突袭。
 
+<a id="CHAIN_UIU_BIOHYBRID_RAID"></a>
 **Event ID：** `CHAIN_UIU_BIOHYBRID_RAID` · **类型：** Chain · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#CHAIN_UIU_BIOHYBRID_RAID)。
 
 **发生背景及参与阵营。** 三阶段事件必须让玩家看到事情越来越糟，而不是每阶段只换一个变量。先拿记录，再面对049-2，最后带着样本逃跑，过程自然也好实现。 触发前提沿用原卡：BIO Active 且已满足本卡 L4 响应等级，或资料窃取终端在最后阶段发现生物混合体目标 初始关系：对未标记 Foundation 人员 Neutral；对实验目标、敌对 GOI 和失控 SCP Hostile
@@ -395,17 +410,18 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 ### 5.1 NU-7“落锤” CBRN 代号作战小组
 
-让NU-7的CBRN小组处理真正的生物污染，成为一支有专业任务的小队。
+历史独立事件概念，已由 DD-01 暂停；保留 Event ID 和历史资料，不构成独立事件或任务配置的实现授权。
 
+<a id="FOUNDATION_NU7_CBRN"></a>
 **Event ID：** `FOUNDATION_NU7_CBRN` · **类型：** SpawnOnly/目标 · **设计判断：** 暂缓：DD-01。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_NU7_CBRN)。
 
-**发生背景及参与阵营。** CBRN成员的价值在于看污染、封污染、带走样本。SCP-049、049-2和SCP-244都已经能在游戏里制造这种场景，不需要再发明一套看不见的污染数值。 触发前提沿用原卡：CON + BIO 同时活动，或场上 SCP-049/SCP-049-2 达到 CBRN 阈值 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对 SCP、Chaos 和敌对 GOI Hostile
+**发生背景及参与阵营。** 旧稿把 `CON + BIO`、SCP-049/049-2 数量阈值、SCP-244 雾区与“生物污染”放在同一流程里，事实层次不一致。按 DD-04，049/049-2 的存活与数量属于角色威胁事实，不能单独证明存在可处理的环境危害；BIO 危机标签也不能替代一项当前有效、范围明确的 Environmental Hazard。SCP-244 是否构成该事实，须看真实运行时状态，不能由物品存在推定。该独立事件整体按 DD-01 暂停。旧关系设定仅作历史记录。
 
-**实际游戏过程（Gameplay Runtime Timeline）。**
+**历史流程（暂停，不是当前规则）。**
 
-**T0 启动。** 前提：CON + BIO 同时活动，或场上 SCP-049/SCP-049-2 达到 CBRN 阈值 地点：MTF_SURFACE 参与者首先收到原卡广播和目标提示，设施中的原版战斗继续。
+**T0 启动。** 旧稿记载的候选地点是 `MTF_SURFACE`，资格写作 `CON + BIO` 或 SCP-049/049-2 数量达到阈值。后一个条件只描述角色威胁，不能转成环境污染判定；资格条件本身仍待定，且独立卡已暂停。
 
-**开场与玩家驱动。** 带着随机NATO呼号的CBRN小组从地表进入，沿着污染提示前往049区域。小队要确认感染者数量，处理失控的049-2，并把污染雾罐搬到指定位置。负责拿罐子的成员不能冲在最前面，因为一旦他死了，物品就会掉在地上，大家必须先把它抢回来。污染点全部处理后，至少一人回到地表报告，事件才真正结束。 推进耗时由玩家移动、交战、拾取或操作决定；原卡没有写出的秒数不在本文补造。
+**开场与玩家驱动。** 旧叙述提到进入 049 区域、处理 049-2、搬运雾罐并回到地表报告，但没有明确真实污染实例、处理交互、雾罐来源及交接对象。这些描述不能证明角色清扫就是 CBRN 环境任务，也不作为已批准玩法。
 
 **对抗与阶段转换。** 对手可按原卡关系进入目标路线、攻击参与者，并在已有规则支持时夺取或移动目标。阶段只在玩家完成原卡明确动作，或核弹、净化、死亡、逃脱等真实状态变化时转换。
 
@@ -431,6 +447,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Alpha-1处理基金会内部最重要的命令和核弹风险，而不是普通清场。
 
+<a id="FOUNDATION_ALPHA1_COMMAND"></a>
 **Event ID：** `FOUNDATION_ALPHA1_COMMAND` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_ALPHA1_COMMAND)。
 
 **发生背景及参与阵营。** Alpha-1的身份来自权限和任务保密。它应该追一个被授权的目标，守一段核弹流程，而不是看到任何人都开火。 触发前提沿用原卡：GOI 活动、核弹已解锁，或 Foundation 指挥链需要恢复 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对敌对 GOI Hostile；对 SCP 按 Foundation 关系
@@ -465,6 +482,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Beta-7负责生物危机的收尾：压住049-2，再把049重新关回去。
 
+<a id="FOUNDATION_BETA7_BIO"></a>
 **Event ID：** `FOUNDATION_BETA7_BIO` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_BETA7_BIO)。
 
 **发生背景及参与阵营。** 这张卡的目标完全可以由游戏里的真实角色状态表达。049-2还活着时，队伍就不能说危机结束；不需要添加假感染条。 触发前提沿用原卡：场上 SCP-049-2 数量不少于6名 初始关系：Foundation Friendly；SCP-049 和 SCP-049-2 Hostile；其他 GOI 按 Foundation 关系
@@ -499,6 +517,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让ETA-10处理“看见就会出事”的视觉危机，帮助其他人安全接近096或173。
 
+<a id="FOUNDATION_ETA10_VISUAL"></a>
 **Event ID：** `FOUNDATION_ETA10_VISUAL` · **类型：** 目标 · **设计判断：** 暂缓：Eta-10。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_ETA10_VISUAL)。
 
 **发生背景及参与阵营。** 这支队伍的特色是观察方式，而不是更大的枪。SCP-1344本身就是可以发给玩家、也会影响玩家行动的物品。 触发前提沿用原卡：场上存在 SCP-096 或 SCP-173 初始关系：Foundation Friendly；相关 SCP Hostile；其他 GOI 按 Foundation 关系
@@ -533,6 +552,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Alpha-4执行异常物运输和回收，把一件货安全送出去。
 
+<a id="FOUNDATION_ALPHA4_COURIER"></a>
 **Event ID：** `FOUNDATION_ALPHA4_COURIER` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_ALPHA4_COURIER)。
 
 **发生背景及参与阵营。** Alpha-4的重点是异常物在路上，而不是护送几个普通人。一个会掉落、会被抢走的包裹能直接制造追逐。 触发前提沿用原卡：CON/GOI Active 且已满足本卡 L2 响应等级，存在指定异常物或资料包；同一回合最多一次 初始关系：对 Foundation、Scientists 和 设施 Guard Friendly；对持有目标的敌对 GOI、目标守卫和主动阻拦者 Hostile
@@ -567,6 +587,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Delta-5抢在敌对GOI之前拿走它们想要的异常物。
 
+<a id="FOUNDATION_DELTA5_SWEEP"></a>
 **Event ID：** `FOUNDATION_DELTA5_SWEEP` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_DELTA5_SWEEP)。
 
 **发生背景及参与阵营。** Delta-5是深度掩护和抢先回收，不是Epsilon-11的隐形版本。目标物和敌方持有者必须明确，调查就不能靠猜。 触发前提沿用原卡：GOI Active 且已满足本卡 L3 响应等级，存在被敌对 GOI 标记或正在运输的异常物/资料包 初始关系：对 Foundation Friendly；对目标敌对 GOI 和目标守卫 Hostile；对无关人员 Neutral
@@ -601,6 +622,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Gamma-5用假消息拖住敌人，同时守住一条真的撤离路线。
 
+<a id="FOUNDATION_GAMMA5_AP5"></a>
 **Event ID：** `FOUNDATION_GAMMA5_AP5` · **类型：** System/目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_GAMMA5_AP5)。
 
 **发生背景及参与阵营。** 信息战的乐趣在于玩家拿到不同线索后会做出不同选择。假目标可以用可拾取的标牌表现，真假结果再用玩家自己的Hint补充。 触发前提沿用原卡：GOI 危机或敌对势力人数较多，每局最多1次 初始关系：Foundation Friendly；敌对 GOI Hostile
@@ -635,6 +657,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 提供一支能够马上补上缺口的快速反应队，让设施防线重新有人守。
 
+<a id="FOUNDATION_QRT"></a>
 **Event ID：** `FOUNDATION_QRT` · **类型：** SpawnOnly · **设计判断：** 暂缓：DD-07。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_QRT)。
 
 **发生背景及参与阵营。** QRT的价值就是及时出现。它不应该为了显得特殊而背一件复杂任务物，刷新、装备和队友关系本身就足够。 触发前提沿用原卡：Manual 触发：Head of Foundation/管理员调用；自动路径的 D-LRC FinalLevel/EventResponseLevel 与 Active Crisis Tags 分开声明，具体 Tags/组合为 PENDING DESIGN 初始关系：Foundation Friendly；敌对 GOI 和 SCP Hostile
@@ -669,6 +692,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Alpha-9执行它最特别的任务：带着一个愿意合作的人形异常逃出设施。
 
+<a id="FOUNDATION_ALPHA9_SURFACE"></a>
 **Event ID：** `FOUNDATION_ALPHA9_SURFACE` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_ALPHA9_SURFACE)。
 
 **发生背景及参与阵营。** 如果Alpha-9只在核爆后清理地表，它和普通MTF没有区别。一个会走、会受伤、会被敌人抢走的合作目标，才让这支队伍有自己的味道。 触发前提沿用原卡：CON/GOI Active 且已满足本卡 L4 响应等级，存在被批准的合作人形异常目标；核弹未锁定 初始关系：对 Foundation、Scientists 和协同目标 Friendly；对敌对 GOI、失控 SCP 和未标记人类 Hostile；协同目标不自动成为全体 SCP 的友军
@@ -703,6 +727,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Tau-5处理奇术或灵能异常，并把有限复生变成玩家真正能感受到的代价。
 
+<a id="FOUNDATION_TAU5_RECURSION"></a>
 **Event ID：** `FOUNDATION_TAU5_RECURSION` · **类型：** 目标/System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_TAU5_RECURSION)。
 
 **发生背景及参与阵营。** Tau-5的复生不能只是无限续杯。队伍每死一次，就应该离目标更近、资源更少，最后围绕一件具体异常物完成任务。 触发前提沿用原卡：SYS/CON Active 且已满足本卡 L5 响应等级，存在奇术/灵能异常节点，且 Director 允许特殊复生 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对奇术节点守卫、失控 SCP 和敌对 GOI Hostile
@@ -737,6 +762,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 作为最普通、最可靠的基金会清扫队，处理眼前的SCP和敌对武装。
 
+<a id="FOUNDATION_E11_SWEEP"></a>
 **Event ID：** `FOUNDATION_E11_SWEEP` · **类型：** SpawnOnly/目标 · **设计判断：** SpawnOnly 可复述；可选 Objective 需重构。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_E11_SWEEP)。
 
 **发生背景及参与阵营。** Epsilon-11不需要每次都背一套复杂机制。它应该是其他特殊MTF的基准：进场、清理、护送、撤离。 触发前提沿用原卡：普通 CON 危机或 Director 选择基础 Foundation 响应 初始关系：Foundation Friendly；SCP、Chaos 和 GOI Hostile
@@ -771,6 +797,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Zeta-9处理地下和封闭路线里的异常，让“鼹鼠”真的体现在走法上。
 
+<a id="FOUNDATION_ZETA9_MOLE_RATS"></a>
 **Event ID：** `FOUNDATION_ZETA9_MOLE_RATS` · **类型：** 目标/System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_ZETA9_MOLE_RATS)。
 
 **发生背景及参与阵营。** Zeta-9的特色是地下环境和不稳定路线。用具体房间、门和一件小型定位物就够了，不需要给地图打洞。 触发前提沿用原卡：HCZ 或 SYS 危机，HCZ 仍可访问 初始关系：Foundation Friendly；SCP、Chaos 和 GOI Hostile
@@ -805,6 +832,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Psi-7处理一处异常建筑空间，而不是把它写成普通发电机维修队。
 
+<a id="FOUNDATION_PSI7_ENGINEERING"></a>
 **Event ID：** `FOUNDATION_PSI7_ENGINEERING` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_PSI7_ENGINEERING)。
 
 **发生背景及参与阵营。** Site-02没有可编辑的异常房屋，所以把“建筑”定义成一组实际房间，再用一件可拾取的封锁物告诉玩家这里正在处理什么。 触发前提沿用原卡：CON/SYS Active 且已满足本卡 L3 响应等级，且配置的异常建筑房间组合仍可访问 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对异常建筑内的失控目标和主动阻拦的敌对 GOI Hostile
@@ -839,6 +867,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Sigma-9做地表空中支援的前进标定，把它和普通室内侦察区分开。
 
+<a id="FOUNDATION_SIGMA9_RECON"></a>
 **Event ID：** `FOUNDATION_SIGMA9_RECON` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_SIGMA9_RECON)。
 
 **发生背景及参与阵营。** Sigma-9有空中分队背景，但Site-02里没有可驾驶直升机。让玩家带着无线电标定器守住一块地表区域，插件再模拟一次远程支援，强度和边界都更好控制。 触发前提沿用原卡：GOI/CON Active 且已满足本卡 L3 响应等级，且地表存在敌对集结点或空中异常标记 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对地表敌对 GOI、异常空中目标和事件标记守卫 Hostile
@@ -873,6 +902,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让NU-7的步兵分支专门处理武装GOI入侵和设施夺回。
 
+<a id="FOUNDATION_NU7_INFANTRY_ASSAULT"></a>
 **Event ID：** `FOUNDATION_NU7_INFANTRY_ASSAULT` · **类型：** 目标 · **设计判断：** Gameplay 设计不足；需重构。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_NU7_INFANTRY_ASSAULT)。
 
 **发生背景及参与阵营。** NU-7是营级武装力量，不能每次都缩成一支普通四人清场队。步兵分支应该面对的是拿枪的人、被占领的区域和设施控制权。 触发前提沿用原卡：GOI Active 且已满足本卡 L4 响应等级，且指定区域存在至少4名武装敌对人类或设施夺取标记 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对事件标记的敌对 GOI 和武装暴乱者 Hostile；对 SCP 仅按任务标记或自卫处理
@@ -907,6 +937,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让NU-7工兵把被破坏的门和发电机重新交回基金会控制。
 
+<a id="FOUNDATION_NU7_ENGINEER_RESPONSE"></a>
 **Event ID：** `FOUNDATION_NU7_ENGINEER_RESPONSE` · **类型：** 目标 · **设计判断：** Gameplay 设计不足；需重构。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_NU7_ENGINEER_RESPONSE)。
 
 **发生背景及参与阵营。** 工兵已经有真实对象可以处理，Generator和Door都能在游戏里看到、操作和监听，没必要再叫一个抽象节点。 触发前提沿用原卡：SYS/CON Active 且已满足本卡 L3 响应等级，且至少一个 Door、Generator 或设施节点被标记为损坏/封锁 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对破坏节点的敌对 GOI Hostile；对无关 SCP Neutral，除非其进入目标区造成威胁
@@ -941,6 +972,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让NU-7核武器专家组专门处理核弹控制权被敌对GOI争夺的情况。
 
+<a id="FOUNDATION_NU7_NWS_SECURITY"></a>
 **Event ID：** `FOUNDATION_NU7_NWS_SECURITY` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_NU7_NWS_SECURITY)。
 
 **发生背景及参与阵营。** 核武器安全任务已经有非常明确的游戏对象：控制杆、核弹状态和核弹室。把目标写清楚，比给队伍增加一个假核弹终端更可靠。 触发前提沿用原卡：核弹处于 Ready/Starting，或 GOI 正在非法争夺核弹控制权；响应等级至少 L4 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对非法操作员与进入控制区的敌对 GOI Hostile；对 SCP 仅在其威胁核武器时交战
@@ -975,6 +1007,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Mu-4处理异常电子设备，但让玩家实际拿的是一件会被抢走的电子模块。
 
+<a id="FOUNDATION_MU4_CYBER_RESPONSE"></a>
 **Event ID：** `FOUNDATION_MU4_CYBER_RESPONSE` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_MU4_CYBER_RESPONSE)。
 
 **发生背景及参与阵营。** 游戏里的电脑设备可以作为地点，但“网络节点”本身不是玩家手里的东西。用大号硬币做模块，玩家就能理解为什么要带它、守它。 触发前提沿用原卡：SYS Active 且已满足本卡 L3 响应等级，且存在两个被标记的异常 Intercom、Workstation 或传输节点 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对篡改节点的敌对 GOI Hostile；对未标记人员 Neutral
@@ -1009,6 +1042,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Kappa-10处理一台被异常智能接管的设备或一段被污染的研究资料。
 
+<a id="FOUNDATION_KAPPA10_CYBER_ANOMALY"></a>
 **Event ID：** `FOUNDATION_KAPPA10_CYBER_ANOMALY` · **类型：** 目标/System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_KAPPA10_CYBER_ANOMALY)。
 
 **发生背景及参与阵营。** Kappa-10涉及AIC和网络异常，但玩家不可能真的走进网络。把网络入侵转成模块和资料的拾取、验证、交接，玩法清楚，插件也能控制范围。 触发前提沿用原卡：SYS Active 且已满足本卡 L4 响应等级，且存在 AIC、研究网络或异常会话标记 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对被标记的 AIC 载体、网络守卫和敌对 GOI Hostile；对普通玩家 Neutral
@@ -1043,6 +1077,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Lambda-5处理两件会让路线错乱的现实异常物品。
 
+<a id="FOUNDATION_LAMBDA5_REALITY_STABILIZATION"></a>
 **Event ID：** `FOUNDATION_LAMBDA5_REALITY_STABILIZATION` · **类型：** 目标/System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_LAMBDA5_REALITY_STABILIZATION)。
 
 **发生背景及参与阵营。** 空间异常不需要真的改地图。只要两件可搬运物品分别放在两个安全房间，玩家就能直观看到异常物被守住、搬走和重新定位。 触发前提沿用原卡：SYS/CON Active 且已满足本卡 L4 响应等级，且存在两个可达的现实不稳定节点 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对节点内失控目标和敌对 GOI Hostile；对普通 SCP 按当前任务标记处理
@@ -1075,23 +1110,24 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 ### 5.21 Theta-90“Angle Grinders”拓扑异常处理
 
-让Theta-90处理一条走不对就会回到原点的异常路线。
+正式卡状态仍未批准。当前稿只描述搬运路线标记，没有呈现拓扑如何改变玩家可走路径；Phase 9 联合提案不能替换本卡。
 
-**Event ID：** `FOUNDATION_THETA90_TOPOLOGY` · **类型：** 目标/System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_THETA90_TOPOLOGY)。
+<a id="FOUNDATION_THETA90_TOPOLOGY"></a>
+**Event ID：** `FOUNDATION_THETA90_TOPOLOGY` · **类型：** 目标/System · **设计判断：** Gameplay 设计不足；待重构审查。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_THETA90_TOPOLOGY)。
 
-**发生背景及参与阵营。** 拓扑异常最容易写成空气中的“锚点”。给队伍两枚实际可拾取的路线标记，玩家至少知道自己在找什么、谁手里的东西必须被保护。 触发前提沿用原卡：CON Active 且已满足本卡 L4 响应等级，且存在可用的拓扑异常房间组 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对拓扑区内的失控目标和敌对 GOI Hostile；对无关人员 Neutral
+**发生背景及参与阵营。** 旧资格要求存在拓扑异常房间组，但正文没有给出玩家能观察到的异常路径、门连接变化或空间循环。只放置两枚路线标记并不能使地点成为拓扑异常。旧卡关系与触发项保留为待审资料，不批准为生产规则。
 
 **实际游戏过程（Gameplay Runtime Timeline）。**
 
 **T0 启动。** 前提：CON Active 且已满足本卡 L4 响应等级，且存在可用的拓扑异常房间组 地点：RANDOM_SAFE_ROOMS 参与者首先收到原卡广播和目标提示，设施中的原版战斗继续。
 
-**开场与玩家驱动。** Theta-90从随机安全房间进入异常路线，先找到第一枚路线标记，再沿着指定门走到第二个房间。标记必须按顺序带到两个位置，少带一枚或顺序错了，路线就不会闭合。敌对玩家可以抢走标记，让小队重新找回。两个标记归位后，循环走廊恢复正常，队伍从入口撤离。 推进耗时由玩家移动、交战、拾取或操作决定；原卡没有写出的秒数不在本文补造。
+**开场与玩家驱动。** 当前草案仅写小队按顺序取得两枚标记并带到两个位置。它没有说明路径连接实际如何异常、玩家如何发现走错路、错误路线有什么反馈，或标记怎样改变连通状态。因此玩家体验仍是寻路/搬运任务，无法据正文看见拓扑异常；“标记归位后循环走廊恢复正常”也没有已定义的世界状态支撑，不作为规则。
 
 **对抗与阶段转换。** 对手可按原卡关系进入目标路线、攻击参与者，并在已有规则支持时夺取或移动目标。阶段只在玩家完成原卡明确动作，或核弹、净化、死亡、逃脱等真实状态变化时转换。
 
 **玩家选择与双方反制。** 只对事件标记目标和主动攻击者允许主动伤害；不因玩家进入异常房间就自动变成敌人；小组内部禁止友伤 玩家不追事件目标时仍能依自己的角色与装备参与正常回合；独立成功不会自动成立。对手只能使用原卡已有的真实战斗、移动、夺物、占路或设施状态介入。若本卡没有写明夺取、拆除或打断方式，该部分仍是设计缺口。
 
-**成功、失败、中止及特殊情况。** 成功：两个锚点完成且拓扑回路关闭 失败：锚点失效、房间被净化/核爆覆盖、路线超时或小组全灭 原版回合先结束、核爆或净化使目标不可达、插件禁用、启动失败时，中止本实例并按其所有权退出；事件结果不直接指定原版赢家。目标移动、持有人死亡、敌方夺取、玩家不参与或原版状态提前改变，只按正文已有规则处理，其余保持待定。
+**成功、失败、中止及特殊情况。** 旧稿列出“两锚点完成且拓扑回路关闭”为成功，锚点失效、核爆/净化覆盖、路线超时或小组全灭为失败；但回路、失效条件和超时值没有对应的可观察玩法定义。不能仅凭这些终态文字实现任务。目标移动、成员死亡、无人参与或原版回合提前结束的处理也待审。
 
 **人数、装备与独有技能。**
 
@@ -1111,6 +1147,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Iota-10负责把异常证据从现场带到指定管辖方手中。
 
+<a id="FOUNDATION_IOTA10_JURISDICTION"></a>
 **Event ID：** `FOUNDATION_IOTA10_JURISDICTION` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_IOTA10_JURISDICTION)。
 
 **发生背景及参与阵营。** Iota-10的重点是执法和证据移交，不是清场。证据只要是一件能拿走的物品，玩家就会自然理解谁在抢、谁在保护。 触发前提沿用原卡：GOI Active 且已满足本卡 L3 响应等级，且存在异常证据包、管辖移交标记或敌对 GOI 证据链 初始关系：对已授权的 Foundation 交接人员 Friendly；对无关 Foundation、Scientists 和 设施 Guard Neutral；对证据持有的敌对 GOI Hostile
@@ -1145,6 +1182,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Omega-1调查被伦理委员会点名的基金会人员或项目。
 
+<a id="FOUNDATION_OMEGA1_ETHICS_REVIEW"></a>
 **Event ID：** `FOUNDATION_OMEGA1_ETHICS_REVIEW` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_OMEGA1_ETHICS_REVIEW)。
 
 **发生背景及参与阵营。** Omega-1不应该默认敌视所有基金会成员。它需要一份授权和一个具体目标，玩家才能区分审查行动与普通内战。 触发前提沿用原卡：SEC Active 且已满足本卡 L4 响应等级，且存在经 Director 授权的审查目标 初始关系：对未被标记的 Foundation、MTF、Scientists 和 设施 Guard Friendly；对审查目标在授权确认前 Neutral，确认后 Hostile/Restrained；对敌对 GOI 按 Foundation 关系
@@ -1179,6 +1217,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Mu-13追捕一个只有在短时间内能被看见和伤害的异常目标。
 
+<a id="FOUNDATION_MU13_INCORPOREAL"></a>
 **Event ID：** `FOUNDATION_MU13_INCORPOREAL` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_MU13_INCORPOREAL)。
 
 **发生背景及参与阵营。** 无形异常可以存在，但不能只写成一个插件布尔值。目标必须是一个真实玩家或可拾取物，暴露时机也必须让其他玩家看得懂。 触发前提沿用原卡：CON Active 且已满足本卡 L4 响应等级，且存在无形、非实体或自适应异常目标标记 初始关系：对 Foundation、MTF、Scientists 和 设施 Guard Friendly；对事件标记的无形异常 Hostile；对未标记人类和普通隐身状态 Neutral
@@ -1213,6 +1252,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让Beta-1查出混进基金会内部的敌对GOI成员，把泄密证据带回来。
 
+<a id="FOUNDATION_BETA1_COUNTERINFILTRATION"></a>
 **Event ID：** `FOUNDATION_BETA1_COUNTERINFILTRATION` · **类型：** 目标 · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#FOUNDATION_BETA1_COUNTERINFILTRATION)。
 
 **发生背景及参与阵营。** 反渗透不能靠看衣服和钥匙卡猜人。它需要一件证据和一个被确认的玩家目标，调查过程才不会变成随机处决。 触发前提沿用原卡：SEC/GOI Active 且已满足本卡 L4 响应等级，且存在已确认的渗透或信息泄露标记 初始关系：对未标记 Foundation、MTF、Scientists 和 设施 Guard Friendly；对确认的渗透者、泄密协助者和敌对 GOI Hostile；未完成核验前对嫌疑人 Neutral
@@ -1250,6 +1290,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让ARI短时间接管几扇现有的门，改变路线后再把门还原。
 
+<a id="SYSTEM_ARI_DOOR_OVERRIDE"></a>
 **Event ID：** `SYSTEM_ARI_DOOR_OVERRIDE` · **类型：** System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#SYSTEM_ARI_DOOR_OVERRIDE)。
 
 **发生背景及参与阵营。** 门本身就是游戏里的对象。系统事件通过 按来源归属 门状态 lease 修改现有对象，玩家能立刻看出哪里被接管；释放按仲裁恢复有效状态，不能以旧快照覆盖另一活动事件。 触发前提沿用原卡：SYS 危机或管理员调用 初始关系：原卡未定义。
@@ -1278,6 +1319,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 制造一段有范围的停电，让玩家在看不清路的情况下重新决定怎么走。
 
+<a id="SYSTEM_ARI_LIGHTS"></a>
 **Event ID：** `SYSTEM_ARI_LIGHTS` · **类型：** System · **设计判断：** System 效果可复述；范围与时长待定。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#SYSTEM_ARI_LIGHTS)。
 
 **发生背景及参与阵营。** 灯光异常已经有真实效果，最重要的是限定范围和时间。把它写成物品任务反而会让一个纯氛围事件变得笨重。 触发前提沿用原卡：SYS 危机、发电机级联或管理员调用 初始关系：原卡未定义。
@@ -1306,6 +1348,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 把回合最后的撤离目标说清楚，让玩家知道现在该往哪里跑。
 
+<a id="SYSTEM_EMERGENCY_EVACUATION"></a>
 **Event ID：** `SYSTEM_EMERGENCY_EVACUATION` · **类型：** System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#SYSTEM_EMERGENCY_EVACUATION)。
 
 **发生背景及参与阵营。** 广播不是目标本身。玩家需要一个实际存在的地表逃生区域，进入那里才算离开危险。 触发前提沿用原卡：END、核弹、CON Active 与待定 D-LRC 门槛（PENDING DESIGN） 或管理员调用 初始关系：原卡未定义。
@@ -1334,6 +1377,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 模拟一次SCP-079风格的设施接管，让门、灯和广播一起和玩家作对。
 
+<a id="SYSTEM_079_FACILITY_TAKEOVER"></a>
 **Event ID：** `SYSTEM_079_FACILITY_TAKEOVER` · **类型：** System · **设计判断：** Gameplay 设计不足；需重构。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#SYSTEM_079_FACILITY_TAKEOVER)。
 
 **发生背景及参与阵营。** SCP-079的感觉来自设施被控制，而不是一个看不见的AI节点。门、灯光和广播都已经能在游戏里产生明显反馈。 触发前提沿用原卡：SYS 危机或 SCP-079 达到事件配置状态 初始关系：原卡未定义。
@@ -1362,6 +1406,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让LCZ提前进入净化，逼着里面的人立刻做出撤离选择。
 
+<a id="SYSTEM_DECONTAMINATION_OVERRIDE"></a>
 **Event ID：** `SYSTEM_DECONTAMINATION_OVERRIDE` · **类型：** System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#SYSTEM_DECONTAMINATION_OVERRIDE)。
 
 **发生背景及参与阵营。** 净化程序是游戏本来就有的强制状态。直接使用它，比额外发明一套“进入区域就死”的规则更容易理解。 触发前提沿用原卡：BIO/CON 危机，LCZ 尚未净化 初始关系：原卡未定义。
@@ -1390,6 +1435,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让几台真实发电机接连出问题，把设施压力逐步推高。
 
+<a id="SYSTEM_GENERATOR_CASCADE"></a>
 **Event ID：** `SYSTEM_GENERATOR_CASCADE` · **类型：** System/目标 · **设计判断：** Gameplay 设计不足；需重构。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#SYSTEM_GENERATOR_CASCADE)。
 
 **发生背景及参与阵营。** 发电机本来就是玩家会操作的对象。它比“应急能源节点”具体，也能自然产生维修和保护路线。 触发前提沿用原卡：SYS 危机、发电机状态异常或管理员调用 初始关系：原卡未定义。
@@ -1418,6 +1464,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让一条短暂的空间裂隙成为玩家可以看见、可以搬走、也可以关闭的异常。
 
+<a id="SYSTEM_POCKET_RIFT"></a>
 **Event ID：** `SYSTEM_POCKET_RIFT` · **类型：** System · **设计判断：** 时间线草案；仍需复审。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#SYSTEM_POCKET_RIFT)。
 
 **发生背景及参与阵营。** 空间裂隙如果只是一对空气坐标，玩家不知道自己该保护什么。两件异常物品能把裂隙的两端明确表示出来。 触发前提沿用原卡：CON、GOI 或异常事件阶段 初始关系：原卡未定义。
@@ -1446,6 +1493,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让玩家在真假广播之间做选择，但保证真目标是一个能被携带和交接的东西。
 
+<a id="SYSTEM_MEMETIC_BROADCAST"></a>
 **Event ID：** `SYSTEM_MEMETIC_BROADCAST` · **类型：** System · **设计判断：** Gameplay 设计不足；需重构。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#SYSTEM_MEMETIC_BROADCAST)。
 
 **发生背景及参与阵营。** 认知危害不能只靠一条模糊Hint。玩家应该手里有一份情报，其他人也能抢走它，然后大家围绕真假路线行动。 触发前提沿用原卡：SYS/GOI 危机或认知危害阶段 初始关系：原卡未定义。
@@ -1474,6 +1522,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让指定控制者死亡后留下一个可以被基金会及时拆掉的核弹后果。
 
+<a id="SYSTEM_DEADMAN_SWITCH"></a>
 **Event ID：** `SYSTEM_DEADMAN_SWITCH` · **类型：** System/目标 · **设计判断：** Gameplay 设计不足；需重构。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#SYSTEM_DEADMAN_SWITCH)。
 
 **发生背景及参与阵营。** 死手协议最适合绑定玩家死亡和真实核弹状态。控制者是谁、核弹现在怎样，玩家都能查到。 触发前提沿用原卡：核弹已 Ready，指定控制者存在，或管理员调用 初始关系：原卡未定义。
@@ -1502,6 +1551,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 把随机房间行动做成一串能实际完成的房间任务，而不是随机抽几个抽象名词。
 
+<a id="CHAIN_RANDOM_CHAMBERS"></a>
 **Event ID：** `CHAIN_RANDOM_CHAMBERS` · **类型：** Chain · **设计判断：** Gameplay 设计不足；需重构。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#CHAIN_RANDOM_CHAMBERS)。
 
 **发生背景及参与阵营。** 随机性只有在玩家知道要拿什么、修什么或守什么时才有趣。每个房间目标都从现有物品、发电机、门、玩家或区域里抽取。 触发前提沿用原卡：已满足本卡 L3 响应等级或由 Director 选择更高等级，可用 Spectator 达到当前人口档位最低人数，且至少一个目标房间可用 初始关系：按实例阵营模板初始化，目标房间内的指定对象写入本次事件成员关系
@@ -1536,6 +1586,7 @@ SpawnOnly 可以只有出生、效果生效、自由行动和退出。Objective 
 
 让停电从一片区域慢慢扩大到整座设施，玩家每一阶段都有机会把它压回去。
 
+<a id="CHAIN_FACILITY_BLACKOUT"></a>
 **Event ID：** `CHAIN_FACILITY_BLACKOUT` · **类型：** Chain/System · **设计判断：** Chain 主线可复述；反制动作待定。 [调度、事实、广播及原实现字段](EVENT_TECHNICAL_SPEC.md#CHAIN_FACILITY_BLACKOUT)。
 
 **发生背景及参与阵营。** 黑障本身是设施状态，不需要再额外放一颗黑障核心。灯光、门和发电机已经能表现它的扩散和反制。 触发前提沿用原卡：SYS 危机、发电机级联或 ARI 电力事件 初始关系：原卡未定义。

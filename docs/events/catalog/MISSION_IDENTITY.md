@@ -2,6 +2,8 @@
 
 本文件回答“谁来，为什么是它”，用于后续事件内容审查。它不是 MTF 百科，也不是新的事件列表。
 
+**当前状态边界：** DD-01 暂停 Nu-7 CBRN 独立事件并保留其任务配置方向；DD-02 暂缓独立 UIU；DD-07 暂停 QRT 独立事件。Eta-10 原方案与光学隔离提案均暂缓；V2 新增 MTF 不进入部署阵容，V1 MTF 精简审查现在优先进行。下方身份分数与冲突分析仍是研究材料，不构成最终 roster 或重开已批准决定。
+
 ## 1. 范围与证据边界
 
 本矩阵收录 EVENT_DESIGN 当前实际使用或明确列入分支目录的 Foundation MTF、QRT 与 GOI。事件 ID 只用于引用，不在这里重写事件流程。Nu-7 分支和 GOC / Chaos 的行动方向属于任务配置，不是新的组织。
@@ -40,7 +42,7 @@
 |---|---|---|---|---:|---|---|
 | Epsilon-11 | 标准响应 | 设施失控后的通用清扫 / 清剿（Sweep） | 常规（STANDARD）| 4 / 5 | 基准 | 是（YES）|
 | Beta-7 | 专业 MTF | 控制并清除生化危害 / 净化（Cleanse） | 专业（SPECIALIST）| 5 / 4 | 否（NO）| 是（YES）|
-| Eta-10 | 专业 MTF | 处置视觉认知危害 / 收容（Contain） | 专业（SPECIALIST）| 5 / 4 | 否（NO）| 是（YES）|
+| Eta-10 | 专业 MTF | 处置视觉认知危害 / 收容（Contain）；本项目旧方向已暂缓 | 专业（SPECIALIST）| 5 / 4 | 否（NO）| 是（YES）|
 | Nu-7 | 重型响应 | 大规模武装战况下恢复设施控制 / 控制（Secure） | 专业（SPECIALIST）| 4 / 4 | 部分（PARTIALLY）| 是（YES）|
 | Alpha-1 | 专业 MTF · 指挥安全 | 保障最高级指挥链 / 控制（Secure） | 专业（SPECIALIST）| 4 / 3 | 否（NO）| 是（YES）|
 | Alpha-4 | 专业 MTF · 异常物流 | 拦截并回收异常运输物 / 回收（Recover） | 专业（SPECIALIST）| 4 / 2 | 部分（PARTIALLY）| 是（YES）|
@@ -443,6 +445,8 @@ SCP:SL 整合度：
 Nu-7 是一个 Parent 身份。以下六项是项目 任务配置，不是六个不同组织；§3.2 所列 HQ、Recon/Support、Heavy Support 也是项目分支/负载名称，不能宣称为原著正式命名。
 
 ### NU7_CBRN
+
+DD-01 保留 CBRN 任务配置、暂停 `FOUNDATION_NU7_CBRN` 独立事件。此身份分析不批准它附着到哪项任务；既有 049/049-2 数量阈值不得替代独立 Environmental Hazard 事实，具体事实边界见 DD-04。
 
 - 分类：Nu-7 任务配置 · CBRN。事件：FOUNDATION_NU7_CBRN。
 - 仓库中的设定依据：§3.2 关联 049-2、SCP-244、污染区与样本状态；未复核原著。

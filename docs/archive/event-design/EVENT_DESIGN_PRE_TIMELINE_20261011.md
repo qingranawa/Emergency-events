@@ -1,4 +1,6 @@
 > 历史快照：2026-10-11 时间线重构前的完整正式稿。仅调整搬迁后的本地相对链接；归档不批准其中的待定设计。
+>
+> **现行决定覆盖归档内旧排期：** 本文中的 QRT、UIU、Nu-7 CBRN 或 Eta-10 实施顺序均仅供历史追溯，不构成待开发任务。当前约束以 [DD-01～07](../../events/catalog/EVENT_DESIGN_DECISIONS.md)、[现行事件设计](../../events/catalog/EVENT_DESIGN.md)及[路线图](../../current/ROADMAP.md)为准；V1 MTF 精简审查现在优先开展。
 
 # 紧急事件插件事件设计稿
 
@@ -4153,9 +4155,9 @@ RXSEND 和 SCP: 5K 的数值、模型、地图、角色名称和具体实现不�
 - [SCP:SL C.A.S.S.I.E.](https://en.scpslgame.com/index.php?title=C.A.S.S.I.E.)
 - [SCP:SL Alpha Warhead](https://en.scpslgame.com/index.php?title=Alpha_Warhead)
 - [SCP:SL Keycards](https://en.scpslgame.com/index.php?title=Keycards)
-- [EXILED 官方事件文档](https://github.com/Exiled-队伍/EXILED/blob/master/docs/docs/Plugins/事件.md)
-- [EXILED 玩家 API](https://exmod-team.github.io/EXILED/api/Exiled.API.Features.玩家.html)
-- [EXILED Warhead 事件 API](https://exmod-team.github.io/EXILED/api/Exiled.事件.Handlers.Warhead.html)
+- [EXILED 官方事件文档](https://github.com/Exiled-Team/EXILED/blob/master/docs/docs/Plugins/Events.md)
+- [EXILED Player API](https://exmod-team.github.io/EXILED/api/Exiled.API.Features.Player.html)
+- [EXILED Warhead events API](https://exmod-team.github.io/EXILED/api/Exiled.Events.Handlers.Warhead.html)
 
 ---
 

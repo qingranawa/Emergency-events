@@ -211,6 +211,6 @@ SSS 只保留每玩家最近的 received press edge（真实 setting ID、slot�
 
 EXILED 9.14.2 官方源码：
 
-- [DyingAndDied patch](https://github.com/ExMod-队伍/EXILED/blob/v9.14.2/EXILED/Exiled.事件/Patches/事件/玩家/DyingAndDied.cs)：Dying 在 KillPlayer 的开头，取消则直接返回；Died 在方法尾部。M07 捕获 pending death，消费一次，TTL 3 秒；不依赖 Died 时的当前 Position。
-- [DamagingDoor patch](https://github.com/ExMod-队伍/EXILED/blob/v9.14.2/EXILED/Exiled.事件/Patches/事件/玩家/DamagingDoor.cs)：入口是 BreakableDoor.ServerDamage，不能单凭 patch 证明 173 碰撞 producer；本批没有新增 producer、polling 或 Harmony patch。
-- [玩家.Teleport](https://github.com/ExMod-队伍/EXILED/blob/v9.14.2/EXILED/Exiled.API/Features/玩家.cs) / [Room](https://github.com/ExMod-队伍/EXILED/blob/v9.14.2/EXILED/Exiled.API/Features/Room.cs)：Room.Position 是 transform position，Teleport 的房间入口不做地面/capsule 安全检查。本批优先最多 4 个房间门口向内候选，再最多 9 个确定性 room-local 候选；以 6m downward ray、地面坡度/真实 capsule/room 归属及到房间门前的无阻挡 capsule approach 作为门禁，不用随机危险 fallback；不能静态证明每个 containment 地图布局可达。
+- [DyingAndDied patch](https://github.com/ExMod-Team/EXILED/blob/v9.14.2/EXILED/Exiled.Events/Patches/Events/Player/DyingAndDied.cs)：Dying 在 KillPlayer 的开头，取消则直接返回；Died 在方法尾部。M07 捕获 pending death，消费一次，TTL 3 秒；不依赖 Died 时的当前 Position。
+- [DamagingDoor patch](https://github.com/ExMod-Team/EXILED/blob/v9.14.2/EXILED/Exiled.Events/Patches/Events/Player/DamagingDoor.cs)：入口是 BreakableDoor.ServerDamage，不能单凭 patch 证明 173 碰撞 producer；本批没有新增 producer、polling 或 Harmony patch。
+- [Player.Teleport](https://github.com/ExMod-Team/EXILED/blob/v9.14.2/EXILED/Exiled.API/Features/Player.cs) / [Room](https://github.com/ExMod-Team/EXILED/blob/v9.14.2/EXILED/Exiled.API/Features/Room.cs)：Room.Position 是 transform position，Teleport 的房间入口不做地面/capsule 安全检查。本批优先最多 4 个房间门口向内候选，再最多 9 个确定性 room-local 候选；以 6m downward ray、地面坡度/真实 capsule/room 归属及到房间门前的无阻挡 capsule approach 作为门禁，不用随机危险 fallback；不能静态证明每个 containment 地图布局可达。

@@ -1,8 +1,8 @@
 # Emergency Events — Phase 6.1 Owner Decisions Ratification
 
-**Decision Record：六项负责人决定均已批准（2026-10-09）。** 批准确认的是设计方向和边界，不代表设计已全面同步、运行时契约已完成、生产实现已存在或实服验证已通过。
+**Decision Record：DD-01 至 DD-06 已于 2026-10-09 批准；DD-07 已于 2026-10-10 批准。** 批准确认的是设计方向和边界，不代表设计已全面同步、运行时契约已完成、生产实现已存在或实服验证已通过。
 
-**依据：** Phase 4 研究档案、Phase 5 样板状态、当前本地 `main` 源码与本轮负责人明确批准的 DD-01 至 DD-06。未开展新一轮外部研究；本轮不修改正式事件卡、Gameplay Sample 或生产代码。
+**依据：** Phase 4 研究档案、Phase 5 样板状态、当前本地 `main` 源码与项目负责人明确批准的 DD-01 至 DD-07。未开展新一轮外部研究；本轮不修改正式事件卡、Gameplay Sample 或生产代码。
 
 ## Owner Decision Sheet
 
@@ -14,6 +14,7 @@
 | DD-04 | BIO 专业响应如何声明资格？ | C；分离 Crisis 与目标事实 | **C — 声明式专业资格，区分 Crisis 与 Mission-specific Facts** | APPROVED | 2026-10-09 |
 | DD-05 | Facility Blackout 在调度中的定位？ | A；M05 Event + Facility Incident Profile | **A — 继续由 M05 Event 生命周期管理；Incident 仅为 Gameplay Profile** | APPROVED | 2026-10-09 |
 | DD-06 | Event Outcome 如何与原版胜负分开？ | B；独立结算 + 真实世界状态间接影响 | **B — 独立结算；真实状态可间接影响原版结果，不直接指定 Winner 或强制结束回合** | APPROVED | 2026-10-09 |
+| DD-07 | 是否继续推进 `FOUNDATION_QRT` 独立事件？ | 暂停当前独立事件；保留 Response Profile 为未来候选 | **C — 暂停当前独立事件设计；Profile 仅为未来候选，尚未批准** | APPROVED | 2026-10-10 |
 
 > 下方每张 Decision Card 保留原候选、比较与 Phase 6 Agent 建议作为历史记录，并分别列出负责人批准的决定及仍未解决的问题。批准不等于实现或验证。
 
@@ -330,6 +331,34 @@ B — 明确分开 Objective Success/Failure、Event Completed/Aborted/Expired�
 **Decision Owner：** PROJECT OWNER（常规边界已批准；任何 Rare 例外须另批）；DESIGN（逐卡世界影响）；RUNTIME（Event Outcome / Vanilla Outcome adapter 与清理）；LIVE VALIDATION（round end / summary）。\
 **Owner Decision：** APPROVED · **Owner Choice：** Option B · **Approval Date：** 2026-10-09。
 
+## DD-07 — FOUNDATION_QRT 是否保留为独立事件
+
+**Decision Question**\
+是否继续设计 `FOUNDATION_QRT` 作为独立 Event，改为 Nu-7 式 Response Profile，还是暂停当前独立事件设计？本决定只确定设计管理状态，不改变生产事件注册。
+
+**Current State**\
+Phase 9 的 QRT 审查认为，当前独立概念没有区别于 E11 / 普通 Foundation reinforcement 的已验证触发事实、任务循环或局势结果。快速补位、护门和协助人员本身不足以证明独立 Event Identity。Response Profile 可作为未来候选继续研究，但当前没有已批准的宿主任务、响应资格或 attach contract。[`FOUNDATION_QRT_REVIEW.md`](event-design-v2/FOUNDATION_QRT_REVIEW.md)
+
+**Candidate Options（历史比较）**
+
+| Option | 处理方式 | 当前边界 |
+|---|---|---|
+| A — 独立 Event | 继续重概念当前独立卡 | 需要新的、可验证且不同于 E11 的任务事实与玩法；本次未选。 |
+| B — Response Profile | 将 QRT 作为其他获批任务中的响应配置 | 可保留为未来候选，但尚未批准，不代表存在宿主、资格或生产配置。 |
+| C — 暂停独立事件（批准） | 暂停当前 `FOUNDATION_QRT` 独立事件设计，保留单位身份、Event ID 与历史规格 | 不删除 Event、不改事件注册、不实现 Profile；未来可在新证据和明确方案基础上重新提交。 |
+
+**Approved Decision — 2026-10-10**\
+C — 暂停当前独立 QRT 事件设计。保留 `FOUNDATION_QRT` Event ID、QRT 单位身份和历史规格。Response Profile 仅作为未来候选方案，尚未批准。不得删除事件、修改生产事件注册或据此实现代码。此决定不把 QRT 单位本身删除，也不自动批准独立 Event、Rare Scenario 或 Profile attach。
+
+**Remaining Open Questions**
+
+- 是否存在不同于 E11 的自然响应触发事实与宿主任务。
+- Response Profile 是否值得重新提出；提出不等于获批或已实现。
+- 任何未来重开独立 Event 或批准 Profile 的请求均需明确的设计/负责人审议；Profile attach 还需 Runtime contract。
+
+**Decision Owner：** PROJECT OWNER（暂停独立事件已批准；未来重开或批准 Profile 需另行决定）；DESIGN / RUNTIME（仅在未来获批重开后定义任务及契约）。\
+**Owner Decision：** APPROVED · **Owner Choice：** Option C · **Approval Date：** 2026-10-10。
+
 ## 3. Ratified Decisions, Integration Status and Phase 7 Baseline
 
 ### 3.1 Decision Implementation Status
@@ -344,8 +373,9 @@ Status meanings: **Owner Decision** records approval of direction/boundaries onl
 | DD-04 BIO eligibility | APPROVED | PARTIAL | NOT IMPLEMENTED | NOT TESTED | Declarative semantics approved; M05 condition/fact integration and providers absent. |
 | DD-05 Blackout | APPROVED | PARTIAL | NOT IMPLEMENTED | NOT TESTED | M05 lifecycle direction approved; slot, concurrency and resource/recovery contracts open. |
 | DD-06 Outcome boundary | APPROVED | PARTIAL | NOT IMPLEMENTED | NOT TESTED | Policy approved; no Event Outcome data contract or vanilla outcome adapter. |
+| DD-07 QRT | APPROVED | PARTIAL | NOT IMPLEMENTED | NOT TESTED | Independent event design is suspended; Event ID, identity and history are retained. Response Profile is an unapproved future candidate only. |
 
-Approval does not change the Phase 5 Sample states: E11, Beta-7 and Blackout remain `GAMEPLAY COMPLETE / RESEARCH REVIEWED` with Research Gate `PARTIAL`; Nu-7 remains `RECONCEPT REQUIRED`; UIU remains `DESIGN BLOCKED`. No status in this table claims production readiness.
+Approval does not change the Phase 5 Sample states: E11, Beta-7 and Blackout remain `GAMEPLAY COMPLETE / RESEARCH REVIEWED` with Research Gate `PARTIAL`; Nu-7 remains `RECONCEPT REQUIRED`; UIU remains `DESIGN BLOCKED`. QRT's independent event is deferred by DD-07. No status in this table claims production readiness.
 
 ### 3.2 Cross-Document Impact Index
 
@@ -357,12 +387,14 @@ Approval does not change the Phase 5 Sample states: E11, Beta-7 and Blackout rem
 | DD-04 | `FOUNDATION_BETA7_BIO`, `FOUNDATION_NU7_CBRN`, `GOI_GOC_BIO_RECOVERY`, `CHAIN_UIU_BIOHYBRID_RAID`, plus any BIO card found in the audit | `EVENT_DESIGN.md`, `EVENT_GAMEPLAY_SAMPLES.md`, `EVENT_PACK_DEVELOPMENT.md`, `RUNTIME_CONTRACTS.md` | Declare Crisis condition, Role Threat, Environmental Hazard and mission-specific eligibility separately for each card; do not propagate Beta-7's hazard requirement to every BIO response. | M05 Condition Model, professional eligibility contract and Fact Providers are absent; `RequiredCrisisTags` remains AND. | Audit each BIO card's predicates separately; keep OR conditions pending until representable without semantic change. |
 | DD-05 | `CHAIN_FACILITY_BLACKOUT` | `EVENT_DESIGN.md`, `EVENT_GAMEPLAY_SAMPLES.md`, `EVENT_PACK_DEVELOPMENT.md`, `RUNTIME_CONTRACTS.md` | Keep M05 Event lifecycle and treat Facility Incident as a gameplay profile; do not create a new Director category. | Slot/category/source mapping, concurrency, Door/Light/079 arbitration, recovery representation and duration remain open. | Do not infer slot, concurrency, recovery or safe resource ownership from the approved profile direction. |
 | DD-06 | All events with objective/lifecycle/participant/outcome language, including custom-faction/Tutorial cards and chain events | `EVENT_DESIGN.md`, `EVENT_PACK_DEVELOPMENT.md`, `RUNTIME_CONTRACTS.md`, `TESTING.md` | Separate objective outcome, Event lifecycle, participant state and vanilla winner/end; preserve real world changes as distinct from temporary cleanup. | Event Outcome data contract, participant lifecycle, RoundEnd cleanup and Tutorial behavior are not implemented/verified. | Review every card against the four axes; no event result may directly award a vanilla Winner or force RoundEnd by default. |
+| DD-07 | `FOUNDATION_QRT` | `docs/event-design-v2/FOUNDATION_QRT_REVIEW.md`, `docs/event-design-v2/README.md`, this decision register | Suspend the current independent event design; preserve Event ID, QRT identity and historical specification. Keep Response Profile as an unapproved future candidate only. | No QRT Profile attach contract or production configuration is approved or implemented. No event registration/code change. | Preserve the card and history; record the independent design as deferred, not deleted. Do not treat a Response Profile as approved or production-ready. |
 
 ### 3.3 Open Issue Register
 
 | Issue | Status | Remaining question / boundary |
 |---|---|---|
 | Nu-7 CBRN future task | DEFERRED; DESIGN OPEN | What concrete host mission, if any, naturally needs the CBRN Profile? Independent event requires a new distinct proposal and approval. |
+| QRT future response role | DEFERRED; DESIGN OPEN | The independent event is suspended. A Response Profile remains an unapproved future candidate; no host task or attach contract is established. |
 | UIU Mission Premise | DEFERRED; DESIGN OPEN | No Site-02 entry premise or authority is approved. Reopening requires a separate owner decision. |
 | Shared Faction / Mission Policy | DESIGN OPEN | Which cross-event role, relation and handling rules are centrally authoritative remains outside DD-03. |
 | M05 Condition Model | RUNTIME BLOCKED | No AnyOf or general mission-fact predicate; maintain current AND semantics. |
@@ -384,7 +416,7 @@ Approval does not change the Phase 5 Sample states: E11, Beta-7 and Blackout rem
 
 The Phase 7 audit is content review, not automatic rewriting or deletion. It must:
 
-1. Follow all six approved decisions and their scope boundaries.
+1. Follow all seven approved decisions and their scope boundaries.
 2. Treat Nu-7 CBRN as suspended for independent-event development, not as a deleted unit or Event ID.
 3. Avoid rejecting a unit identity solely because its Mission Profile shares a framework with another unit.
 4. Keep unimplemented Runtime capability separate from design readiness and production readiness.
@@ -394,10 +426,11 @@ The Phase 7 audit is content review, not automatic rewriting or deletion. It mus
 8. Not treat complete technical parameters as proof of complete Gameplay Design.
 9. Not invent an anomaly merely to create a task for a specific MTF/GOI.
 10. Use `KEEP / REWORK / MERGE_FRAMEWORK / RARE / CUT / PENDING` only as audit recommendations, not as automatic implementation or deletion instructions.
+11. Preserve `FOUNDATION_QRT` and its historical specification while treating its current independent design as deferred; do not treat the unapproved Response Profile as an approved event or production configuration.
 
 ## 4. Runtime Blocker Register
 
-下列 Blocker 状态以批准后的 DD-01 至 DD-06 为前提；决定方向已确认，契约和实现仍按表中状态跟踪。
+下列 Blocker 状态以批准后的 DD-01 至 DD-07 为前提；决定方向已确认，契约和实现仍按表中状态跟踪。
 
 Priority 解释：**P0** 是在冻结跨卡 Event 规格或做第一张正式 Event Pack 前需统一的语义/安全边界；**P1** 是实现对应 Sample 前必须补齐的单卡 Runtime contract；**P2** 可留到具体 vertical slice 或美术/呈现验收阶段，但不能被记成已存在能力。优先级不是估算工时。
 
@@ -555,7 +588,7 @@ Priority 解释：**P0** 是在冻结跨卡 Event 规格或做第一张正式 Ev
 
 ### Phase 7 全面内容审计入口
 
-Phase 7 可在本决策基线下开始，不需要等待 Runtime 实现或实服测试。审计必须保留 47 个 Event ID，并对每张分别记录 Gameplay Design、Research Gap、Runtime Blocker、Project Decision 与 Live Validation 状态。Nu-7 CBRN 和独立 UIU Event 的暂停/暂缓不等于删除；与之有关的未决身份/权限只标 Pending。任何需要推翻 DD-01 至 DD-06 的意见必须标记 `REOPEN DECISION`，不得在审计中静默改写决定。
+Phase 7 可在本决策基线下开始，不需要等待 Runtime 实现或实服测试。审计必须保留 47 个 Event ID，并对每张分别记录 Gameplay Design、Research Gap、Runtime Blocker、Project Decision 与 Live Validation 状态。Nu-7 CBRN、独立 UIU Event 和当前独立 QRT 设计的暂停/暂缓不等于删除；与之有关的未决身份/权限只标 Pending。任何需要推翻 DD-01 至 DD-07 的意见必须标记 `REOPEN DECISION`，不得在审计中静默改写决定。
 
 以下工作可推迟到各卡准备进入 Runtime Specification / 实现之前：具体路线、秒数、可见性/提示参数、物件模型、Blackout 房间选择与恢复时间、UIU 新 premise、Nu-7 独立任务设计。尚未解决时不能标为 Production Ready。
 
@@ -569,6 +602,7 @@ Phase 7 可在本决策基线下开始，不需要等待 Runtime 实现或实服
 - [x] DD-04：Option C，采用声明式专业资格；M05 / Fact Provider 能力仍未实现；2026-10-09。
 - [x] DD-05：Option A，Blackout 保持 M05 Event 生命周期，Incident 仅为 Gameplay Profile；2026-10-09。
 - [x] DD-06：Option B，独立结算与真实世界影响分离 Vanilla Winner/RoundEnd；未批准 Rare 例外；2026-10-09。
+- [x] DD-07：Option C，暂停当前 QRT 独立事件设计；保留 Event ID、单位身份与历史规格；Response Profile 未批准；2026-10-10。
 - [ ] Design Integration、Runtime Implementation 与 Validation 按各自状态继续跟踪，不因 Owner Decision = APPROVED 而自动完成。
 - [ ] Phase 4 证据与实服验证结果继续分开记录；本轮未修改 Evidence Index 或 Dossiers。
 
@@ -576,11 +610,12 @@ Phase 7 可在本决策基线下开始，不需要等待 Runtime 实现或实服
 
 ### 面向 Phase 7 的准入基线
 
-- 本 Decision Register 的六项批准选择作为内容审计的固定基线。
+- 本 Decision Register 的七项批准选择作为内容审计的固定基线。
 - 审计者需核验 47 个 Event ID 全部保留；暂缓/暂停仅影响管理状态，不代表删除。
 - 对 Crisis Tag、Role Threat、Environmental Hazard、Mission-specific Fact、Event Outcome 与 Vanilla Outcome 分开记账；无法映射到当前 M05 的条件保持 Pending。
 - E11 不增加 D-Class 特殊处置规则；任何跨事件政策问题单独列为 Project Decision。
 - UIU 独立事件继续 `DESIGN_DEFERRED`；不要把有限联合调查或任何其他 premise 当成获批事实。
+- `FOUNDATION_QRT` 独立事件设计按 DD-07 暂停；保留 Event ID 和历史规格，Response Profile 仅为未批准的未来候选。
 - `CHAIN_FACILITY_BLACKOUT` 继续作为 M05 管理的 Event Profile；Slot、并发、时长与门灯恢复均不由 Phase 6.1 推定。
 - Phase 7 的 `KEEP / REWORK / MERGE_FRAMEWORK / RARE / CUT / PENDING` 仅为审核建议；如要改变批准决定，需 `REOPEN DECISION`。
 

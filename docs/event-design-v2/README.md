@@ -11,7 +11,7 @@
 |---|---|---|
 | [FOUNDATION_E11_SWEEP](FOUNDATION_E11_SWEEP.md) | 建立 E11 的有限、低任务负担设施应急响应基线 | Content Treatment REWORK；文档候选完整，Runtime 与实服验证未通过 |
 | [FOUNDATION_BETA7_BIO](FOUNDATION_BETA7_BIO.md) | 设计以真实环境危害为目标的专业响应流程 | Content Treatment REWORK；文档候选完整，有 MISSION VIABILITY RISK；Runtime 与实服验证未通过 |
-| [FOUNDATION_QRT_REVIEW](FOUNDATION_QRT_REVIEW.md) | 比较 QRT 独立事件、快速响应 Profile 与暂缓方案 | 当前独立事件价值未成立；保留 Event ID；推荐暂缓独立候选，Profile 仅为重开方向 |
+| [FOUNDATION_QRT_REVIEW](FOUNDATION_QRT_REVIEW.md) | 归档 QRT 独立事件暂停决定，并保留身份/历史审查 | DD-07 已批准暂停独立事件设计；保留 Event ID；Response Profile 仅为未批准的未来候选 |
 
 横向差异、玩法模式矩阵与当前待批准问题见各卡后的 [Wave 1A 对照审查](#phase-9-wave-1a-对照审查)。
 
@@ -148,7 +148,8 @@ Lore 依据限于 Phase 4/8 已索引页面及其所述范围；协作式 Canon 
 | Beta-7 `BIO AND active Environmental Hazard` 声明如何进入 M05 | DD-04 方向已批准；Fact Provider / Condition Model 未实现 |
 | E11/Beta-7 参加者是否原子预留以及死亡/断线如何交还 M02 | RUNTIME BLOCKED |
 | Beta-7 污染是否能及时到场、对玩家是否可见、短 Cleanse 是否可读 | LIVE VALIDATION REQUIRED |
-| QRT 独立 Event / Profile / 暂缓的最终选择 | PROJECT OWNER DECISION PENDING；本文件推荐不等于批准 |
+| QRT 独立 Event 设计 | DD-07 APPROVED — 暂停当前独立事件；保留 Event ID 与历史规格 |
+| QRT Response Profile | NOT APPROVED；仅为未来候选，宿主任务与 attach contract 未定义 |
 | QRT 代表的具体响应缺口、`Why Not E11?` 和资格事实 | DESIGN OPEN；不得发明 Provider |
 | 三卡正式 Director Header、人口、装备、频率、胜负映射 | 未在本目录冻结；正式卡保持不变 |
 

@@ -1,6 +1,6 @@
 # FOUNDATION_QRT — 独立事件价值审查
 
-**状态：DESIGN REVIEW · NOT APPROVED · NOT RUNTIME READY · NOT PRODUCTION READY**
+**状态：DESIGN REVIEW · INDEPENDENT EVENT DEFERRED (DD-07 APPROVED) · PROFILE NOT APPROVED · NOT RUNTIME READY · NOT PRODUCTION READY**
 **Current Independent Event Value：NOT ESTABLISHED** · **Content Treatment：PENDING（independent card is Design Blocked）** · **Framework Strategy：SHARED（candidate response primitives only）** · **Deployment Frequency：PENDING**
 
 本文件评估 QRT 是否需要独立 Event Identity。它不重写正式卡、不删除 FOUNDATION_QRT ID，不批准 Profile，也不改变 Phase 7 或 Phase 7.5 的正式审计结论。
@@ -82,18 +82,21 @@ Phase 7.5 指出 MERGE_FRAMEWORK 不适合当作“相同玩法框架”的结�
 
 当前 FOUNDATION_QRT **没有证成独立 Event Identity 或独立 Objective 的必要性**。现卡能描述快速增援，但没有与普通 Foundation wave / E11 不同的真实触发事实、任务对象或独立世界结果。
 
-### 推荐方向（未批准）
+### Previous Proposal（负责人决策前）
 
-**推荐 Option C — 暂缓当前独立事件。**保留 FOUNDATION_QRT Event ID、组织身份和历史规格；不删除、不注册、不启用，也不把 QRT 独立卡纳入生产候选。若以后出现真实、可验证、对 E11 不等价的即时响应事实，可重新评估 Option B Profile；只有证据证明它有独立任务循环和必要调度时，才重新提出 Option A。
+**原建议 Option C — 暂缓当前独立事件。**保留 FOUNDATION_QRT Event ID、组织身份和历史规格；若以后出现真实、可验证、对 E11 不等价的即时响应事实，可重新评估 Response Profile 或重新提出独立事件。该段保留为决策前提案记录。
 
-这项建议不是 Phase 6.1 的 QRT Owner Decision；当前 Owner Choice 仍是 UNDECIDED。正式 Phase 7 Verdict 也保持原记录，不由本稿改写。
+### Approved Owner Decision — Option C — 2026-10-10
+
+项目负责人已批准暂停当前独立事件设计。保留 `FOUNDATION_QRT` Event ID、QRT 单位身份和历史规格；不删除事件、不更改生产事件注册、不修改代码。Response Profile 仅作为未来候选方案，尚未批准；本决定也不批准 Rare Scenario 或新的独立事件。原 Phase 7 Verdict 保持原记录，不由本稿改写。
 
 | 方案选择 | Owner | 状态 |
 |---|---|---|
-| 是否暂缓独立 Event，或转为 Profile | PROJECT OWNER | PROPOSED — UNDECIDED |
+| 是否暂停当前独立 Event 设计 | PROJECT OWNER | APPROVED — Option C — 2026-10-10 |
+| 是否批准 Response Profile | PROJECT OWNER | NOT APPROVED；仅为未来候选 |
 | 是否已有可用的现场缺口 Provider | RUNTIME / DESIGN | NOT VERIFIED |
 | 是否值得后续专项 lore/player research | PROJECT OWNER / RESEARCH | NEEDS EVIDENCE |
-| 是否申请新的 QRT mission identity | PROJECT OWNER | NOT PROPOSED AS APPROVED |
+| 是否重新提出独立事件或新的 QRT mission identity | PROJECT OWNER | NOT PROPOSED AS APPROVED |
 
 ## 7. 对照 E11 与其他响应
 
@@ -141,4 +144,4 @@ Phase 7.5 指出 MERGE_FRAMEWORK 不适合当作“相同玩法框架”的结�
 | Counterplay | PARTIAL | 条件式路线候选存在非击杀反制；当前正式卡未定义此流程。 |
 | Research Gate | PARTIAL / NOT A CARD GATE | 本文只复用现有 Phase 8 档案，未进行 QRT 专项新研究。 |
 
-**当前状态：DESIGN BLOCKED（独立候选）；PROFILE 仅为未批准的后续方向。**没有真人可读性测试、服务器测试或新外部研究。
+**当前状态：DD-07 已批准暂停独立事件设计；独立候选保持 DESIGN BLOCKED。Response Profile 仅为未批准的未来候选。**没有真人可读性测试、服务器测试或新外部研究。

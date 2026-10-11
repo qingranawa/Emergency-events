@@ -1,9 +1,9 @@
-# EVENT_DESIGN v2 — Wave 0 / Wave 1A / Wave 1B 草稿
+# EVENT_DESIGN v2 — Wave 0 / Wave 1A / Wave 1B / Wave 2A 草稿
 
 **状态：DESIGN PROPOSAL · NOT APPROVED · NOT RUNTIME READY · NOT PRODUCTION READY**
 **整理日期：2026-10-11**
 
-本目录保存 Phase 9 Wave 0 / Wave 1A / Wave 1B 的独立 v2 设计草稿。Wave 1B 直接细化 E11 与 Beta-7 玩家流程，并记录 Wave 2 候选；不改变正式事件卡、M05 注册定义、运行时接口或生产准入决定。
+本目录保存 Phase 9 Wave 0 / Wave 1A / Wave 1B / Wave 2A 的独立 v2 设计草稿。Wave 2A 为 Alpha-4、ARI Lights、Eta-10 与 Delta-5 建立候选流程和单卡验收；不改变正式事件卡、M05 注册定义、运行时接口或生产准入决定。
 
 ## 文档范围
 
@@ -13,6 +13,11 @@
 | [FOUNDATION_BETA7_BIO](FOUNDATION_BETA7_BIO.md) | 设计以真实环境危害为目标的专业响应流程 | Content Treatment REWORK；Gameplay proposal 细化；MISSION VIABILITY BLOCKED；Runtime 与实服验证未通过 |
 | [FOUNDATION_QRT_REVIEW](FOUNDATION_QRT_REVIEW.md) | 归档 QRT 独立事件暂停决定，并保留身份/历史审查 | DD-07 已批准暂停独立事件设计；保留 Event ID；Response Profile 仅为未批准的未来候选 |
 | [WAVE1B_REVIEW](WAVE1B_REVIEW.md) | Wave 1B 文档验收、剩余阻塞和 Wave 2 建议顺序 | 文档审查；非陌生玩家测试、实服结果或 Owner 批准 |
+| [FOUNDATION_ALPHA4_COURIER](FOUNDATION_ALPHA4_COURIER.md) | 有来源的异常载荷 custody 与交接候选 | DESIGN BLOCKED；当前载荷、来源 Provider 与接收方未指定 |
+| [SYSTEM_ARI_LIGHTS](SYSTEM_ARI_LIGHTS.md) | 有界局部灯光 incident 候选 | Runtime / Live Blocked；ARI 全称、触发事实、Light Lease 与 079 仲裁未定 |
+| [FOUNDATION_ETA10_VISUAL](FOUNDATION_ETA10_VISUAL.md) | 单一 SCP-096 或 SCP-173 视觉响应分支 | 文档 PARTIAL / REWORK；身份与目标服验证未通过 |
+| [FOUNDATION_DELTA5_SWEEP](FOUNDATION_DELTA5_SWEEP.md) | 截断敌对 GOI 真实回收过程的重概念候选 | RECONCEPT REQUIRED / DESIGN BLOCKED；rival intent 与 custody Provider 缺失 |
+| [WAVE2A_REVIEW](WAVE2A_REVIEW.md) | Wave 2A 质量验收、横向对比、Owner 决策与缺口 | 文档审查；非 Owner Approval、真人试玩或实服结果 |
 
 横向差异、玩法模式矩阵与当前待批准问题见各卡后的 [Wave 1A 对照审查](#phase-9-wave-1a-对照审查)。
 
@@ -23,6 +28,14 @@
 - **DD-07 / QRT：**已批准状态原样保留；本轮不再设计 QRT 独立事件，Response Profile 仍未批准。
 - **Wave 2 建议顺序：**`FOUNDATION_ALPHA4_COURIER` → `SYSTEM_ARI_LIGHTS` → `FOUNDATION_ETA10_VISUAL` → `FOUNDATION_DELTA5_SWEEP`。具体证据、Runtime 依赖与限制见 [Wave 1B Review](WAVE1B_REVIEW.md#6-wave-2-candidates)。
 
+## Phase 9 Wave 2A 状态
+
+- **Alpha-4：**只能使用本回合真实且 provenance 可追溯的载荷；当前卡没有指定目标、Provider 或接收权限，保持 `DESIGN BLOCKED`。
+- **ARI Lights：**项目资料只把 ARI 当作“ARI 安全系统”标签并提到 AR-500，未给正式全称；草稿不猜 acronym、不碰 Generator、不用全设施 fallback。Room Light Lease、SCP-079 仲裁与安全范围仍 `BLOCKED`。
+- **Eta-10：**096 与 173 采用不同分支，不强制分发 SCP-1344 或声称视觉免疫。Wiki 机制核对只写在此提案中，没有修改现有研究档案；实际目标服和原著使命仍待验证。
+- **Delta-5：**将 Sweep 作为待评审的对手回收拦截概念；没有可验证的 rival intent / target custody 就不部署，状态保持 `RECONCEPT REQUIRED`。
+- **Wave 2A 验收：**每张草稿有十问文档自检、Gameplay 与 Runtime 分层、Legacy Difference、变更记录和现实缺口。自检不是盲测或实服测试。综合结论见 [Wave 2A Review](WAVE2A_REVIEW.md)。
+
 ## 与权威文档的关系
 
 | 文档 | 权责 |
@@ -32,7 +45,7 @@
 | [EVENT_GAMEPLAY_DESIGN](../EVENT_GAMEPLAY_DESIGN.md) | Gameplay Design 的统一规则、评分、验收门槛与 Gate。 |
 | [MISSION_IDENTITY](../MISSION_IDENTITY.md) | 单位使命、部署理由与已记录的身份风险。 |
 | [EVENT_DESIGN_DECISIONS](../EVENT_DESIGN_DECISIONS.md) | 负责人批准的 DD-01–DD-06 及尚未关闭的 Runtime / Project 问题。 |
-| [EVENT_RESEARCH_PROTOCOL](../EVENT_RESEARCH_PROTOCOL.md) | Research 方法。Phase 9 本批不启动新一轮外部研究。 |
+| [EVENT_RESEARCH_PROTOCOL](../EVENT_RESEARCH_PROTOCOL.md) | Research 方法。Wave 2A 只在 Eta-10 提案中补充官方 SCP:SL Wiki 的原生机制核对；不改写或扩充既有研究档案结论。 |
 | [EVENT_PACK_DEVELOPMENT](../EVENT_PACK_DEVELOPMENT.md)、[ARCHITECTURE](../ARCHITECTURE.md)、[RUNTIME_CONTRACTS](../RUNTIME_CONTRACTS.md) | 当前源码契约与模块状态所有权。 |
 | [Phase 4 / Phase 8 research archive](../research/) | 已完成研究的证据与结论；v2 只引用，不改写、不扩充。 |
 

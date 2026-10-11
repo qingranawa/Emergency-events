@@ -1,9 +1,9 @@
-# EVENT_DESIGN v2 — Wave 0 / Wave 1A / Wave 1B / Wave 2A 草稿
+# EVENT_DESIGN v2 — Wave 0 / Wave 1A / Wave 1B / Wave 2A / Wave 2B 草稿
 
 **状态：DESIGN PROPOSAL · NOT APPROVED · NOT RUNTIME READY · NOT PRODUCTION READY**
 **整理日期：2026-10-11**
 
-本目录保存 Phase 9 Wave 0 / Wave 1A / Wave 1B / Wave 2A 的独立 v2 设计草稿。Wave 2A 为 Alpha-4、ARI Lights、Eta-10 与 Delta-5 建立候选流程和单卡验收；不改变正式事件卡、M05 注册定义、运行时接口或生产准入决定。
+本目录保存 Phase 9 Wave 0 / Wave 1A / Wave 1B / Wave 2A / Wave 2B 的独立 v2 设计草稿。Wave 2A 为 Alpha-4、ARI Lights、Eta-10 与 Delta-5 建立候选流程和单卡验收；Wave 2B 审查 Nu-7 Infantry、Alpha-1 Command、GOC Assessment、Chaos Sabotage Cell 与 Serpent’s Hand Rescue。草稿不改变正式事件卡、M05 注册定义、运行时接口或生产准入决定。
 
 ## 文档范围
 
@@ -18,6 +18,12 @@
 | [FOUNDATION_ETA10_VISUAL](FOUNDATION_ETA10_VISUAL.md) | 单一 SCP-096 或 SCP-173 视觉响应分支 | 文档 PARTIAL / REWORK；身份与目标服验证未通过 |
 | [FOUNDATION_DELTA5_SWEEP](FOUNDATION_DELTA5_SWEEP.md) | 截断敌对 GOI 真实回收过程的重概念候选 | RECONCEPT REQUIRED / DESIGN BLOCKED；rival intent 与 custody Provider 缺失 |
 | [WAVE2A_REVIEW](WAVE2A_REVIEW.md) | Wave 2A 质量验收、横向对比、Owner 决策与缺口 | 文档审查；非 Owner Approval、真人试玩或实服结果 |
+| [FOUNDATION_NU7_INFANTRY_ASSAULT](FOUNDATION_NU7_INFANTRY_ASSAULT.md) | Nu-7 Infantry 多区设施夺回候选 | DESIGN BLOCKED；同轮多区占据与通路失控事实未证 |
+| [FOUNDATION_ALPHA1_COMMAND](FOUNDATION_ALPHA1_COMMAND.md) | Alpha-1 命令资产 custody 护送候选 | DESIGN BLOCKED；命令资产意义、实例身份与授权未批 |
+| [GOI_GOC_ASSESSMENT](GOI_GOC_ASSESSMENT.md) | GOC 单目标现场威胁评估候选 | DESIGN BLOCKED；部署事实、报告接收方和决策影响缺失 |
+| [GOI_CHAOS_SABOTAGE_CELL](GOI_CHAOS_SABOTAGE_CELL.md) | Chaos 单门通路破坏候选 | DESIGN BLOCKED；指定 Door、破坏目的与 Provider 未证 |
+| [GOI_SERPENTS_HAND_RESCUE](GOI_SERPENTS_HAND_RESCUE.md) | Serpent’s Hand 自愿异常撤出重概念 | RECONCEPT REQUIRED / DESIGN BLOCKED；目标、同意和关系契约未证 |
+| [WAVE2B_REVIEW](WAVE2B_REVIEW.md) | Wave 2B 文档验收、差异审查、Owner 决策与 Runtime 缺口 | 文档审查；非 Owner Approval、真人盲测或实服验证 |
 
 横向差异、玩法模式矩阵与当前待批准问题见各卡后的 [Wave 1A 对照审查](#phase-9-wave-1a-对照审查)。
 
@@ -35,6 +41,13 @@
 - **Eta-10：**096 与 173 采用不同分支，不强制分发 SCP-1344 或声称视觉免疫。Wiki 机制核对只写在此提案中，没有修改现有研究档案；实际目标服和原著使命仍待验证。
 - **Delta-5：**将 Sweep 作为待评审的对手回收拦截概念；没有可验证的 rival intent / target custody 就不部署，状态保持 `RECONCEPT REQUIRED`。
 - **Wave 2A 验收：**每张草稿有十问文档自检、Gameplay 与 Runtime 分层、Legacy Difference、变更记录和现实缺口。自检不是盲测或实服测试。综合结论见 [Wave 2A Review](WAVE2A_REVIEW.md)。
+
+## Phase 9 Wave 2B 状态
+
+- **Nu-7 Infantry / Alpha-1 Command / GOC Assessment / Chaos Sabotage Cell：**分别保留多区通路夺回、命令资产护送、单次现场评估与单门设施破坏的候选身份；四张均为 `DESIGN BLOCKED`，关键本局事实、Owner 授权或 Runtime Provider 未成立。
+- **Serpent’s Hand Rescue：**旧物件搬运与固定 Wormhole 不进入 v2 候选；自愿协助 SCP 使用原生路线的重概念仍为 `RECONCEPT REQUIRED / DESIGN BLOCKED`，求援/同意、关系与 RoundEnd 契约未证。
+- **验收边界：**五张草案的作者十问自检合计 20 PASS / 24 PARTIAL / 6 FAIL；它只是文档内检查，不是陌生玩家盲测、Owner Approval、Runtime 或实服结果。没有因此批准 Wave 2C。
+- **范围与依赖：**不改正式 47 卡、DD-01–07、研究档案或源码。M05 所需 Round Facts、M02 participant reservation、目标资源 ownership、有限 TTL 与生命周期仍需另行实现和验证。综合结论见 [Wave 2B Review](WAVE2B_REVIEW.md)。
 
 ## 与权威文档的关系
 

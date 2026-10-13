@@ -587,7 +587,7 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
     {
         bright.PreserveAfterDeath = true;
         hud.Publish(brightId, "M07", "bright-transfer", PlayerHudChannel.Warning,
-            "意识转移不可用：当前服务端不支持安全的身体接管，或候选目标已不符合条件。",
+            AbilityHudPresentation.FormatWarning("意识转移不可用：当前服务端不支持安全的身体接管，或候选目标已不符合条件。"),
             priority: 80, durationSeconds: 8d);
         LogInfo(roundId, "BrightTransferCandidateExpired", $"Bright={brightId};Target={targetId};Reason={reason};TransferCountConsumed=false");
         Timing.CallDelayed(8f, () =>

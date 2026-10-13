@@ -26,6 +26,8 @@ Maynard 的 EXILED BaseRole 仍为 Scientist；M07 将 `FactionIdentity` 覆盖�
 
 `SharedPlayerHudService` 汇合 M07 的身份、技能冷却、持续效果、目标提示与 M06 的 O4 panel，再使用一个共享 Hint 渲染通道。HUD 的优先级和时段管理在 `SharedHudComposer`；M07 不能各自覆盖 O4 Hint。
 
+M07 身份 Hint 由 `AbilityHudPresentation` 统一排版：阵营/身份标签、加大角色名、角色短定位、被动特性、主动技能槽与冷却/持续状态。人类特殊个体、SCP 增强体、SCP-939 变异个体和 Maynard 使用各自颜色与短标识；动态效果继续读取原运行时状态提供者，技能拒绝与角色专属提醒采用醒目警示样式。M07 身份片段固定使用 priority 30，技能警告使用 priority 80，M06.O4 仍使用 priority 20。EXILED Hint 没有经验证的锚点/偏移接口，因此不承诺固定屏幕区域；共享合成器仍按片段优先级输出一条 Hint。
+
 `VariantBadgeService` 以 viewer-local `CustomInfo` 显示头顶身份，不修改全局 `RankName`、`RankColor`。Visibility、头顶显示和玩家 List 显示由 Badge Model 分开表达；EXILED 9.14.2 未提供安全的独立 gameplay Player List badge 写入面，因此 `ShowInPlayerList=true` 目前只是声明，实际玩家列表呈现是 `BLOCKED`。
 
 Movement/伤害/状态效果通过 source lease 挂载，以来源释放而非粗暴重置全局值。`RoomVisualLeaseService` 记录污染光色写入前后的值；只有房间当前光色仍等于 M07 所写 tint 时才恢复，避免覆盖别的系统改色。049 污染是房间 WorldEffect：owner 死亡、改职或断线不清理；时间到、成功 Cleanse、回合结束、管理员禁用或插件卸载才清理。调用方 Cleanse 使用 room、allowed tags、source ability 和 reason，不依赖具体污染 effect 类型。

@@ -5,6 +5,7 @@ using EmergencyEvents.RoleVariants.Abilities;
 using EmergencyEvents.RoleVariants.Humans;
 using EmergencyEvents.RoleVariants.Definitions;
 using EmergencyEvents.RoleVariants.Presentation;
+using EmergencyEvents.RoleVariants.Scps;
 using EmergencyEvents.Reinforcement;
 using EmergencyEvents.RoundCore;
 
@@ -38,27 +39,86 @@ internal static class M07RepairTests
         yield return ("M07 Badge 不可见恢复 mask", () => Check(new BadgeProjectionSnapshot("旧称号", 2).Project("称号", false, 4).Mask == 2));
         yield return ("M07 Badge 原 flag 保留", () => Check(new BadgeProjectionSnapshot("旧称号", 6).Project("称号", false, 4).Mask == 6));
         yield return ("M07 Badge 原字符串恢复", () => Check(new BadgeProjectionSnapshot("旧称号", 2).Project("称号", false, 4).Text == "旧称号"));
-        foreach (double t in new[] { 0d, 1d, 7d })
+        yield return ("M07 Hint 使用身份标题与分层字号", () =>
         {
-            double now = t;
-            yield return ($"M07 T+{t} detailed 更新", () => Check(AbilityHudPresentation.IsDetailed(0, now) && AbilityHudPresentation.Cooldown(10 - now) == $"{10 - now:0}s"));
-        }
-        yield return ("M07 T+8 compact", () => Check(!AbilityHudPresentation.IsDetailed(0, 8)));
+            string text = AbilityHudPresentation.Build(HudState(), 0, slot => $"A{(int)slot}", Array.Empty<string>());
+            Check(text.Contains("<size=135%><b>") && text.Contains("D级人员特殊个体") && text.Contains("D-9341 · 幸存者") && text.Split('\n').Length <= 6);
+        });
+        yield return ("M07 Hint 技能行包含冷却状态与短效果", () =>
+        {
+            string text = AbilityHudPresentation.Build(HudState(), 0, slot => $"A{(int)slot}", Array.Empty<string>());
+            Check(text.Contains("[1]") && text.Contains("冷却 90s") && text.Contains("恢复 25 HP"));
+        });
+        yield return ("M07 Maynard 使用 SCP 阵营专属身份标签", () =>
+        {
+            var definition = ScientistVariantCatalog.Create().Single(role => role.VariantId == "scientist.maynard");
+            var state = new PlayerVariantState(9, 1, definition, 0);
+            string text = AbilityHudPresentation.Build(state, 0, slot => $"A{(int)slot}", Array.Empty<string>());
+            Check(text.Contains("SCP阵营科学家特殊个体") && text.Contains("SCP 身份 · 研究者与渗透者"));
+        });
+        yield return ("M07 所有特殊角色都有专属 Hint 定位", () =>
+        {
+            var definitions = DClassVariantCatalog.Create()
+                .Concat(ScientistVariantCatalog.Create())
+                .Concat(new[]
+                {
+                    RoleVariantCatalog.CreateChaosInfiltrator(),
+                    RoleVariantCatalog.Create93953(),
+                    RoleVariantCatalog.Create93989(),
+                    RoleVariantCatalog.Create939101(),
+                    ScpAugmentationCatalog.CreateScp096(),
+                    ScpAugmentationCatalog.CreateScp049(),
+                    ScpAugmentationCatalog.CreateScp106(),
+                    ScpAugmentationCatalog.CreateScp079(),
+                    ScpAugmentationCatalog.CreateScp173(),
+                    ScpAugmentationCatalog.CreateScp0492(),
+                });
+            bool allHaveSpecificProfiles = definitions.All(definition =>
+            {
+                var state = new PlayerVariantState(9, 1, definition, 0);
+                string text = AbilityHudPresentation.Build(state, 0, slot => $"A{(int)slot}", Array.Empty<string>());
+                return !text.Contains("特殊能力已接入", StringComparison.Ordinal);
+            });
+            Check(allHaveSpecificProfiles);
+        });
         yield return ("M07 HUD 就绪中文", () => Check(AbilityHudPresentation.Cooldown(0) == "就绪"));
-        yield return ("M07 active 立刻 CD", () => Check(AbilityHudPresentation.Cooldown(90) == "90s"));
+        yield return ("M07 HUD 冷却文案明确", () => Check(AbilityHudPresentation.Cooldown(90) == "冷却 90s"));
+        yield return ("M07 技能警告使用醒目高对比样式", () => Check(AbilityHudPresentation.FormatWarning("条件不满足").Contains("<b><color=#FF7777>⚠ 条件不满足</color></b>")));
         yield return ("M07 持续状态行", () => Check(AbilityHudPresentation.TimedStatus("影遁", 10, 4) == "影遁 · 生效中 6s"));
         yield return ("M07 状态结束消失", () => Check(AbilityHudPresentation.TimedStatus("影遁", 10, 10) is null));
         yield return ("M07 clear 保留 O4", () => { var c = new SharedHudComposer(); c.Upsert(1, new HudFragment("M07", "role", PlayerHudChannel.RoleIdentity, "身份", 60, null)); c.Upsert(1, new HudFragment("M06.O4", "o4", PlayerHudChannel.Debug, "O4", 20, null)); c.Clear(1, "M07"); Check(c.Render(1, 8) == "O4"); });
-        yield return ("M07 HUD 详细 compact 无空帧", () => { var c = new SharedHudComposer(); c.Upsert(1, new HudFragment("M07", "role", PlayerHudChannel.ActiveAbilities, AbilityHudPresentation.IsDetailed(0, 8) ? "详细" : "紧凑", 30, null)); Check(c.Render(1, 8) == "紧凑"); });
+        yield return ("M07 统一卡片保持 O4 共享合成顺序", () =>
+        {
+            var composer = new SharedHudComposer();
+            string card = AbilityHudPresentation.Build(HudState(), 8, slot => $"A{(int)slot}", Array.Empty<string>());
+            composer.Upsert(1, new HudFragment("M07", "identity", PlayerHudChannel.RoleIdentity, card, 30, null));
+            composer.Upsert(1, new HudFragment("M06.O4", "panel", PlayerHudChannel.Event, "O4 COMMAND", 20, null));
+            string rendered = composer.Render(1, 8);
+            Check(rendered.StartsWith("<size=85%>", StringComparison.Ordinal) && rendered.EndsWith("O4 COMMAND", StringComparison.Ordinal));
+        });
         foreach (double t in new[] { 0d, 1d, 7d, 8d })
         {
             double time = t;
-            yield return ($"M07 完整 HUD T+{time} 动态 CD", () => { var text = AbilityHudPresentation.Build(HudState(), time, slot => $"A{(int)slot}", Array.Empty<string>()); Check(text.Contains($"{90-time:0}s") && text.Contains("[A1]") && !text.Contains("当前绑定")); });
+            yield return ($"M07 完整 HUD T+{time} 动态 CD", () => { var text = AbilityHudPresentation.Build(HudState(), time, slot => $"A{(int)slot}", Array.Empty<string>()); Check(text.Contains($"冷却 {Math.Ceiling(90 - time):0}s") && text.Contains("[1]") && text.Contains("D级人员特殊个体")); });
         }
-        yield return ("M07 跨阶段不被强刷节流阻挡", () => Check(AbilityHudPresentation.ShouldRefresh(0, 8, 8.9, false, false)));
-        yield return ("M07 一秒内同阶段节流", () => Check(!AbilityHudPresentation.ShouldRefresh(0, 1.5, 2, false, false)));
-        yield return ("M07 主动成功强制刷新", () => Check(AbilityHudPresentation.ShouldRefresh(0, 1.5, 2, false, true)));
+        yield return ("M07 HUD 到达刷新时刻更新", () => Check(AbilityHudPresentation.ShouldRefresh(2, 2, false)));
+        yield return ("M07 HUD 刷新间隔内节流", () => Check(!AbilityHudPresentation.ShouldRefresh(1.5, 2, false)));
+        yield return ("M07 主动成功强制刷新", () => Check(AbilityHudPresentation.ShouldRefresh(1.5, 2, true)));
         yield return ("M07 CD 更新后真实就绪", () => Check(AbilityHudPresentation.Build(HudState(), 90, slot => "A1", Array.Empty<string>()).Contains("就绪")));
+        yield return ("M07 已激活技能显示剩余持续时间", () =>
+        {
+            var definition = RoleVariantCatalog.Create93953();
+            var state = new PlayerVariantState(9, 1, definition, 0);
+            state.StartCooldown(definition.ActiveAbilities[0].AbilityId, 0, 50);
+            string text = AbilityHudPresentation.Build(state, 1, slot => "A1", new[] { "隐秘潜伏 · 生效中 14s" });
+            Check(text.Contains("持续中 14s") && !text.Contains("冷却 49s"));
+        });
+        yield return ("M07 SCP-079 状态保留原生次数上限说明", () =>
+        {
+            var state = new PlayerVariantState(9, 1, ScpAugmentationCatalog.CreateScp079(), 0);
+            string text = AbilityHudPresentation.Build(state, 0, slot => $"A{(int)slot}", new[] { "等级 2 · 正向经验 +5% · 能耗 -5% · 等级 4 房间关灯次数仍受原生上限限制" });
+            Check(text.Contains("4级关灯次数受原版上限限制"));
+        });
         yield return ("M07 modifier 持续状态使用真实 lease", () => { var m = new M07ModifierLeaseService(); m.SetMultiplier(1, "dclass.d11424.last_stand", VariantModifierKind.DamageOutput, 1.2, 15); Check(m.GetHudStatusLines(1, 7).Single() == "背水一搏 · 生效中 8s" && m.GetHudStatusLines(1, 15).Count == 0); });
         yield return ("M07 HUD 合成状态 line", () => Check(AbilityHudPresentation.Build(HudState(), 1, slot => "A1", new[] { "安全模式 · 生效中 10s" }).Contains("安全模式 · 生效中 10s")));
         yield return ("M07 键名中文映射", () => Check(AbilitySlotSettings.FormatKey("Keypad1") == "小键盘 1" && AbilitySlotSettings.FormatKey("Mouse0") == "鼠标左键" && AbilitySlotSettings.FormatKey("UnknownKey") == "UnknownKey"));

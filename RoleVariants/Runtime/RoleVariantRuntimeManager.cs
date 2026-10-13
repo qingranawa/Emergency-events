@@ -133,7 +133,7 @@ public sealed class RoleVariantRuntimeManager
         if (!playerId.HasValue) { lines.AddRange(GetDiagnostics().Take(32)); return lines; }
         int id=playerId.Value;
         lines.AddRange(GetDiagnostics().Where(line=>line.StartsWith($"Player={id};",StringComparison.Ordinal)));
-        if (players.TryGetValue(id,out VariantRuntimeEntry? entry)) lines.Add($"HUDStage={(AbilityHudPresentation.IsDetailed(entry.State.AssignedAt,now) ? "Detailed" : "Compact")}");
+        if (players.ContainsKey(id)) lines.Add("HUDStage=Unified");
         lines.AddRange(validationObservations.Snapshot(id));
         lines.AddRange(hud.GetDiagnostics(id));
         lines.AddRange(badges.GetDiagnostics(id));
@@ -866,15 +866,14 @@ public sealed class RoleVariantRuntimeManager
 
         string? warning = result.Activated ? null : AbilityHudPresentation.Warning(result.ReasonCode);
         if (warning is not null)
-            hud.Publish(player.Id, "M07", "ability-warning", PlayerHudChannel.Warning, warning, priority: 80, durationSeconds: 2d);
+            hud.Publish(player.Id, "M07", "ability-warning", PlayerHudChannel.Warning, AbilityHudPresentation.FormatWarning(warning), priority: 80, durationSeconds: 2d);
         else hud.Clear(player.Id, "M07", "ability-warning");
         UpdateAbilityHud(entry, Now, force: true);
     }
 
     private void UpdateAbilityHud(VariantRuntimeEntry entry, double now, bool force = false)
     {
-        if (!AbilityHudPresentation.ShouldRefresh(entry.State.AssignedAt, now, entry.NextAbilityHudRefreshAt, entry.CompactHudPublished, force)) return;
-        bool detailed = AbilityHudPresentation.IsDetailed(entry.State.AssignedAt, now);
+        if (!AbilityHudPresentation.ShouldRefresh(now, entry.NextAbilityHudRefreshAt, force)) return;
         IEnumerable<string> statuses = movementModifiers.GetHudStatusLines(entry.Player.Id, now)
             .Concat(modifierLeases.GetHudStatusLines(entry.Player.Id, now))
             .Concat(dClassAbilities.GetHudStatusLines(entry.Player.Id, now))
@@ -884,9 +883,8 @@ public sealed class RoleVariantRuntimeManager
             .Concat(scpAugmentations.GetHudStatusLines(entry.Player.Id, now));
         string content = AbilityHudPresentation.Build(entry.State, now, slot => bindings.DescribeSlot(entry.Player.Id, slot), statuses);
         // Replace one persistent fragment atomically. No expiry gap or two-stage render.
-        hud.Publish(entry.Player.Id, "M07", "identity", detailed ? PlayerHudChannel.RoleIdentity : PlayerHudChannel.ActiveAbilities,
-            content, priority: detailed ? 60 : 30);
-        entry.CompactHudPublished = !detailed;
+        hud.Publish(entry.Player.Id, "M07", "identity", PlayerHudChannel.RoleIdentity,
+            content, priority: 30);
         entry.NextAbilityHudRefreshAt = now + 1d;
     }
 
@@ -983,7 +981,6 @@ public sealed class RoleVariantRuntimeManager
         public Player Player { get; }
         public PlayerVariantState State { get; }
         public float OriginalMaxHealth { get; set; }
-        public bool CompactHudPublished { get; set; }
         public double NextAbilityHudRefreshAt { get; set; }
         public bool PreserveAfterDeath { get; set; }
     }

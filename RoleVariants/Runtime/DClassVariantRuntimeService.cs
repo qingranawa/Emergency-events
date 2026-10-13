@@ -364,7 +364,7 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
                 if (nearby)
                 {
                     hud.Publish(playerId, "M07", "observer-warning", PlayerHudChannel.Warning,
-                        "附近有門禁卡或重要掉落物", priority: 40, durationSeconds: 1.5d);
+                        AbilityHudPresentation.FormatWarning("附近有门禁卡或重要掉落物"), priority: 40, durationSeconds: 1.5d);
                 }
                 else
                 {

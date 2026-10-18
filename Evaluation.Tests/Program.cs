@@ -111,6 +111,7 @@ internal static class Program
             ("CrisisManager 与 Module03 完成事件契约已发布", CrisisManagerContractsArePublished),
             ("CrisisManager 固定排序且保持 Global D-LRC 独立", CrisisManagerBuildsStableAssessment),
             ("CrisisManager 拒绝不属于当前回合的评估", CrisisManagerRejectsStaleRound),
+            ("M04 低人口暂停清空危机并拒绝迟到评估", CrisisManagerSuspensionRejectsLateEvaluation),
             ("RA 命令语法精确识别 D-LRC 子命令", EmergencyEventsCommandSyntaxRecognizesDlrcEvaluate),
             ("RA 状态报告包含人口、响应、危机与积分", DlrcStateReportContainsRequiredFacts),
             ("低人口暂停在本回合不可逆并在下一局重新判定", LowPopulationSuspensionIsRoundLocked),
@@ -188,6 +189,9 @@ internal static class Program
             ("M05 FDI 只影响普通 SUPPORT 来源仲裁", DirectorFdiOnlyInfluencesSupportArbitration),
             ("M05 NON_SUPPORT 不读取 FDI", DirectorNonSupportIgnoresFdi),
             ("M05 第一事件成功后第二槽位使用真实启动时间加 60 秒", DirectorSecondSlotUsesActualStartTime),
+            ("M05 两分钟全局事件间隔跨周期并严格遵守边界", DirectorGlobalEventCooldownAppliesAcrossCycles),
+            ("M05 第二槽位冷却期间保留 DueAt 并在两分钟后启动", DirectorSecondSlotWaitsForGlobalEventCooldown),
+            ("M05 冷却期间仍观察危机结束和重新激活", DirectorGlobalCooldownObservesCrisisChanges),
             ("M05 第一事件延迟启动不使用计划时间", DirectorDelayedStartUsesActualStart),
             ("M05 第一事件失败时 SKIP 且不伪造启动时间", DirectorFailedFirstEventSkipsSecondSlot),
             ("M05 Scheduler 重复触发只保留一个第二槽位", DirectorSchedulerCoalescesDuplicateTrigger),
@@ -696,6 +700,52 @@ internal static class Program
             staleSnapshot,
             staleResult));
         AssertTrue(currentAssessment is not null, "切换到对应回合后评估必须可以正常处理");
+    }
+
+    private static void CrisisManagerSuspensionRejectsLateEvaluation()
+    {
+        const long roundId = 92003;
+        CrisisManager manager = new CrisisManager(warEnabled: false);
+        manager.StartRound(roundId);
+        RoundSnapshot snapshot = CreateSnapshot(
+            roundId: roundId,
+            populationTier: PopulationTier.E,
+            scp0492Count: 3);
+        DlrcEvaluationResult result = CreateCrisisResult(snapshot, 0, FoundationStrength.STRONG);
+        CrisisAssessment? activeAssessment = manager.Evaluate(new DlrcEvaluationCompletedEvent(
+            1,
+            DlrcEvaluationTrigger.PERIODIC,
+            snapshot,
+            result));
+        AssertTrue(activeAssessment?.IsActive(CrisisTag.BIO) == true, "暂停前应存在活动危机用于复现旧状态残留");
+
+        System.Reflection.MethodInfo? suspendRound = typeof(CrisisManager).GetMethod(
+            "SuspendRound",
+            Type.EmptyTypes);
+        AssertTrue(suspendRound is not null, "低人口暂停必须有明确的 M04 生命周期入口");
+        suspendRound!.Invoke(manager, null);
+
+        AssertTrue(manager.CurrentCrisisAssessment is null, "暂停后不应继续报告旧 CrisisAssessment");
+        AssertTrue(manager.PreviousCrisisAssessment is null, "暂停后不应继续保留旧危机差异状态");
+        CrisisAssessment? lateAssessment = manager.Evaluate(new DlrcEvaluationCompletedEvent(
+            2,
+            DlrcEvaluationTrigger.PERIODIC,
+            snapshot,
+            result));
+        AssertTrue(lateAssessment is null, "暂停后的迟到评估不得重新激活 M04");
+
+        long nextRoundId = roundId + 1;
+        manager.StartRound(nextRoundId);
+        RoundSnapshot nextSnapshot = CreateSnapshot(
+            roundId: nextRoundId,
+            populationTier: PopulationTier.E,
+            scp0492Count: 3);
+        CrisisAssessment? nextAssessment = manager.Evaluate(new DlrcEvaluationCompletedEvent(
+            1,
+            DlrcEvaluationTrigger.PERIODIC,
+            nextSnapshot,
+            CreateCrisisResult(nextSnapshot, 0, FoundationStrength.STRONG)));
+        AssertTrue(nextAssessment?.IsActive(CrisisTag.BIO) == true, "新回合开始后 M04 必须恢复评估");
     }
 
     private static void EmergencyEventsCommandSyntaxRecognizesDlrcEvaluate()
@@ -2306,6 +2356,106 @@ internal static class Program
         AssertEqual(actualStart.AddSeconds(60), cycle.SecondSlotDueAt, "第二槽位必须基于真实启动时间而不是计划时间");
     }
 
+    private static void DirectorGlobalEventCooldownAppliesAcrossCycles()
+    {
+        const long roundId = 6011;
+        DateTime firstStartedAt = Utc(10, 0);
+        EventDefinition bioEvent = CreateDirectorDefinitionWithCrisis("cooldown-bio", EventResponseLevel.L3, new[] { CrisisTag.BIO }, EventSource.ProfessionalCrisisResponse);
+        EventDefinition sysEvent = CreateDirectorDefinitionWithCrisis("cooldown-sys", EventResponseLevel.L3, new[] { CrisisTag.SYS }, EventSource.ProfessionalCrisisResponse);
+        EventDirector director = CreateDirectorForLifecycle(new[] { bioEvent, sysEvent });
+        RoundSnapshot firstSnapshot = CreateSnapshot(roundId: roundId, timestamp: firstStartedAt);
+        DlrcEvaluationResult firstResult = CreateCrisisResult(firstSnapshot, 3, FoundationStrength.STRONG);
+        CrisisAssessment firstAssessment = CreateDirectorAssessment(firstSnapshot, firstResult, CrisisTag.BIO, CrisisTag.SYS);
+        DirectorContext firstContext = CreateDirectorContext(firstResult, firstAssessment);
+        DirectorCycle? firstCycle = director.SelectCycle(firstContext);
+        AssertTrue(firstCycle is not null, "同时满足的首个危机必须能选出事件");
+        string firstEventId = firstCycle!.SelectedSupport!.Definition.EventId;
+        AdvanceDirectorToPrepared(director);
+
+        AssertTrue(director.Advance(EventLifecycleState.Started, true, firstStartedAt), "首个事件必须成功启动");
+        AssertTrue(director.Commit(firstCycle.SelectedSupport!, DirectorSlot.Support, firstStartedAt, firstContext), "首个事件必须成功提交");
+        AssertTrue(director.Advance(EventLifecycleState.Completed, true, firstStartedAt.AddSeconds(1)), "首个事件必须能够完成并释放周期");
+
+        RoundSnapshot earlySnapshot = CreateSnapshot(roundId: roundId, timestamp: firstStartedAt.AddSeconds(119));
+        DlrcEvaluationResult earlyResult = CreateCrisisResult(earlySnapshot, 3, FoundationStrength.STRONG);
+        CrisisAssessment earlyAssessment = CreateDirectorAssessment(earlySnapshot, earlyResult, CrisisTag.BIO, CrisisTag.SYS);
+        DirectorContext earlyContext = CreateDirectorContext(earlyResult, earlyAssessment);
+        AssertTrue(director.SelectCycle(earlyContext) is null, "另一个同时满足的危机也必须受同一两分钟间隔限制");
+
+        RoundSnapshot boundarySnapshot = CreateSnapshot(roundId: roundId, timestamp: firstStartedAt.AddSeconds(120));
+        DlrcEvaluationResult boundaryResult = CreateCrisisResult(boundarySnapshot, 3, FoundationStrength.STRONG);
+        DirectorContext boundaryContext = CreateDirectorContext(
+            boundaryResult,
+            CreateDirectorAssessment(boundarySnapshot, boundaryResult, CrisisTag.BIO, CrisisTag.SYS));
+        DirectorCycle? boundaryCycle = director.SelectCycle(boundaryContext);
+        AssertTrue(boundaryCycle is not null, "达到 120 秒边界后必须允许新周期");
+        AssertTrue(boundaryCycle!.SelectedSupport!.Definition.EventId != firstEventId, "间隔解除后未消费的另一危机必须可以被选择");
+        AssertTrue(director.Advance(EventLifecycleState.Prepared, true), "边界周期必须能够进入 Prepared");
+        AssertTrue(director.TryStart(boundaryContext, firstStartedAt.AddSeconds(120)), "达到 120 秒边界后必须允许实际启动");
+    }
+
+    private static void DirectorSecondSlotWaitsForGlobalEventCooldown()
+    {
+        EventDefinition support = CreateDirectorDefinition("cooldown-support", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 10);
+        EventDefinition nonSupport = CreateDirectorDefinition("cooldown-nonsupport", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0, 10);
+        EventDirector director = CreateDirectorForLifecycle(new[] { support, nonSupport });
+        DateTime firstStartedAt = Utc(10, 30);
+        DirectorCycle cycle = SelectDirectorCycle(director, 6014, firstStartedAt);
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.Advance(EventLifecycleState.Started, true, firstStartedAt), "第一槽位必须成功启动");
+        AssertTrue(director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, firstStartedAt), "第一槽位必须成功提交");
+
+        AssertTrue(!director.TryBeginSecondSlot(firstStartedAt.AddSeconds(60)), "默认 60 秒时不得开始第二个特殊事件");
+        AssertEqual(firstStartedAt.AddSeconds(60), director.Scheduler.SecondSlotDueAt, "冷却拒绝不得消费第二槽位 DueAt");
+        AssertTrue(!director.TryBeginSecondSlot(firstStartedAt.AddSeconds(119)), "120 秒前第二槽位仍不得开始");
+        AssertTrue(director.TryBeginSecondSlot(firstStartedAt.AddSeconds(120)), "达到全局冷却边界后应可开始第二槽位");
+        AssertTrue(director.Advance(EventLifecycleState.Prepared, true), "第二槽位必须能够进入 Prepared");
+        AssertTrue(director.Advance(EventLifecycleState.Started, true, firstStartedAt.AddSeconds(120)), "达到冷却边界后第二槽位必须能够实际启动");
+    }
+
+    private static void DirectorGlobalCooldownObservesCrisisChanges()
+    {
+        const long roundId = 6015;
+        DateTime firstStartedAt = Utc(10, 45);
+        EventDefinition bioEvent = CreateDirectorDefinitionWithCrisis(
+            "cooldown-bio-episode",
+            EventResponseLevel.L3,
+            new[] { CrisisTag.BIO },
+            EventSource.ProfessionalCrisisResponse);
+        EventDirector director = CreateDirectorForLifecycle(bioEvent);
+        RoundSnapshot firstSnapshot = CreateSnapshot(roundId: roundId, timestamp: firstStartedAt);
+        DlrcEvaluationResult firstResult = CreateCrisisResult(firstSnapshot, 3, FoundationStrength.STRONG);
+        CrisisAssessment firstAssessment = CreateDirectorAssessment(firstSnapshot, firstResult, CrisisTag.BIO);
+        DirectorContext firstContext = CreateDirectorContext(firstResult, firstAssessment);
+        DirectorCycle cycle = director.SelectCycle(firstContext)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.Advance(EventLifecycleState.Started, true, firstStartedAt), "首个 BIO 响应必须启动");
+        AssertTrue(director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, firstStartedAt, firstContext), "首个 BIO 响应必须提交");
+        AssertTrue(director.Advance(EventLifecycleState.Completed, true, firstStartedAt.AddSeconds(1)), "首个 BIO 响应必须完成");
+
+        RoundSnapshot resolvedSnapshot = CreateSnapshot(roundId: roundId, timestamp: firstStartedAt.AddSeconds(60));
+        DlrcEvaluationResult resolvedResult = CreateCrisisResult(resolvedSnapshot, 3, FoundationStrength.STRONG);
+        DirectorContext resolvedContext = CreateDirectorContext(
+            resolvedResult,
+            CreateDirectorAssessment(resolvedSnapshot, resolvedResult));
+        AssertTrue(director.SelectCycle(resolvedContext) is null, "危机解除时仍必须遵守全局冷却");
+
+        RoundSnapshot reactivatedSnapshot = CreateSnapshot(roundId: roundId, timestamp: firstStartedAt.AddSeconds(90));
+        DlrcEvaluationResult reactivatedResult = CreateCrisisResult(reactivatedSnapshot, 3, FoundationStrength.STRONG);
+        DirectorContext reactivatedContext = CreateDirectorContext(
+            reactivatedResult,
+            CreateDirectorAssessment(reactivatedSnapshot, reactivatedResult, CrisisTag.BIO));
+        AssertTrue(director.SelectCycle(reactivatedContext) is null, "新 Episode 在间隔结束前仍不得启动事件");
+        AssertTrue(director.Tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3), "冷却期间必须观察到新 BIO Episode，避免保留旧消费状态");
+
+        RoundSnapshot boundarySnapshot = CreateSnapshot(roundId: roundId, timestamp: firstStartedAt.AddSeconds(120));
+        DlrcEvaluationResult boundaryResult = CreateCrisisResult(boundarySnapshot, 3, FoundationStrength.STRONG);
+        DirectorCycle? boundaryCycle = director.SelectCycle(CreateDirectorContext(
+            boundaryResult,
+            CreateDirectorAssessment(boundarySnapshot, boundaryResult, CrisisTag.BIO)));
+        AssertTrue(boundaryCycle is not null, "冷却结束后新的 BIO Episode 必须可以响应");
+    }
+
     private static void DirectorDelayedStartUsesActualStart()
     {
         DateTime planned = Utc(11, 0);
@@ -2321,7 +2471,8 @@ internal static class Program
 
     private static void DirectorFailedFirstEventSkipsSecondSlot()
     {
-        EventDirector director = CreateDirectorForLifecycle(CreateDirectorDefinition("failed", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L2, 1));
+        EventDefinition definition = CreateDirectorDefinition("failed", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L2, 1);
+        EventDirector director = CreateDirectorForLifecycle(definition);
         DirectorCycle cycle = SelectDirectorCycle(director, 603, Utc(12, 0));
 
         AssertTrue(director.Advance(EventLifecycleState.Prepared, false), "Prepare 失败必须进入失败状态");
@@ -2330,6 +2481,11 @@ internal static class Program
         AssertTrue(!cycle.SecondSlotDueAt.HasValue, "第一事件失败时默认 SKIP，不得安排第二槽位");
         AssertTrue(director.Advance(EventLifecycleState.RolledBack, true), "失败后必须允许显式 Rollback");
         AssertEqual(EventLifecycleState.RolledBack, cycle.State, "显式回滚后状态必须是 RolledBack");
+
+        DirectorCycle retry = SelectDirectorCycle(director, 6031, Utc(12, 1));
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.Advance(EventLifecycleState.Started, true, Utc(12, 1)), "Started 之前失败不得消耗全局冷却");
+        AssertTrue(director.Commit(retry.SelectedSupport!, DirectorSlot.Support, Utc(12, 1)), "立即重试的事件必须能够提交");
     }
 
     private static void DirectorSchedulerCoalescesDuplicateTrigger()
@@ -2397,6 +2553,11 @@ internal static class Program
         AssertTrue(director.CurrentCycle is null, "Round cleanup 必须清除当前周期");
         AssertTrue(!director.Scheduler.SecondSlotDueAt.HasValue, "Round cleanup 必须取消第二槽位");
         AssertEqual(0L, director.Tracker.EpisodeId, "Round cleanup 必须清除专业 Episode");
+
+        DirectorCycle nextRoundCycle = SelectDirectorCycle(director, 6081, Utc(15, 7));
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.Advance(EventLifecycleState.Started, true, Utc(15, 7)), "新回合清理后必须重置全局事件冷却");
+        AssertTrue(director.Commit(nextRoundCycle.SelectedSupport!, DirectorSlot.Support, Utc(15, 7)), "新回合事件必须可提交");
     }
 
     private static void DirectorLifecycleAdvancesInOrder()
@@ -2514,10 +2675,10 @@ internal static class Program
         DateTime startedAt = Utc(20, 5);
         director.Advance(EventLifecycleState.Started, true, startedAt);
         director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, startedAt);
-        AssertTrue(director.TryBeginSecondSlot(startedAt.AddSeconds(60)), "第二槽位到期后必须可以启动");
+        AssertTrue(director.TryBeginSecondSlot(startedAt.AddSeconds(120)), "第二槽位必须等待全局两分钟冷却后再启动");
         AssertTrue(director.Advance(EventLifecycleState.Prepared, true), "第二槽位必须进入 Prepared");
-        AssertTrue(director.Advance(EventLifecycleState.Started, true, startedAt.AddSeconds(61)), "第二槽位必须进入 Started");
-        AssertTrue(director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, startedAt.AddSeconds(62)), "第二槽位提交必须成功");
+        AssertTrue(director.Advance(EventLifecycleState.Started, true, startedAt.AddSeconds(120)), "第二槽位必须在冷却边界进入 Started");
+        AssertTrue(director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, startedAt.AddSeconds(121)), "第二槽位提交必须成功");
         AssertTrue(!director.Scheduler.SecondSlotDueAt.HasValue, "第二槽位消费后不得留下调度项");
     }
 
@@ -2620,11 +2781,12 @@ internal static class Program
         EventDirector director = CreateDirectorForLifecycle(definition);
         for (int index = 0; index < 1000; index++)
         {
-            DirectorCycle cycle = SelectDirectorCycle(director, 705 + index, Utc(23, 0).AddSeconds(index));
+            DateTime startedAt = Utc(23, 0).AddSeconds(index * EventDirector.GlobalSpecialEventCooldownSeconds);
+            DirectorCycle cycle = SelectDirectorCycle(director, 705 + index, startedAt);
             AssertTrue(director.Advance(EventLifecycleState.Prepared, true), "周期必须进入 Prepared");
-            AssertTrue(director.Advance(EventLifecycleState.Started, true), "周期必须进入 Started");
-            AssertTrue(director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, Utc(23, 0).AddSeconds(index)), "周期必须提交");
-            AssertTrue(director.Advance(EventLifecycleState.Completed, true), "周期必须完成并释放 busy");
+            AssertTrue(director.Advance(EventLifecycleState.Started, true, startedAt), "周期必须进入 Started");
+            AssertTrue(director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, startedAt), "周期必须提交");
+            AssertTrue(director.Advance(EventLifecycleState.Completed, true, startedAt), "周期必须完成并释放 busy");
         }
 
         AssertTrue(!director.IsBusy, "完成周期后不得永久保持 busy");

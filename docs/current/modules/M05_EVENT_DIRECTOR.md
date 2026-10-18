@@ -16,7 +16,7 @@ M05 是声明式候选筛选、仲裁与生命周期协调框架，读取 M01–
 
 声明周期依次经过 `Evaluating → Selected → Prepared → Started → Committed → Completed`，失败时也可能进入 `Failed/RolledBack`。`TryStart` 会用最新 context 重新验证候选；`Commit` 同样需要最新 context，Professional Response 缺少该上下文时会被拒绝。Commit 成功前会执行 cost boundary；若随后失败并回滚，不扣成本，也不消费 Episode。当前 Plugin 使用默认 `NoOpEventCostBoundary`，尚无正式的世界资源消耗适配器。
 
-第二槽位 NON_SUPPORT 不是 M06 的二选一 shortlist。Director 只会在第一 SUPPORT 已进入 Started、随后成功 Commit 后排程；到期时间按 `ActualFirstSlotStartedAt + SecondSlotDelaySeconds` 计算，默认延迟 60 秒。若第一事件未成功 Commit，就不会排程第二槽位。`SecondSlotFailurePolicy` 虽然在配置和枚举中声明了 `Skip/Independent`，但当前没有运行时代码读取它，因此不能把默认 `Skip` 描述成已接线的策略。第二槽位调度与 M03 的 30 秒评估周期分离，使用 DueAt 状态检查，不依赖 `Task.Delay`。
+第二槽位 NON_SUPPORT 不是 M06 的二选一 shortlist。Director 只会在第一 SUPPORT 已进入 Started、随后成功 Commit 后排程；DueAt 按 `ActualFirstSlotStartedAt + SecondSlotDelaySeconds` 计算，默认延迟 60 秒。所有 M05 事件（包括不同危机周期和第二槽位）进入 `Started` 至少间隔 120 秒；因此第二槽位到 DueAt 后若仍在全局冷却期内会保留 DueAt，直到冷却结束再启动。若第一事件未成功 Commit，就不会排程第二槽位。`SecondSlotFailurePolicy` 虽然在配置和枚举中声明了 `Skip/Independent`，但当前没有运行时代码读取该字段。第二槽位调度与 M03 的 30 秒评估周期分离，使用 DueAt 状态检查，不依赖 `Task.Delay`。
 
 ## 当前实现与配置
 
@@ -31,7 +31,7 @@ M05 是声明式候选筛选、仲裁与生命周期协调框架，读取 M01–
 
 `CadenceSeconds` 有字段和归一化，但当前 `Plugin` 的评估回调只拼接并保存 `LastContext`；源码中没有该值驱动的生产周期调度器，也没有生产调用 `TryCreateExplicitCycle`。测试 harness 的 `Enabled=true` 和显式调用只证明框架可被测试驱动，不代表线上自动触发。
 
-生产注册表由 `new EventDirector(Array.Empty<EventDefinition>(), ...)` 创建。`Director/TestEvents/TestEventDefinitions.cs` 里的 fake definitions 仅用于测试且默认禁用。定义结构没有 `ExclusiveGroup`、cooldown 或正式最近事件历史过滤字段；`RecentEventHistory` 和日志是不同数据，不能把它们写成已有事件去重策略。
+生产注册表由 `new EventDirector(Array.Empty<EventDefinition>(), ...)` 创建。`Director/TestEvents/TestEventDefinitions.cs` 里的 fake definitions 仅用于测试且默认禁用。定义结构没有 per-definition `ExclusiveGroup`、冷却或正式最近事件历史过滤字段；Director 另有固定 120 秒的全局 M05 启动间隔。`RecentEventHistory` 和日志是不同数据，不能把它们写成已有事件去重策略。
 
 ## 依赖、异常与清理
 

@@ -10,6 +10,8 @@ namespace EmergencyEvents.Director;
 /// </summary>
 public sealed class EventDirector
 {
+    public const int GlobalSpecialEventCooldownSeconds = 120;
+
     private readonly EventDirectorConfig config;
     private readonly EventRegistry registry;
     private readonly EventEligibilityService eligibility = new EventEligibilityService();
@@ -18,6 +20,7 @@ public sealed class EventDirector
     private readonly IO4EventSelector? o4Selector;
     private readonly List<DirectorLogEntry> logs = new List<DirectorLogEntry>();
     private long nextCycleId;
+    private DateTime? lastEventStartedAt;
 
     public EventDirector(
         IEnumerable<EventDefinition> definitions,
@@ -57,8 +60,20 @@ public sealed class EventDirector
             return null;
         }
 
-        IsBusy = true;
         Tracker.Observe(context.CrisisAssessment);
+        if (IsSpecialEventCooldownActive(context.Timestamp))
+        {
+            AddLog(new DirectorLogEntry(
+                context.Timestamp,
+                nextCycleId + 1,
+                string.Empty,
+                EventLifecycleState.Scheduled,
+                false,
+                "GlobalSpecialEventCooldownActive"));
+            return null;
+        }
+
+        IsBusy = true;
         DirectorCycle cycle = new DirectorCycle(++nextCycleId, context.Timestamp, context.RoundId)
         {
             State = EventLifecycleState.Evaluating,
@@ -134,6 +149,8 @@ public sealed class EventDirector
             return false;
         }
 
+        DateTime transitionAt = at ?? DateTime.UtcNow;
+
         if (CurrentCycle.IsAwaitingO4Selection)
         {
             return false;
@@ -147,7 +164,7 @@ public sealed class EventDirector
             {
                 CurrentCycle.State = EventLifecycleState.Failed;
                 AddLog(new DirectorLogEntry(
-                    at ?? DateTime.UtcNow,
+                    transitionAt,
                     CurrentCycle.CycleId,
                     string.Empty,
                     EventLifecycleState.Failed,
@@ -164,9 +181,21 @@ public sealed class EventDirector
             return false;
         }
 
+        if (nextState == EventLifecycleState.Started && IsSpecialEventCooldownActive(transitionAt))
+        {
+            AddLog(new DirectorLogEntry(
+                transitionAt,
+                CurrentCycle.CycleId,
+                string.Empty,
+                CurrentCycle.State,
+                false,
+                "GlobalSpecialEventCooldownActive"));
+            return false;
+        }
+
         CurrentCycle.State = nextState;
         AddLog(new DirectorLogEntry(
-            at ?? DateTime.UtcNow,
+            transitionAt,
             CurrentCycle.CycleId,
             string.Empty,
             nextState,
@@ -174,7 +203,12 @@ public sealed class EventDirector
             "LifecycleTransition"));
         if (nextState == EventLifecycleState.Started && !CurrentCycle.ActualFirstSlotStartedAt.HasValue)
         {
-            CurrentCycle.ActualFirstSlotStartedAt = at ?? DateTime.UtcNow;
+            CurrentCycle.ActualFirstSlotStartedAt = transitionAt;
+        }
+
+        if (nextState == EventLifecycleState.Started)
+        {
+            lastEventStartedAt = transitionAt;
         }
 
         if (nextState == EventLifecycleState.Completed)
@@ -324,8 +358,24 @@ public sealed class EventDirector
     {
         if (CurrentCycle is null
             || CurrentCycle.State != EventLifecycleState.Committed
-            || CurrentCycle.SelectedNonSupport is null
-            || !Scheduler.TryConsumeDueSlot(now, CurrentCycle.CycleId))
+            || CurrentCycle.SelectedNonSupport is null)
+        {
+            return false;
+        }
+
+        if (IsSpecialEventCooldownActive(now))
+        {
+            AddLog(new DirectorLogEntry(
+                now,
+                CurrentCycle.CycleId,
+                CurrentCycle.SelectedNonSupport.Definition.EventId,
+                CurrentCycle.State,
+                false,
+                "GlobalSpecialEventCooldownActive"));
+            return false;
+        }
+
+        if (!Scheduler.TryConsumeDueSlot(now, CurrentCycle.CycleId))
         {
             return false;
         }
@@ -349,6 +399,7 @@ public sealed class EventDirector
         Scheduler.Cleanup();
         Tracker.Reset();
         nextCycleId = 0L;
+        lastEventStartedAt = null;
         logs.Clear();
     }
 
@@ -581,6 +632,17 @@ public sealed class EventDirector
         IsBusy = false;
         CurrentCycle = null;
         Scheduler.Cleanup();
+    }
+
+    private bool IsSpecialEventCooldownActive(DateTime at)
+    {
+        if (!lastEventStartedAt.HasValue)
+        {
+            return false;
+        }
+
+        TimeSpan elapsed = at - lastEventStartedAt.Value;
+        return elapsed < TimeSpan.FromSeconds(GlobalSpecialEventCooldownSeconds);
     }
 
     private static bool IsValidTransition(EventLifecycleState current, EventLifecycleState next)

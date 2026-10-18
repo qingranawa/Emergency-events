@@ -20,6 +20,7 @@ public sealed class CrisisManager
     private long nextEpisodeId;
     private long highestProcessedEvaluationId;
     private long roundId;
+    private bool isSuspended;
 
     public CrisisManager(CrisisOptions? options = null, bool warEnabled = true)
     {
@@ -55,6 +56,12 @@ public sealed class CrisisManager
         roundId = Math.Max(0L, currentRoundId);
     }
 
+    public void SuspendRound()
+    {
+        CleanupRound();
+        isSuspended = true;
+    }
+
     public CrisisAssessment? Evaluate(DlrcEvaluationCompletedEvent completedEvent)
     {
         if (completedEvent is null)
@@ -62,7 +69,8 @@ public sealed class CrisisManager
             throw new ArgumentNullException(nameof(completedEvent));
         }
 
-        if (!completedEvent.Result.IsValid
+        if (isSuspended
+            || !completedEvent.Result.IsValid
             || completedEvent.Snapshot.RoundId != completedEvent.Result.RoundId
             || roundId > 0L && completedEvent.Snapshot.RoundId != roundId)
         {
@@ -255,6 +263,7 @@ public sealed class CrisisManager
         nextEpisodeId = 0L;
         highestProcessedEvaluationId = 0L;
         roundId = 0L;
+        isSuspended = false;
         PreviousCrisisAssessment = null;
         CurrentCrisisAssessment = null;
     }

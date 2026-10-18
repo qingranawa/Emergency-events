@@ -149,6 +149,10 @@ Candidate 和 Selected 只是计划。`TryStart` 和 `RevalidateBeforeCommit` �
 
 同一 Crisis Episode 的每个 D-LRC Response Level 只能成功消费一次。Candidate、Selected、Prepared 和 Start 失败都不消费；只有成本边界成功且 Commit 完成后才调用 `Consume`。Professional Response 的 Commit 必须提供最新 Context；成本边界失败不得消费 Response。Rollback 或 Completed 后 `IsBusy=false`、`CurrentCycle=null`，新周期可以继续。
 
+### 全局特殊事件间隔
+
+同一回合中，任意两个 M05 事件进入 `Started` 的时间至少相隔 120 秒，覆盖不同危机周期及 SUPPORT/NON_SUPPORT 两个槽位。周期选择阶段会拒绝冷却期内的上下文，`Started` 转换再次检查实际时间；未进入 `Started` 的准备或启动失败不占用冷却。回合结束、重启、低人口暂停、禁用或运行时 Cleanup 会清除此间隔状态。
+
 ### 事件 #2
 
 第二槽位是 `NON_SUPPORT`。只有第一槽位成功启动并记录 `ActualFirstSlotStartedAt` 后，才按：
@@ -157,7 +161,7 @@ Candidate 和 Selected 只是计划。`TryStart` 和 `RevalidateBeforeCommit` �
 DueAt = Event1ActualSpawnTime + SecondSlotDelaySeconds
 ```
 
-默认延迟为 60 秒。它由状态轮询和 DueAt 判断，不依赖 `Task.Delay`；第一槽位失败时当前策略为 `Skip`。回合结束、重启、低人口暂停、禁用或 运行时 Cleanup 必须清理 DueAt 和 Scheduler 状态。
+默认 DueAt 延迟为 60 秒。若 120 秒全局间隔尚未结束，`TryBeginSecondSlot` 必须拒绝开始且保留 DueAt；冷却结束后的状态轮询才消费该槽位。调度不依赖 `Task.Delay`；第一槽位失败时当前策略为 `Skip`。回合结束、重启、低人口暂停、禁用或运行时 Cleanup 必须清理 DueAt 和 Scheduler 状态。
 
 ### O4 边界
 

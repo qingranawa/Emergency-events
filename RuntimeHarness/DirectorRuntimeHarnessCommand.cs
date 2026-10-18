@@ -127,7 +127,7 @@ public sealed class DirectorRuntimeHarnessCommand : ICommand
 
         EventDirector onceDirector = new EventDirector(
             new[] { support, nonSupport },
-            new EventDirectorConfig { Enabled = true, CadenceSeconds = 0 },
+            new EventDirectorConfig { Enabled = true, CadenceSeconds = 0, SecondSlotDelaySeconds = 60 },
             randomSource: new SeededRandomSource(2005));
         DirectorCycle? onceCycle = runtime.LastContext is null ? null : onceDirector.SelectCycle(runtime.LastContext);
         bool oncePrepared = onceCycle is not null && onceDirector.Advance(EventLifecycleState.Prepared, true);
@@ -135,10 +135,14 @@ public sealed class DirectorRuntimeHarnessCommand : ICommand
         bool onceCommitted = onceCycle?.SelectedSupport is not null
             && onceDirector.Commit(onceCycle.SelectedSupport, DirectorSlot.Support, actualSpawnAt);
         DateTime onceDueAt = onceDirector.Scheduler.SecondSlotDueAt ?? DateTime.MinValue;
-        bool firstEvent2 = oncePrepared && onceStarted && onceCommitted && onceDirector.TryBeginSecondSlot(onceDueAt.AddSeconds(1));
-        bool secondEvent2 = onceDirector.TryBeginSecondSlot(onceDueAt.AddSeconds(2));
-        bool thirdEvent2 = onceDirector.TryBeginSecondSlot(onceDueAt.AddSeconds(3));
-        evidence.Add($"EVENT2_EXECUTE_ONCE First={firstEvent2};Second={secondEvent2};Third={thirdEvent2}");
+        DateTime earlyEvent2At = onceDueAt.AddSeconds(1);
+        bool earlyEvent2 = oncePrepared && onceStarted && onceCommitted && onceDirector.TryBeginSecondSlot(earlyEvent2At);
+        bool dueAtPreservedDuringCooldown = onceDirector.Scheduler.SecondSlotDueAt == onceDueAt;
+        DateTime cooldownBoundaryAt = actualSpawnAt.AddSeconds(EventDirector.GlobalSpecialEventCooldownSeconds);
+        bool firstEvent2 = oncePrepared && onceStarted && onceCommitted && onceDirector.TryBeginSecondSlot(cooldownBoundaryAt);
+        bool secondEvent2 = onceDirector.TryBeginSecondSlot(cooldownBoundaryAt.AddSeconds(1));
+        bool thirdEvent2 = onceDirector.TryBeginSecondSlot(cooldownBoundaryAt.AddSeconds(2));
+        evidence.Add($"EVENT2_EXECUTE_ONCE GlobalCooldownSeconds={EventDirector.GlobalSpecialEventCooldownSeconds};EarlyAt={earlyEvent2At:O};Early={earlyEvent2};DueAtPreservedDuringCooldown={dueAtPreservedDuringCooldown};FirstAt={cooldownBoundaryAt:O};First={firstEvent2};Second={secondEvent2};Third={thirdEvent2}");
 
         EventDefinition foundationDefinition = new EventDefinition(
             "harness-foundation",
@@ -192,9 +196,11 @@ public sealed class DirectorRuntimeHarnessCommand : ICommand
         }
         DateTime lowDueAt = lowDirector.Scheduler.SecondSlotDueAt ?? DateTime.MinValue;
         bool suspended = lowRuntime.ObservePopulation(15);
-        bool event2AfterLowPopulation = lowDirector.TryBeginSecondSlot(lowDueAt.AddSeconds(1));
+        DateTime lowPopulationAttemptAt = actualSpawnAt.AddSeconds(EventDirector.GlobalSpecialEventCooldownSeconds);
+        bool event2AfterLowPopulation = lowDirector.TryBeginSecondSlot(lowPopulationAttemptAt);
+        bool dueAtClearedAfterLowPopulation = lowDirector.Scheduler.SecondSlotDueAt is null;
         bool restartedSameRound = lowRuntime.StartRound(snapshot.RoundId, snapshot.PopulationTier);
-        evidence.Add($"LOW_POPULATION_SUSPENDED Suspended={suspended};Event2Executed={event2AfterLowPopulation};RestartedSameRound={restartedSameRound};Active={lowRuntime.IsActive};SuspendedState={lowRuntime.IsSuspended}");
+        evidence.Add($"LOW_POPULATION_SUSPENDED DueAt={lowDueAt:O};AttemptAt={lowPopulationAttemptAt:O};Suspended={suspended};Event2Executed={event2AfterLowPopulation};DueAtCleared={dueAtClearedAfterLowPopulation};RestartedSameRound={restartedSameRound};Active={lowRuntime.IsActive};SuspendedState={lowRuntime.IsSuspended}");
 
         bool pass = pluginLoaded
             && !periodicCreated
@@ -207,6 +213,8 @@ public sealed class DirectorRuntimeHarnessCommand : ICommand
             && started
             && committed
             && dueAt == actualSpawnAt.AddSeconds(60)
+            && !earlyEvent2
+            && dueAtPreservedDuringCooldown
             && firstEvent2
             && !secondEvent2
             && !thirdEvent2
@@ -214,6 +222,7 @@ public sealed class DirectorRuntimeHarnessCommand : ICommand
             && !event2AfterCleanup
             && suspended
             && !event2AfterLowPopulation
+            && dueAtClearedAfterLowPopulation
             && !restartedSameRound
             && !lowRuntime.IsActive
             && lowRuntime.IsSuspended;

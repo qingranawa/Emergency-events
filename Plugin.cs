@@ -602,6 +602,7 @@ public sealed partial class Plugin : Plugin<Config>
         roundCoreManager?.CleanupM07ForRuntimeSuspend(reason);
         reinforcementManager?.SuspendRound(reason);
         dlrcEvaluatorService?.SuspendRound(reason);
+        crisisManager?.SuspendRound();
         facilityDisorderManager?.ObservePopulation(runtimeCoordinator?.CurrentPopulation ?? 0);
         eventDirectorManager?.SuspendForRound(reason);
         o4PanelService?.SuspendForRound(reason);
@@ -669,7 +670,7 @@ public sealed partial class Plugin : Plugin<Config>
         dlrcEvaluatorService?.CleanupRound("AdminDisabled");
         eventDirectorManager?.CleanupRound();
         o4PanelService?.CleanupRound("AdminDisabled");
-        crisisManager?.CleanupRound();
+        crisisManager?.SuspendRound();
         facilityDisorderManager?.DisableForRound();
         reinforcementManager?.CleanupRound();
         roundCoreManager?.CleanupRound();

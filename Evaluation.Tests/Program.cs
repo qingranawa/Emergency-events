@@ -111,6 +111,7 @@ internal static class Program
             ("CrisisManager 与 Module03 完成事件契约已发布", CrisisManagerContractsArePublished),
             ("CrisisManager 固定排序且保持 Global D-LRC 独立", CrisisManagerBuildsStableAssessment),
             ("CrisisManager 拒绝不属于当前回合的评估", CrisisManagerRejectsStaleRound),
+            ("M04 低人口暂停清空危机并拒绝迟到评估", CrisisManagerSuspensionRejectsLateEvaluation),
             ("RA 命令语法精确识别 D-LRC 子命令", EmergencyEventsCommandSyntaxRecognizesDlrcEvaluate),
             ("RA 状态报告包含人口、响应、危机与积分", DlrcStateReportContainsRequiredFacts),
             ("低人口暂停在本回合不可逆并在下一局重新判定", LowPopulationSuspensionIsRoundLocked),
@@ -696,6 +697,52 @@ internal static class Program
             staleSnapshot,
             staleResult));
         AssertTrue(currentAssessment is not null, "切换到对应回合后评估必须可以正常处理");
+    }
+
+    private static void CrisisManagerSuspensionRejectsLateEvaluation()
+    {
+        const long roundId = 92003;
+        CrisisManager manager = new CrisisManager(warEnabled: false);
+        manager.StartRound(roundId);
+        RoundSnapshot snapshot = CreateSnapshot(
+            roundId: roundId,
+            populationTier: PopulationTier.E,
+            scp0492Count: 3);
+        DlrcEvaluationResult result = CreateCrisisResult(snapshot, 0, FoundationStrength.STRONG);
+        CrisisAssessment? activeAssessment = manager.Evaluate(new DlrcEvaluationCompletedEvent(
+            1,
+            DlrcEvaluationTrigger.PERIODIC,
+            snapshot,
+            result));
+        AssertTrue(activeAssessment?.IsActive(CrisisTag.BIO) == true, "暂停前应存在活动危机用于复现旧状态残留");
+
+        System.Reflection.MethodInfo? suspendRound = typeof(CrisisManager).GetMethod(
+            "SuspendRound",
+            Type.EmptyTypes);
+        AssertTrue(suspendRound is not null, "低人口暂停必须有明确的 M04 生命周期入口");
+        suspendRound!.Invoke(manager, null);
+
+        AssertTrue(manager.CurrentCrisisAssessment is null, "暂停后不应继续报告旧 CrisisAssessment");
+        AssertTrue(manager.PreviousCrisisAssessment is null, "暂停后不应继续保留旧危机差异状态");
+        CrisisAssessment? lateAssessment = manager.Evaluate(new DlrcEvaluationCompletedEvent(
+            2,
+            DlrcEvaluationTrigger.PERIODIC,
+            snapshot,
+            result));
+        AssertTrue(lateAssessment is null, "暂停后的迟到评估不得重新激活 M04");
+
+        long nextRoundId = roundId + 1;
+        manager.StartRound(nextRoundId);
+        RoundSnapshot nextSnapshot = CreateSnapshot(
+            roundId: nextRoundId,
+            populationTier: PopulationTier.E,
+            scp0492Count: 3);
+        CrisisAssessment? nextAssessment = manager.Evaluate(new DlrcEvaluationCompletedEvent(
+            1,
+            DlrcEvaluationTrigger.PERIODIC,
+            nextSnapshot,
+            CreateCrisisResult(nextSnapshot, 0, FoundationStrength.STRONG)));
+        AssertTrue(nextAssessment?.IsActive(CrisisTag.BIO) == true, "新回合开始后 M04 必须恢复评估");
     }
 
     private static void EmergencyEventsCommandSyntaxRecognizesDlrcEvaluate()

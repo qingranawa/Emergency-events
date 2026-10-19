@@ -4,6 +4,7 @@ using System.Linq;
 using EmergencyEvents.Crisis;
 using EmergencyEvents.Disorder;
 using EmergencyEvents.Director;
+using Exiled.API.Enums;
 using Exiled.API.Features;
 using Exiled.Events.EventArgs.Player;
 using Exiled.Events.EventArgs.Server;
@@ -55,6 +56,11 @@ public sealed partial class Plugin : Plugin<Config>
     public override string Author => "Qingran";
 
     public override Version Version => new Version(0, 1, 0);
+
+    /// <summary>
+    /// Run after other plugins so lifecycle handlers observe their final event vetoes.
+    /// </summary>
+    public override PluginPriority Priority => PluginPriority.Last;
 
     public override Version RequiredExiledVersion => new Version(9, 14, 2);
 

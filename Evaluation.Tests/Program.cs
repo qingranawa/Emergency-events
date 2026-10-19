@@ -237,6 +237,8 @@ internal static class Program
             ("M06 重复投票被拒绝且不增加计数", M06RepeatedVoteIsRejected),
             ("M06 非 O4 被拒绝且新 O4 可加入当前会话", M06RejectsNonO4AndAllowsNewJoiner),
             ("M06 过期会话拒绝投票", M06ExpiredSessionRejectsVote),
+            ("M06 超时迟到票不得覆盖截止前有效票", M06LateVoteKeepsAcceptedVote),
+            ("M06 超时迟到票保留截止前平票结果", M06LateVotePreservesTie),
             ("M06 SelectionResult 校验回合周期会话", M06SelectionResultRejectsStaleBinding),
             ("M06 失去资格的投票不计入最终结果", M06DisconnectedVoteIsIgnored),
             ("M06 清理会话只产生一次取消结果", M06CleanupCancelsSessionOnce),
@@ -3214,6 +3216,36 @@ internal static class Program
         O4VoteSession session = OpenO4Session(CreateO4Request(910, 10, "o4-session-10"), CreateO4Players(2), start);
         AssertTrue(!session.TryCastVote("O4-01", 1, start.AddSeconds(20), true, out _, out _), "到期时投票必须被拒绝");
         AssertEqual(O4VoteSessionState.EXPIRED, session.State, "到期投票必须把会话置为 EXPIRED");
+    }
+
+    private static void M06LateVoteKeepsAcceptedVote()
+    {
+        DateTime start = Utc(7, 16);
+        O4VoteSession session = OpenO4Session(CreateO4Request(915, 15, "o4-session-15"), CreateO4Players(2), start);
+        AssertTrue(session.TryCastVote("O4-01", 1, start.AddSeconds(19), true, out _, out _), "截止前投票必须成功");
+        AssertTrue(!session.TryCastVote("O4-02", 2, start.AddSeconds(20), true, out _, out string reason), "截止时投票必须被拒绝");
+        AssertEqual("EXPIRED", reason, "迟到票必须返回过期原因");
+
+        O4SelectionResult result = session.Resolve(start.AddSeconds(20), CreateO4Players(2));
+        AssertEqual(O4SelectionOutcome.EXPLICIT_WINNER, result.Outcome, "截止前的有效票必须正常结算");
+        AssertEqual("event-alpha", result.SelectedEventId, "有效票选择的候选必须获胜");
+        AssertEqual(1, result.EligibleVotes, "迟到票不得计入有效票数");
+        AssertEqual(1, result.CandidateVoteCounts[0], "截止前候选票数必须保留");
+        AssertEqual(0, result.CandidateVoteCounts[1], "截止后的候选不得增加票数");
+    }
+
+    private static void M06LateVotePreservesTie()
+    {
+        DateTime start = Utc(7, 17);
+        O4VoteSession session = OpenO4Session(CreateO4Request(916, 16, "o4-session-16"), CreateO4Players(2), start);
+        AssertTrue(session.TryCastVote("O4-01", 1, start.AddSeconds(1), true, out _, out _), "第一张截止前投票必须成功");
+        AssertTrue(session.TryCastVote("O4-02", 2, start.AddSeconds(2), true, out _, out _), "第二张截止前投票必须成功");
+        AssertTrue(!session.TryCastVote("O4-01", 1, start.AddSeconds(20), true, out _, out _), "截止时的重复投票仍必须被拒绝");
+
+        O4SelectionResult result = session.Resolve(start.AddSeconds(20), CreateO4Players(2));
+        AssertEqual(O4SelectionOutcome.TIE, result.Outcome, "截止前形成的平票必须保留");
+        AssertEqual(2, result.EligibleVotes, "截止前两张有效票必须保留");
+        AssertEqual(2, result.TiedCandidateIds.Count, "两个候选都必须保留在平票结果中");
     }
 
     private static void M06SelectionResultRejectsStaleBinding()

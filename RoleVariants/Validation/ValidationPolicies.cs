@@ -15,3 +15,8 @@ public static class ValidationProbePolicy
 {
     public static bool ShouldRecord173Door(bool enabled,string role) => enabled && role=="Scp173";
 }
+public static class RoleChangeEventPolicy
+{
+    /// <summary>Denied role changes must not trigger variant lifecycle cleanup.</summary>
+    public static bool ShouldProcess(bool isAllowed) => isAllowed;
+}

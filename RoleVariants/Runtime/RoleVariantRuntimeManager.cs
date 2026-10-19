@@ -299,6 +299,11 @@ public sealed class RoleVariantRuntimeManager
 
     public void HandleChangingRole(ChangingRoleEventArgs ev)
     {
+        if (ev is null || !RoleChangeEventPolicy.ShouldProcess(ev.IsAllowed))
+        {
+            return;
+        }
+
         if (ev.Reason != Exiled.API.Enums.SpawnReason.Died) deaths.ClearPlayer(ev.Player.Id);
         bool preserveDClassDeathEvent = dClassAbilities.HandleChangingRole(ev);
         bool preserveBright = scientistAbilities.HandleChangingRole(ev);

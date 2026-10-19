@@ -83,7 +83,6 @@ public sealed class O4VoteSession
         if (at >= EndsAt)
         {
             State = O4VoteSessionState.EXPIRED;
-            terminalResult = O4SelectionResult.Fallback(RoundId, CycleId, SessionId, "TIMEOUT", at);
             reason = "EXPIRED";
             return false;
         }

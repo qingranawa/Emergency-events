@@ -12,6 +12,7 @@ using EmergencyEvents.RoleVariants.Scps.Scp939;
 using EmergencyEvents.RoleVariants.Allocation;
 using EmergencyEvents.RoleVariants;
 using EmergencyEvents.RoundCore;
+using EmergencyEvents.RoleVariants.Validation;
 
 namespace EmergencyEvents.Evaluation.Tests;
 
@@ -44,6 +45,7 @@ internal static class RoleVariantTests
         yield return ("M07 allocator applies max-per-round and eligibility constraints", AllocatorAppliesSelectionConstraints);
         yield return ("M07 opening plan is repeatable with an injected seeded random source", OpeningAllocationIsDeterministic);
         yield return ("M07 role-change cleanup clears cooldown and passive runtime state", VariantStateCleanupClearsCooldownAndRoundBinding);
+        yield return ("M07 denied role-change events are ignored by lifecycle handling", DeniedRoleChangeEventsAreIgnored);
         yield return ("M07 all disabled 939 variants preserve a vanilla 939 candidate", AllDisabled939VariantsUseVanillaFallback);
         yield return ("M07 human special quota follows the frozen small-roster table", HumanVariantQuotaUsesFrozenTable);
         yield return ("M07 human allocator is repeatable with an injected random source", HumanVariantAllocationUsesInjectedRandomSource);
@@ -442,6 +444,12 @@ internal static class RoleVariantTests
         AssertTrue(!suppression.IsActive(12, 10d), "Cleanup clears target slow leases.");
         AssertEqual(0, regeneration.Advance(10d), "Cleanup cancels pending regeneration.");
         AssertEqual(1, fear.Update(new[] { new KeyValuePair<int, double>(22, 2d) }, 3d).Count, "After cleanup, a later visit counts as a fresh radius entry.");
+    }
+
+    private static void DeniedRoleChangeEventsAreIgnored()
+    {
+        AssertTrue(!RoleChangeEventPolicy.ShouldProcess(false), "Denied role-change events must not enter M07 lifecycle cleanup.");
+        AssertTrue(RoleChangeEventPolicy.ShouldProcess(true), "Allowed role-change events must keep the existing M07 lifecycle path.");
     }
 
     private static void AllDisabled939VariantsUseVanillaFallback()

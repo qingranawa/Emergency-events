@@ -162,6 +162,7 @@ internal static class Program
             ("FDI 管理员禁用在正常人口下也会停止回合状态", FdiDisableStopsAtNormalPopulation),
             ("FDI 生命周期突发只保留一个待执行回调并保留强请求", FdiLifecycleBurstCoalescesIntoOnePendingWork),
             ("Balance Telemetry 只记录官方结果并输出 JSONL", BalanceTelemetryWritesOfficialEvaluation),
+            ("Balance Telemetry 关闭评估记录仍统计回合摘要", BalanceTelemetrySummaryWithoutEvaluationRecords),
             ("Balance Telemetry 2000 次评估后保持有界", BalanceTelemetryRemainsBoundedAfterLongRun),
             ("Balance Telemetry 指标样本保持有界", BalanceTelemetryMetricSamplesRemainBounded),
             ("Balance Telemetry 正确转义 JSON 控制字符", BalanceTelemetryEscapesJsonControlCharacters),
@@ -191,6 +192,7 @@ internal static class Program
             ("M05 第一事件成功后第二槽位使用真实启动时间加 60 秒", DirectorSecondSlotUsesActualStartTime),
             ("M05 两分钟全局事件间隔跨周期并严格遵守边界", DirectorGlobalEventCooldownAppliesAcrossCycles),
             ("M05 第二槽位冷却期间保留 DueAt 并在两分钟后启动", DirectorSecondSlotWaitsForGlobalEventCooldown),
+            ("M05 专业响应提交后第二槽位仍可启动", DirectorSecondSlotStartsAfterProfessionalResponse),
             ("M05 冷却期间仍观察危机结束和重新激活", DirectorGlobalCooldownObservesCrisisChanges),
             ("M05 第一事件延迟启动不使用计划时间", DirectorDelayedStartUsesActualStart),
             ("M05 第一事件失败时 SKIP 且不伪造启动时间", DirectorFailedFirstEventSkipsSecondSlot),
@@ -1758,6 +1760,29 @@ internal static class Program
         AssertTrue(!service.State.QuietWindowStart.HasValue && !service.State.LastRecoveryAt.HasValue && !service.State.LastPositiveDisorderAt.HasValue, "Round cleanup 必须清理 Recovery 状态");
     }
 
+    private static void BalanceTelemetrySummaryWithoutEvaluationRecords()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "EmergencyEventsTelemetrySummary-" + Guid.NewGuid().ToString("N"));
+        BalanceTelemetryService telemetry = new BalanceTelemetryService(new BalanceTelemetryConfig { WriteEvaluationRecords = false }, directory);
+        DateTime start = Utc(6, 31);
+        RoundSnapshot snapshot = CreateSnapshot(roundId: 900, timestamp: start, currentOnlinePlayers: 21);
+        DlrcEvaluationResult result = CreateCrisisResult(snapshot, 3, FoundationStrength.STRONG);
+        telemetry.StartRound(900, start, 16);
+        telemetry.RecordEvaluation(new DlrcEvaluationCompletedEvent(1, DlrcEvaluationTrigger.PERIODIC, snapshot, result), null, 42d, FacilityDisorderBand.MEDIUM, "NORMAL");
+        AssertEqual(0, telemetry.CurrentEvaluationSamples, "关闭逐条评估记录后不得写入评估记录");
+        telemetry.CompleteRound(900, start.AddSeconds(30), "C", 16);
+        string line = File.ReadAllLines(Directory.GetFiles(directory, "round-summary-*.jsonl").Single()).Single();
+        AssertTrue(line.Contains("\"evaluationSamples\":\"1\"", StringComparison.Ordinal), "关闭逐条记录后摘要仍须统计有效评估次数");
+        AssertTrue(line.Contains("\"peakOnline\":\"21\"", StringComparison.Ordinal), "摘要必须保留在线人数峰值");
+        AssertTrue(line.Contains("\"maxFinalLevel\":\"3\"", StringComparison.Ordinal), "摘要必须保留最高等级");
+        AssertTrue(line.Contains("\"initialFdi\":\"42\"", StringComparison.Ordinal), "摘要必须保留 FDI");
+        AssertTrue(line.Contains("\"l3Seconds\":\"30\"", StringComparison.Ordinal), "摘要必须保留等级持续时间");
+        telemetry.StartRound(901, start.AddMinutes(1), 16);
+        telemetry.CompleteRound(901, start.AddMinutes(2), "C", 16);
+        string[] summaries = File.ReadAllLines(Directory.GetFiles(directory, "round-summary-*.jsonl").Single());
+        AssertTrue(summaries[1].Contains("\"evaluationSamples\":\"0\"", StringComparison.Ordinal), "新回合必须清空评估次数");
+    }
+
     private static void BalanceTelemetryWritesOfficialEvaluation()
     {
         string directory = Path.Combine(Path.GetTempPath(), "EmergencyEventsTelemetry-" + Guid.NewGuid().ToString("N"));
@@ -1789,6 +1814,9 @@ internal static class Program
         }
         AssertEqual(64, telemetry.CurrentRecordCount, "Telemetry 最近记录必须有界");
         AssertEqual(64, telemetry.CurrentEvaluationSamples, "Telemetry 内存样本计数也必须有界");
+        telemetry.CompleteRound(902, Utc(6, 31).AddSeconds(2000), "C", 16);
+        string summary = File.ReadAllLines(Directory.GetFiles(directory, "round-summary-*.jsonl").Single()).Single();
+        AssertTrue(summary.Contains("\"evaluationSamples\":\"2000\"", StringComparison.Ordinal), "摘要评估次数不得受最近记录容量限制");
     }
 
     private static void BalanceTelemetryMetricSamplesRemainBounded()
@@ -2394,6 +2422,25 @@ internal static class Program
         AssertTrue(boundaryCycle!.SelectedSupport!.Definition.EventId != firstEventId, "间隔解除后未消费的另一危机必须可以被选择");
         AssertTrue(director.Advance(EventLifecycleState.Prepared, true), "边界周期必须能够进入 Prepared");
         AssertTrue(director.TryStart(boundaryContext, firstStartedAt.AddSeconds(120)), "达到 120 秒边界后必须允许实际启动");
+    }
+
+    private static void DirectorSecondSlotStartsAfterProfessionalResponse()
+    {
+        DateTime firstStartedAt = Utc(10, 30);
+        EventDefinition support = CreateDirectorDefinitionWithCrisis("professional-first", EventResponseLevel.L3, new[] { CrisisTag.BIO }, EventSource.ProfessionalCrisisResponse);
+        EventDefinition nonSupport = CreateDirectorDefinition("ordinary-second", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0, 10);
+        EventDirector director = CreateDirectorForLifecycle(new[] { support, nonSupport });
+        RoundSnapshot snapshot = CreateSnapshot(roundId: 6016, timestamp: firstStartedAt);
+        DlrcEvaluationResult result = CreateCrisisResult(snapshot, 3, FoundationStrength.STRONG);
+        DirectorContext context = CreateDirectorContext(result, CreateDirectorAssessment(snapshot, result, CrisisTag.BIO));
+        DirectorCycle cycle = director.SelectCycle(context)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(context, firstStartedAt), "专业响应必须能够启动");
+        AssertTrue(director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, firstStartedAt, context), "专业响应必须能够提交");
+        AssertTrue(director.TryBeginSecondSlot(firstStartedAt.AddSeconds(120)), "第二槽位必须到期");
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(context, firstStartedAt.AddSeconds(120)), "已消费的专业响应不得阻止第二槽位启动");
+        AssertTrue(director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, firstStartedAt.AddSeconds(120), context), "第二槽位必须能够提交");
     }
 
     private static void DirectorSecondSlotWaitsForGlobalEventCooldown()

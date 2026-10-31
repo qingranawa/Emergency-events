@@ -380,6 +380,7 @@ public sealed class EventDirector
             return false;
         }
 
+        CurrentCycle.IsSecondSlot = true;
         CurrentCycle.State = EventLifecycleState.Selected;
         AddLog(new DirectorLogEntry(
             now,
@@ -598,7 +599,9 @@ public sealed class EventDirector
 
         Tracker.Observe(latestContext.CrisisAssessment);
 
-        EventCandidate? support = RevalidateCandidate(CurrentCycle.SelectedSupport, latestContext);
+        EventCandidate? support = CurrentCycle.IsSecondSlot
+            ? CurrentCycle.SelectedSupport
+            : RevalidateCandidate(CurrentCycle.SelectedSupport, latestContext);
         EventCandidate? nonSupport = RevalidateCandidate(CurrentCycle.SelectedNonSupport, latestContext);
         if ((CurrentCycle.SelectedSupport is not null && support is null)
             || (CurrentCycle.SelectedNonSupport is not null && nonSupport is null))

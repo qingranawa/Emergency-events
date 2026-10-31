@@ -37,6 +37,7 @@ public sealed class BalanceTelemetryService
     private int recoveryCount;
     private double recoveryTotal;
     private int spectatorWaitSampleCount;
+    private int evaluationSampleCount;
     private int? lastPeriodicFinalLevel;
     private int? lastPeriodicTheoreticalLevel;
 
@@ -71,43 +72,47 @@ public sealed class BalanceTelemetryService
 
     public void RecordEvaluation(DlrcEvaluationCompletedEvent completedEvent, CrisisAssessment? assessment, double fdi, FacilityDisorderBand fdiBand, string facilityState)
     {
-        if (!Enabled || completedEvent is null || !completedEvent.Result.IsValid || !config.WriteEvaluationRecords)
+        if (!Enabled || completedEvent is null || !completedEvent.Result.IsValid)
         {
             return;
         }
 
         RoundSnapshot snapshot = completedEvent.Snapshot;
         DlrcEvaluationResult result = completedEvent.Result;
-        Record("DLRC_EVALUATION", snapshot.RoundId, snapshot.Timestamp, new Dictionary<string, string>
+        evaluationSampleCount++;
+        if (config.WriteEvaluationRecords)
         {
-            ["evaluationId"] = completedEvent.EvaluationId.ToString(CultureInfo.InvariantCulture),
-            ["trigger"] = completedEvent.Trigger.ToString(),
-            ["elapsedSeconds"] = snapshot.RoundElapsedTime.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture),
-            ["lockedPopulationTier"] = result.PopulationTier.ToString(),
-            ["startingPopulation"] = snapshot.RoundStartPopulation.ToString(CultureInfo.InvariantCulture),
-            ["currentOnline"] = snapshot.CurrentOnlinePlayers.ToString(CultureInfo.InvariantCulture),
-            ["foundationCombatants"] = snapshot.FoundationCombatants.ToString(CultureInfo.InvariantCulture),
-            ["chaosCombatants"] = snapshot.ChaosCombatants.ToString(CultureInfo.InvariantCulture),
-            ["hostileHumanCombatants"] = snapshot.OtherHostileCombatants.ToString(CultureInfo.InvariantCulture),
-            ["mainScpAlive"] = snapshot.MainScpAlive.ToString(CultureInfo.InvariantCulture),
-            ["startingScpCount"] = snapshot.StartingScpCount.ToString(CultureInfo.InvariantCulture),
-            ["zombieCount"] = snapshot.Scp0492Count.ToString(CultureInfo.InvariantCulture),
-            ["scpThreat"] = result.ResponseBreakdown.ScpThreatTotal.ToString("0.####", CultureInfo.InvariantCulture),
-            ["foundationPressure"] = result.ResponseBreakdown.FoundationPressureTotal.ToString("0.####", CultureInfo.InvariantCulture),
-            ["reinforcementFailure"] = result.ResponseBreakdown.ReinforcementFailure.ToString("0.####", CultureInfo.InvariantCulture),
-            ["timePressure"] = result.ResponseBreakdown.TimePressure.ToString("0.####", CultureInfo.InvariantCulture),
-            ["strategicHazard"] = result.ResponseBreakdown.StrategicHazard.ToString("0.####", CultureInfo.InvariantCulture),
-            ["naturalScore"] = result.NaturalResponseScore.ToString("0.####", CultureInfo.InvariantCulture),
-            ["effectiveScore"] = result.EffectiveResponseScore.ToString("0.####", CultureInfo.InvariantCulture),
-            ["theoreticalLevel"] = result.TheoreticalLevel.ToString(CultureInfo.InvariantCulture),
-            ["controlState"] = result.ControlState.ToString(),
-            ["controlStateCap"] = result.ControlAssessment.ControlLevelCap.ToString(CultureInfo.InvariantCulture),
-            ["finalLevel"] = result.FinalLevel.ToString(CultureInfo.InvariantCulture),
-            ["activeCrisisTags"] = assessment is null ? string.Empty : string.Join(",", assessment.ActiveTags),
-            ["fdi"] = fdi.ToString("0.####", CultureInfo.InvariantCulture),
-            ["fdiBand"] = fdiBand.ToString(),
-            ["facilityState"] = facilityState,
-        });
+            Record("DLRC_EVALUATION", snapshot.RoundId, snapshot.Timestamp, new Dictionary<string, string>
+            {
+                ["evaluationId"] = completedEvent.EvaluationId.ToString(CultureInfo.InvariantCulture),
+                ["trigger"] = completedEvent.Trigger.ToString(),
+                ["elapsedSeconds"] = snapshot.RoundElapsedTime.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture),
+                ["lockedPopulationTier"] = result.PopulationTier.ToString(),
+                ["startingPopulation"] = snapshot.RoundStartPopulation.ToString(CultureInfo.InvariantCulture),
+                ["currentOnline"] = snapshot.CurrentOnlinePlayers.ToString(CultureInfo.InvariantCulture),
+                ["foundationCombatants"] = snapshot.FoundationCombatants.ToString(CultureInfo.InvariantCulture),
+                ["chaosCombatants"] = snapshot.ChaosCombatants.ToString(CultureInfo.InvariantCulture),
+                ["hostileHumanCombatants"] = snapshot.OtherHostileCombatants.ToString(CultureInfo.InvariantCulture),
+                ["mainScpAlive"] = snapshot.MainScpAlive.ToString(CultureInfo.InvariantCulture),
+                ["startingScpCount"] = snapshot.StartingScpCount.ToString(CultureInfo.InvariantCulture),
+                ["zombieCount"] = snapshot.Scp0492Count.ToString(CultureInfo.InvariantCulture),
+                ["scpThreat"] = result.ResponseBreakdown.ScpThreatTotal.ToString("0.####", CultureInfo.InvariantCulture),
+                ["foundationPressure"] = result.ResponseBreakdown.FoundationPressureTotal.ToString("0.####", CultureInfo.InvariantCulture),
+                ["reinforcementFailure"] = result.ResponseBreakdown.ReinforcementFailure.ToString("0.####", CultureInfo.InvariantCulture),
+                ["timePressure"] = result.ResponseBreakdown.TimePressure.ToString("0.####", CultureInfo.InvariantCulture),
+                ["strategicHazard"] = result.ResponseBreakdown.StrategicHazard.ToString("0.####", CultureInfo.InvariantCulture),
+                ["naturalScore"] = result.NaturalResponseScore.ToString("0.####", CultureInfo.InvariantCulture),
+                ["effectiveScore"] = result.EffectiveResponseScore.ToString("0.####", CultureInfo.InvariantCulture),
+                ["theoreticalLevel"] = result.TheoreticalLevel.ToString(CultureInfo.InvariantCulture),
+                ["controlState"] = result.ControlState.ToString(),
+                ["controlStateCap"] = result.ControlAssessment.ControlLevelCap.ToString(CultureInfo.InvariantCulture),
+                ["finalLevel"] = result.FinalLevel.ToString(CultureInfo.InvariantCulture),
+                ["activeCrisisTags"] = assessment is null ? string.Empty : string.Join(",", assessment.ActiveTags),
+                ["fdi"] = fdi.ToString("0.####", CultureInfo.InvariantCulture),
+                ["fdiBand"] = fdiBand.ToString(),
+                ["facilityState"] = facilityState,
+            });
+        }
 
         maxFinalLevel = Math.Max(maxFinalLevel, result.FinalLevel);
         maxTheoreticalLevel = Math.Max(maxTheoreticalLevel, result.TheoreticalLevel);
@@ -279,7 +284,7 @@ public sealed class BalanceTelemetryService
             ["maxFdi"] = maxFdi.ToString("0.####", CultureInfo.InvariantCulture),
             ["recoveryAppliedCount"] = recoveryCount.ToString(CultureInfo.InvariantCulture),
             ["recoveryTotalDelta"] = recoveryTotal.ToString("0.####", CultureInfo.InvariantCulture),
-            ["evaluationSamples"] = CurrentEvaluationSamples.ToString(CultureInfo.InvariantCulture),
+            ["evaluationSamples"] = evaluationSampleCount.ToString(CultureInfo.InvariantCulture),
             ["waitSamples"] = spectatorWaitSampleCount.ToString(CultureInfo.InvariantCulture),
             ["waitMeanSeconds"] = FormatNullable(waitMean),
             ["waitMedianSeconds"] = FormatNullable(waitMedian),
@@ -312,6 +317,7 @@ public sealed class BalanceTelemetryService
         recoveryCount = 0;
         recoveryTotal = 0d;
         spectatorWaitSampleCount = 0;
+        evaluationSampleCount = 0;
         finalLevelSeconds.Clear();
         theoreticalLevelSeconds.Clear();
         lastPeriodicFinalLevel = null;

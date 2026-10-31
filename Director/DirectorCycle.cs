@@ -37,4 +37,6 @@ public sealed class DirectorCycle
     public DateTime? ActualFirstSlotStartedAt { get; internal set; }
 
     public DateTime? SecondSlotDueAt { get; internal set; }
+
+    internal bool IsSecondSlot { get; set; }
 }

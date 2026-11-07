@@ -6,6 +6,8 @@
 
 | 文档 | 职责 |
 |---|---|
+| [Badge 可见性矩阵](BADGE_VISIBILITY.md) | 角色 Badge 策略及隔离服验收场景。 |
+| [Hint 渲染样例](HINT_RENDER_SAMPLES.md) | 由展示代码生成的 M07 与 O4 样例。 |
 | [M01–M07 模块技术文档](modules/README.md) | 按模块查找源码行为、配置、调用链、失败处理、清理和验证边界；M07 细节另有专题拆分。 |
 | [RUNTIME_CONTRACTS.md](RUNTIME_CONTRACTS.md) | 规定模块状态所有权、运行时契约、边界、失败处理与清理语义。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 说明系统总览、模块关系与主要数据流；细节以运行时契约为准。 |

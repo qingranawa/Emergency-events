@@ -107,6 +107,13 @@ public sealed class M07MovementModifierService : IAbilityHudStatusProvider
         }
     }
 
+    public double? GetAbilityExpiry(int playerId, string abilityId, double now)
+    {
+        return players.TryGetValue(playerId, out PlayerLease? lease)
+            && lease.Sources.TryGetValue(abilityId, out SpeedLease source)
+            && source.ExpiresAt.HasValue && source.ExpiresAt.Value > now ? source.ExpiresAt : null;
+    }
+
     public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
     {
         List<string> lines = new List<string>();

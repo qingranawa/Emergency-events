@@ -13,6 +13,7 @@ public sealed class DirectorCycle
         CycleId = cycleId;
         RoundId = roundId;
         ScheduledAt = scheduledAt;
+        LatestContextAt = scheduledAt;
         State = EventLifecycleState.Scheduled;
     }
 
@@ -21,6 +22,8 @@ public sealed class DirectorCycle
     public long RoundId { get; }
 
     public DateTime ScheduledAt { get; }
+
+    internal DateTime LatestContextAt { get; set; }
 
     public EventLifecycleState State { get; internal set; }
 

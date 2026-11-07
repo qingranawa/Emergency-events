@@ -248,6 +248,28 @@ internal static class M07RepairTests
             Check(viewer.VisibleText[target.ReferenceHub.networkIdentity] == "原始");
             all.Clear();
         });
+        yield return ("Badge 清理失败由常规刷新重试", () =>
+        {
+            var all = Exiled.API.Features.Player.Players; all.Clear();
+            var target = new Exiled.API.Features.Player { Id = 1, CustomInfo = "原始" };
+            var viewer = new Exiled.API.Features.Player { Id = 2 };
+            all.Add(target); all.Add(viewer);
+            var service = new EmergencyEvents.RoleVariants.Runtime.VariantBadgeService();
+            service.Register(target, new VariantBadgeDefinition("身份", BadgeVisibility.Global, true, false));
+            viewer.FailNextMask = true;
+            service.Remove(1);
+            int failed = viewer.Sends;
+            service.RefreshAll();
+            Check(viewer.Sends > failed && viewer.VisibleText[target.ReferenceHub.networkIdentity] == "原始");
+            all.Clear();
+        });
+        yield return ("M07 绑定不可用必须拒绝角色赋予", () =>
+        {
+            bool rejected = false;
+            try { AbilitySlotSettings.RequireAvailable(false); }
+            catch (InvalidOperationException) { rejected = true; }
+            Check(rejected);
+        });
         yield return ("M07 Header 中文", () => Check(AbilitySlotSettings.HeaderLabel == "Emergency Events｜角色技能"));
         yield return ("M07 A B received 状态互不串", () => { var p = BoundPair(); Check(p.Receive(1, 9, 12001, true)); Check(p.Receive(2, 9, 12001, true)); });
         yield return ("M07 A press 只激活 A", () => { var p = BoundPair(); var activated = new List<int>(); if (p.Receive(1, 9, 12001, true)) activated.Add(1); if (p.Receive(2, 9, 12001, false)) activated.Add(2); Check(activated.SequenceEqual(new[] { 1 })); });

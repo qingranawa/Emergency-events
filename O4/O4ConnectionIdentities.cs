@@ -7,14 +7,14 @@ internal sealed class O4ConnectionIdentities
 {
     private readonly Dictionary<object, string> ids = new Dictionary<object, string>(ReferenceComparer.Instance);
     private readonly int limit;
-    private int next = 1;
+    private long next = 1;
 
     public O4ConnectionIdentities(int limit) => this.limit = limit;
 
     public string? GetOrAssign(object connection, int playerId)
     {
         if (ids.TryGetValue(connection, out string? id)) return id;
-        if (next > limit) return null;
+        if (ids.Count >= limit || next == long.MaxValue) return null;
         id = $"O4-{next++:00}";
         ids[connection] = id;
         return id;

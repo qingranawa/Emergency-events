@@ -12,7 +12,7 @@
 | 事件有哪些、怎么玩 | [正式事件目录](events/catalog/EVENT_DESIGN.md) | 汇总现有 46 张事件设计卡；它们还没有注册为生产事件。 |
 | 某个事件如何接入代码 | [事件技术规格](events/catalog/EVENT_TECHNICAL_SPEC.md)、[事件包开发规范](events/standards/EVENT_PACK_DEVELOPMENT.md) | 前者记录逐卡字段，后者说明开发约束与尚缺的运行时契约。 |
 | 已批准什么、还有什么没定 | [负责人决定](events/catalog/EVENT_DESIGN_DECISIONS.md)、[路线图](current/ROADMAP.md)、[未来计划](plans/README.md) | 区分已批准的设计边界、待决问题和未来方向。 |
-| 为什么提出某个设计 | [研究档案](research/README.md)、[Phase 9 草稿](events/phase9/README.md) | 查来源、证据、候选方案和不确定性；研究与草稿不等于批准。 |
+| 为什么提出某个设计 | [研究档案](research/README.md)、[FYI 历史资料](FYI/README.md) | 查来源与历史背景；FYI 内容仅供参考，不作为现行设计或实施依据。 |
 | 过去的设计和审查是什么 | [历史档案](archive/README.md) | 保留旧版快照和历史审计，供追溯，不作为现行规则。 |
 
 目录中的主要分工如下：
@@ -20,12 +20,13 @@
 | 目录 | 用途 | 文件数 |
 |---|---|---:|
 | `current/` | 当前架构、运行时契约、模块、测试与平衡 | 21 |
-| `events/` | 正式事件目录、设计规范、候选草稿与样板 | 27 |
-| `plans/` | 未来工作方向与 M08 预留计划 | 2 |
+| `events/` | 正式事件目录、设计规范和续办记录 | 9 |
+| `plans/` | 未来工作方向 | 1 |
 | `research/` | 研究方法、资料来源、阶段分析和模拟数据 | 34 |
 | `archive/` | 历史设计快照与审计记录 | 4 |
+| `FYI/` | 旧事件草稿与样板，仅供参考 | 20 |
 
-以上加上本索引共 89 个文件，数量为 2026-11-07 的工作区盘点；研究目录中的 CSV 也是文件。历史资料中涉及原有 47 张卡的数字表示当时的范围；E11 事件已从现行目录删除。
+以上加上本索引共 90 个文件，数量为 2026-11-07 的工作区盘点；研究目录中的 CSV 也是文件。历史资料中涉及原有 47 张卡的数字表示当时的范围；E11 事件已从现行目录删除。
 
 ## 快速入口
 
@@ -34,10 +35,10 @@
 | 当前 M01–M07 架构、模块契约、API、验证方法与待决事项 | [现行文档索引](current/README.md) |
 | 46 张正式事件卡、DD-01～07、事件设计标准 | [事件文档索引](events/README.md) |
 | M01–M07 模块技术规格 | [模块文档索引](current/modules/README.md) |
-| 近期优先事项、长期预留、暂停方向及 M08 计划 | [未来开发计划](plans/README.md) |
+| 未来开发计划 | [未来开发计划](plans/README.md)（待确认） |
 | Phase 1、4、8、9 研究及研究方法 | [研究档案索引](research/README.md) |
 | Phase 7 / 7.5 历史审计 | [历史档案索引](archive/README.md) |
-| Phase 9 Wave、v2 草稿、联合设计提案及跨 Wave 关系 | [Phase 9 工作索引](events/phase9/README.md) |
+| FYI：Phase 9 历史草稿、提案和审查 | [Phase 9 工作索引](FYI/phase9/README.md) |
 
 ## 完整目录索引
 
@@ -73,10 +74,9 @@
 
 | 文件 | 内容 |
 |---|---|
-| [plans/README.md](plans/README.md) | 未来方向的唯一计划总索引：优先级、长期预留、暂停事项及已进入现行模块的能力 |
-| [plans/M08_SPAWN_PRESENTATION.md](plans/M08_SPAWN_PRESENTATION.md) | M08 Spawn Presentation 的待批准边界、候选接口、验收草案和负责人待决问题 |
+| [plans/README.md](plans/README.md) | 未来开发计划入口，内容待确认 |
 
-### 正式事件、规范与设计材料
+### 正式事件、规范与历史样板
 
 | 文件 | 内容 |
 |---|---|
@@ -88,30 +88,30 @@
 | [events/catalog/CASSIE_ASSET_AUDIT.md](events/catalog/CASSIE_ASSET_AUDIT.md) | 47 张事件广播资产逐卡核查与历史恢复记录 |
 | [events/standards/EVENT_GAMEPLAY_DESIGN.md](events/standards/EVENT_GAMEPLAY_DESIGN.md) | 事件可玩性设计与流程审查标准 |
 | [events/standards/EVENT_PACK_DEVELOPMENT.md](events/standards/EVENT_PACK_DEVELOPMENT.md) | 事件包开发、技术映射与接线规范 |
-| [events/samples/EVENT_GAMEPLAY_SAMPLES.md](events/samples/EVENT_GAMEPLAY_SAMPLES.md) | 五张事件玩法研究样板 |
+| [FYI/samples/EVENT_GAMEPLAY_SAMPLES.md](FYI/samples/EVENT_GAMEPLAY_SAMPLES.md) | 五张事件玩法研究样板 |
 
-### Phase 9 提案与 Wave 草稿
+### FYI：Phase 9 提案与 Wave 草稿（仅供参考）
 
 | 文件 | 内容 |
 |---|---|
-| [events/phase9/README.md](events/phase9/README.md) | Phase 9 联合研究与正式卡之间的关系 |
-| [events/phase9/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md](events/phase9/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md) | 联合游戏设计提案；未批准方向须服从最新决定 |
-| [events/phase9/v2/README.md](events/phase9/v2/README.md) | v2 草稿、Wave 审查、状态与跨事件关系索引 |
-| [events/phase9/v2/WAVE1B_REVIEW.md](events/phase9/v2/WAVE1B_REVIEW.md) | Wave 1B 候选复核 |
-| [events/phase9/v2/WAVE2A_REVIEW.md](events/phase9/v2/WAVE2A_REVIEW.md) | Wave 2A 候选复核 |
-| [events/phase9/v2/WAVE2B_REVIEW.md](events/phase9/v2/WAVE2B_REVIEW.md) | Wave 2B 候选复核 |
-| [events/phase9/v2/FOUNDATION_E11_SWEEP.md](events/phase9/v2/FOUNDATION_E11_SWEEP.md) | E11 常规响应历史草稿（事件已删除） |
-| [events/phase9/v2/FOUNDATION_BETA7_BIO.md](events/phase9/v2/FOUNDATION_BETA7_BIO.md) | Beta-7 环境危害响应草稿 |
-| [events/phase9/v2/FOUNDATION_ALPHA4_COURIER.md](events/phase9/v2/FOUNDATION_ALPHA4_COURIER.md) | Alpha-4 运输回收草稿 |
-| [events/phase9/v2/FOUNDATION_DELTA5_SWEEP.md](events/phase9/v2/FOUNDATION_DELTA5_SWEEP.md) | Delta-5 深度掩护回收草稿 |
-| [events/phase9/v2/FOUNDATION_ETA10_VISUAL.md](events/phase9/v2/FOUNDATION_ETA10_VISUAL.md) | Eta-10 视觉响应提案（当前暂缓） |
-| [events/phase9/v2/FOUNDATION_NU7_INFANTRY_ASSAULT.md](events/phase9/v2/FOUNDATION_NU7_INFANTRY_ASSAULT.md) | Nu-7 步兵设施响应草稿 |
-| [events/phase9/v2/FOUNDATION_ALPHA1_COMMAND.md](events/phase9/v2/FOUNDATION_ALPHA1_COMMAND.md) | Alpha-1 指挥资产护送草稿 |
-| [events/phase9/v2/FOUNDATION_QRT_REVIEW.md](events/phase9/v2/FOUNDATION_QRT_REVIEW.md) | QRT 独立事件审查（受 DD-07 暂停） |
-| [events/phase9/v2/GOI_GOC_ASSESSMENT.md](events/phase9/v2/GOI_GOC_ASSESSMENT.md) | GOC 评估行动草稿 |
-| [events/phase9/v2/GOI_CHAOS_SABOTAGE_CELL.md](events/phase9/v2/GOI_CHAOS_SABOTAGE_CELL.md) | 混沌破坏小组草稿 |
-| [events/phase9/v2/GOI_SERPENTS_HAND_RESCUE.md](events/phase9/v2/GOI_SERPENTS_HAND_RESCUE.md) | 蛇之手救援草稿 |
-| [events/phase9/v2/SYSTEM_ARI_LIGHTS.md](events/phase9/v2/SYSTEM_ARI_LIGHTS.md) | ARI 局部灯光异常提案 |
+| [FYI/phase9/README.md](FYI/phase9/README.md) | Phase 9 联合研究与正式卡之间的关系 |
+| [FYI/phase9/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md](FYI/phase9/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md) | 联合游戏设计提案；未批准方向须服从最新决定 |
+| [FYI/phase9/v2/README.md](FYI/phase9/v2/README.md) | v2 草稿、Wave 审查、状态与跨事件关系索引 |
+| [FYI/phase9/v2/WAVE1B_REVIEW.md](FYI/phase9/v2/WAVE1B_REVIEW.md) | Wave 1B 候选复核 |
+| [FYI/phase9/v2/WAVE2A_REVIEW.md](FYI/phase9/v2/WAVE2A_REVIEW.md) | Wave 2A 候选复核 |
+| [FYI/phase9/v2/WAVE2B_REVIEW.md](FYI/phase9/v2/WAVE2B_REVIEW.md) | Wave 2B 候选复核 |
+| [FYI/phase9/v2/FOUNDATION_E11_SWEEP.md](FYI/phase9/v2/FOUNDATION_E11_SWEEP.md) | E11 常规响应历史草稿（事件已删除） |
+| [FYI/phase9/v2/FOUNDATION_BETA7_BIO.md](FYI/phase9/v2/FOUNDATION_BETA7_BIO.md) | Beta-7 环境危害响应草稿 |
+| [FYI/phase9/v2/FOUNDATION_ALPHA4_COURIER.md](FYI/phase9/v2/FOUNDATION_ALPHA4_COURIER.md) | Alpha-4 运输回收草稿 |
+| [FYI/phase9/v2/FOUNDATION_DELTA5_SWEEP.md](FYI/phase9/v2/FOUNDATION_DELTA5_SWEEP.md) | Delta-5 深度掩护回收草稿 |
+| [FYI/phase9/v2/FOUNDATION_ETA10_VISUAL.md](FYI/phase9/v2/FOUNDATION_ETA10_VISUAL.md) | Eta-10 视觉响应提案（当前暂缓） |
+| [FYI/phase9/v2/FOUNDATION_NU7_INFANTRY_ASSAULT.md](FYI/phase9/v2/FOUNDATION_NU7_INFANTRY_ASSAULT.md) | Nu-7 步兵设施响应草稿 |
+| [FYI/phase9/v2/FOUNDATION_ALPHA1_COMMAND.md](FYI/phase9/v2/FOUNDATION_ALPHA1_COMMAND.md) | Alpha-1 指挥资产护送草稿 |
+| [FYI/phase9/v2/FOUNDATION_QRT_REVIEW.md](FYI/phase9/v2/FOUNDATION_QRT_REVIEW.md) | QRT 独立事件审查（受 DD-07 暂停） |
+| [FYI/phase9/v2/GOI_GOC_ASSESSMENT.md](FYI/phase9/v2/GOI_GOC_ASSESSMENT.md) | GOC 评估行动草稿 |
+| [FYI/phase9/v2/GOI_CHAOS_SABOTAGE_CELL.md](FYI/phase9/v2/GOI_CHAOS_SABOTAGE_CELL.md) | 混沌破坏小组草稿 |
+| [FYI/phase9/v2/GOI_SERPENTS_HAND_RESCUE.md](FYI/phase9/v2/GOI_SERPENTS_HAND_RESCUE.md) | 蛇之手救援草稿 |
+| [FYI/phase9/v2/SYSTEM_ARI_LIGHTS.md](FYI/phase9/v2/SYSTEM_ARI_LIGHTS.md) | ARI 局部灯光异常提案 |
 
 ### 研究方法与阶段资料
 
@@ -179,11 +179,11 @@
 - **Phase 1：**历史离线分析与 CSV 位于 [research/phase1](research/phase1/)，数据是当时的模拟分析，不是当前服务器实测。
 - **Phase 2–3：**当前目录没有独立的阶段历史档案；实现行为记录在现行架构和 API 文档中，不据此补造历史决策。
 - **Phase 4：**事件样板外部研究与证据目录位于 [research/phase4](research/phase4/)，保留原研究问题、证据和置信度。
-- **Phase 5：**五张研究样板位于 [events/samples](events/samples/)，作为非最终设计输入，不替换正式卡。
+- **Phase 5：**五张研究样板位于 [FYI/samples](FYI/samples/)，作为非最终设计输入，不替换正式卡。
 - **Phase 6.1：**负责人批准的 DD-01～07 保存在[决定记录](events/catalog/EVENT_DESIGN_DECISIONS.md)。
 - **Phase 7 / 7.5：**正式卡内容审计与独立质量复核位于 [archive/phase7](archive/phase7/)，作为历史审查意见保留。
 - **Phase 8：**逐卡研究与后续 Wave 输入位于 [research/phase8](research/phase8/)。
-- **Phase 9：**Wave 候选与审查位于 [events/phase9/v2](events/phase9/v2/)；共同设计提案与研究之间的关系见 [Phase 9 工作索引](events/phase9/README.md)及 [research/phase9](research/phase9/)。
+- **Phase 9：**Wave 候选与审查位于 [FYI/phase9/v2](FYI/phase9/v2/)；共同设计提案与研究之间的关系见 [Phase 9 工作索引](FYI/phase9/README.md)及 [research/phase9](research/phase9/)。
 
 当前没有独立的 Phase 0、2、3 审计或研究档案；其他文档提及的阶段名称保留原有语境，不重建缺失结论。
 
@@ -198,10 +198,10 @@
 | analysis/OPEN_BALANCE_ISSUES.md | docs/current/OPEN_BALANCE_ISSUES.md |
 | docs/EVENT_DESIGN.md、EVENT_DESIGN_DECISIONS.md、MISSION_IDENTITY.md | docs/events/catalog/；EVENT_DESIGN 的共通与逐卡技术字段另见同目录 EVENT_TECHNICAL_SPEC.md |
 | docs/EVENT_GAMEPLAY_DESIGN.md、EVENT_PACK_DEVELOPMENT.md | docs/events/standards/ |
-| docs/EVENT_GAMEPLAY_SAMPLES.md | docs/events/samples/ |
+| docs/EVENT_GAMEPLAY_SAMPLES.md | docs/FYI/samples/ |
 | docs/EVENT_RESEARCH_PROTOCOL.md | docs/research/RESEARCH_PROTOCOL.md |
-| docs/event-design-v2/ | docs/events/phase9/v2/ |
-| docs/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md | docs/events/phase9/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md |
+| docs/event-design-v2/ | docs/FYI/phase9/v2/ |
+| docs/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md | docs/FYI/phase9/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md |
 | docs/research 下的 Phase 4 研究档案、证据索引、查询日志与综合分析 | docs/research/phase4/ |
 | analysis/BALANCE_ANALYSIS_PHASE1.md 与三个 CSV | docs/research/phase1/ |
 | docs/EVENT_CONTENT_AUDIT.md、EVENT_AUDIT_QUALITY_REVIEW.md | docs/archive/phase7/ |

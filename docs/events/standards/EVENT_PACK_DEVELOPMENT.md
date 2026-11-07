@@ -81,6 +81,10 @@ Door/Room key 以真实对象稳定身份为准，不能按名字识别。不能
 
 ## ParticipantLease 与 SpawnCoordinator
 
+**当前进展（2026-11-07）：**`EventParticipantReservations` 提供未接入生产的纯逻辑基础：同回合按 EventInstanceId 及连接/生命身份预留；同一连接不能同时属于两个实例；批量预留全有或全无。准备期间成员失效、释放或预留到期会释放该实例的整批预留并结束实例，重新计划需要新实例；激活后的预留保留至明确释放、成员失效、实例结束或回合关闭。每回合实例和并发预留分别上限 256，时间与身份由调用方提供。过期在后续预留或激活操作时检查，不是独立定时器。
+
+该组件未接入 M05、M02、玩家事件或服务端身份来源，不证明与原版波次的原子协调，也不执行出生、角色切换、装备、Commit 或资源回滚。`TryActivate` 只确认本组件仍有预留，不替代 M05 的最新资格、人数、目标与其他执行前提重验证；调用方必须校验后才可使用。真实玩家断线、死亡、换职和回合生命周期清理仍需接线及隔离服验证。
+
 同一玩家不能同时作为两个 active event 的 exclusive participant，除非未来显式设计嵌套。Key 为 RoundId + player session/life identity，所有者 为 EventInstanceId，避免 reconnect 的 runtime ID 复用。Candidate 可看到 eligible Spectator；Start 原子 Reserve 成功才执行，失败 rollback reservation，不能抢占另一事件成员。
 
 规划事务：Prepare（latest M05 plan、执行对象、安全点与 rollback 方案）→ Reserve（人员与 required 独占资源）→ Apply Role → Teleport → Loadout → Relation → HUD/Badge → Commit（latestContext）。任何 必需 步骤失败，撤销本次取得的 leases/物品/HUD 等可逆修改并向 M05 rollback。可选广播等失败按声明降级。不要恢复已发生的原版死亡、爆炸或其他不可逆事实；role mutation 与 M07 hook 的可回滚 handoff 仍待定义，不能假设事后能完整恢复玩家。
@@ -143,7 +147,7 @@ CASSIE 语音令牌与显示文本相互独立，未通过目标服 cassiewords 
 | Badge | DOCUMENTED PENDING | PENDING SHARED BADGE CONTRACT |
 | WorldEffect | DOCUMENTED PENDING | 查询/净化已有；注册 所有者 接线 Pending |
 | 资源所有权字段 | DOCUMENTED PENDING | EventResourceOwnership |
-| 参与者所有权 | DOCUMENTED PENDING | ParticipantLease 与 SpawnCoordinator |
+| 参与者所有权 | PARTIAL / NOT WIRED | 已有纯逻辑预留；服务端身份、M02 协调与 SpawnCoordinator 待实现 |
 | Tutorial round end | DOCUMENTED PENDING | Tutorial 事件 Participants and 回合 Ending |
 | concurrent events | DOCUMENTED PENDING | Concurrent 事件 Contract |
 | 事实提供器 | DOCUMENTED PENDING | 逐卡 事实要求；本稿 Eligibility |

@@ -12,7 +12,7 @@
 >
 > Foundation/GOI 的单位部署理由与任务边界见 [MISSION_IDENTITY](../../events/catalog/MISSION_IDENTITY.md)；该矩阵是仓库现有设计归纳，不替代外部原著研究。
 
-> 五张独立 玩法设计 样板见 [EVENT_GAMEPLAY_SAMPLES](../../events/samples/EVENT_GAMEPLAY_SAMPLES.md)。样板待研究，未替换本文件事件卡或改变生产准入状态。
+> 五张独立 玩法设计 样板见 [EVENT_GAMEPLAY_SAMPLES](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md)。样板待研究，未替换本文件事件卡或改变生产准入状态。
 
 ## 0. 总设计：把事件做成可以插入回合的场景
 

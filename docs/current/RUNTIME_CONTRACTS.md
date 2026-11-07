@@ -141,7 +141,7 @@ Candidate 和 Selected 只是计划。`TryStart` 和 `RevalidateBeforeCommit` �
 - D-LRC Response Level。
 - Professional eligibility。
 - Population Plan。
-- RoundId 和 Evaluation 有效性。
+- 当前周期、最新上下文与 Evaluation 的 RoundId 一致性，以及 Evaluation 有效性。
 
 例如 Candidate 时有 6 名可用人员，Start 前只剩 2 名而 Minimum 为 3，周期必须 Abort/Rollback，不扣 事件 Cost、不消费 Professional Response、不创建 事件 #2。
 

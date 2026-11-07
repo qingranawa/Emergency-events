@@ -23,6 +23,16 @@ internal static class Program
     {
         (string Name, Action Body)[] tests =
         {
+            ("事件预留冲突不产生部分分配", EventParticipantReservationTests.BatchConflictIsAtomic),
+            ("M05 启动时拒绝其他回合的有效上下文", DirectorStartRejectsOtherRoundContext),
+            ("M05 提交时拒绝其他回合的有效上下文", DirectorCommitRejectsOtherRoundContext),
+            ("事件预留过期后旧所有者不能释放新预留", EventParticipantReservationTests.ExpiryAndStaleOwnerCannotReleaseNewLease),
+            ("事件预留按会话与生命身份失效", EventParticipantReservationTests.SessionInvalidationAndLifeIdentity),
+            ("事件实例拒绝失效数据和非法状态转换", EventParticipantReservationTests.LifecycleRejectsStaleAndInvalidTransitions),
+            ("事件预留回合结束拒绝迟到回调", EventParticipantReservationTests.RoundCleanupBlocksLateCallbacks),
+            ("准备阶段成员失效取消整批预留", EventParticipantReservationTests.LostParticipantCancelsPreparingBatch),
+            ("活动事件成员保留至显式释放", EventParticipantReservationTests.ActiveReservationPersistsUntilExplicitRelease),
+            ("并发预留同一参与者只有一个获胜", EventParticipantReservationTests.ConcurrentRequestsHaveOneWinner),
             ("RoundSnapshot 保留锁定回合起始状态", RoundSnapshotRetainsLockedStartState),
             ("EvaluationOptions 暴露固定默认值和五组阈值", DefaultOptionsExposeFixedValues),
             ("非法 PopulationTier 会被理论等级解析器拒绝", InvalidPopulationTierIsRejected),
@@ -2556,6 +2566,31 @@ internal static class Program
 
         AssertTrue(director.SelectCycle(context) is not null, "首个周期必须可创建");
         AssertTrue(director.SelectCycle(context) is null, "周期未完成时重复 Select 必须被 busy guard 拒绝");
+    }
+
+    private static void DirectorStartRejectsOtherRoundContext()
+    {
+        var director = CreateDirectorForLifecycle(CreateDirectorDefinition("cross-round-start", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 1));
+        DirectorCycle cycle = SelectDirectorCycle(director, 60501, Utc(13, 0));
+        AdvanceDirectorToPrepared(director);
+        DirectorContext other = CreateDirectorContext(CreateCrisisResult(CreateSnapshot(roundId: 60502), 3, FoundationStrength.STRONG), null);
+        AssertTrue(!director.TryStart(other, Utc(13, 1)), "其他回合的有效评估不能启动当前周期");
+        AssertEqual(EventLifecycleState.RolledBack, cycle.State, "跨回合必须回滚");
+        AssertTrue(!director.IsBusy, "回滚后应释放周期");
+    }
+
+    private static void DirectorCommitRejectsOtherRoundContext()
+    {
+        var cost = new RecordingEventCostBoundary();
+        var director = CreateDirectorForLifecycle(CreateDirectorDefinition("cross-round-commit", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 1), cost);
+        DirectorCycle cycle = SelectDirectorCycle(director, 60503, Utc(13, 0));
+        AdvanceDirectorToPrepared(director);
+        DirectorContext current = CreateDirectorContext(CreateCrisisResult(CreateSnapshot(roundId: 60503), 3, FoundationStrength.STRONG), null);
+        AssertTrue(director.TryStart(current, Utc(13, 1)), "同回合应正常启动");
+        DirectorContext other = CreateDirectorContext(CreateCrisisResult(CreateSnapshot(roundId: 60504), 3, FoundationStrength.STRONG), null);
+        AssertTrue(!director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, Utc(13, 2), other), "其他回合的有效评估不能提交当前周期");
+        AssertEqual(0, cost.Count, "跨回合不得记录成本");
+        AssertEqual(EventLifecycleState.RolledBack, cycle.State, "跨回合必须回滚");
     }
 
     private static void DirectorCostIsRecordedOnlyAfterCommit()

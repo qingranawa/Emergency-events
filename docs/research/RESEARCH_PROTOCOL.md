@@ -2,7 +2,7 @@
 
 ## 1. 目的与边界
 
-本协议定义 Emergency Events 如何调研设计问题、记录证据、处理冲突，并把研究结论转成可审查的玩法调整。它服务于 [玩法设计规范](../events/standards/EVENT_GAMEPLAY_DESIGN.md)、[使命身份](../events/catalog/MISSION_IDENTITY.md)、[五张样板](../events/samples/EVENT_GAMEPLAY_SAMPLES.md) 与完整 [事件设计](../events/catalog/EVENT_DESIGN.md)。运行时所有权和代码事实仍以 [事件包开发规范](../events/standards/EVENT_PACK_DEVELOPMENT.md)、[架构总览](../current/ARCHITECTURE.md)、[运行时契约](../current/RUNTIME_CONTRACTS.md) 及当前源码为准。
+本协议定义 Emergency Events 如何调研设计问题、记录证据、处理冲突，并把研究结论转成可审查的玩法调整。它服务于 [玩法设计规范](../events/standards/EVENT_GAMEPLAY_DESIGN.md)、[使命身份](../events/catalog/MISSION_IDENTITY.md)、[五张样板](../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md) 与完整 [事件设计](../events/catalog/EVENT_DESIGN.md)。运行时所有权和代码事实仍以 [事件包开发规范](../events/standards/EVENT_PACK_DEVELOPMENT.md)、[架构总览](../current/ARCHITECTURE.md)、[运行时契约](../current/RUNTIME_CONTRACTS.md) 及当前源码为准。
 
 研究须回答：事件放进 SCP:SL 是否合理；单位/组织职责是否匹配来源材料；类似玩法怎样清楚、有选择、有反制、不拖局且会改变回合。允许证据支持当前设计，也允许建议调整、大改、合并、降为 Rare 或删除。研究不得预设事件必须保留，也不得用技术上“做得到”替代玩法判断。
 
@@ -429,7 +429,7 @@ Gate 通过只代表 研究 阶段完成；不表示 玩法 审查、M05/运行�
 
 ## 17. 初始验证目标 — 当前 12 项风险
 
-以下映射承接 [样板 风险登记表](../events/samples/EVENT_GAMEPLAY_SAMPLES.md)。研究领域指可提供证据的方向；标为 设计 / 运行时 的问题须另行由项目决定，不能让网络替代契约。
+以下映射承接 [样板 风险登记表](../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md)。研究领域指可提供证据的方向；标为 设计 / 运行时 的问题须另行由项目决定，不能让网络替代契约。
 
 | ID | 当前风险 | 研究域与问题类型 | 需要形成的结果 |
 |---|---|---|---|

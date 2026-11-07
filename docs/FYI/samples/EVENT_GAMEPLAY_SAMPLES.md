@@ -1,6 +1,6 @@
 # 五张玩法设计样板
 
-本文件记录五张既有事件的 Phase 5 证据驱动修订。研究依据见 [证据索引](../../research/phase4/EVIDENCE_INDEX.md)、[查询日志](../../research/phase4/QUERY_LOG.md)、五份 [研究档案](../../research) 与 [跨样板综合](../../research/phase4/CROSS_SAMPLE_SYNTHESIS.md)。本文不替换 [EVENT_DESIGN](../catalog/EVENT_DESIGN.md) 中的正式 47 张玩家流程；原卡参数、胜负和调度器配置摘要以 [EVENT_TECHNICAL_SPEC](../catalog/EVENT_TECHNICAL_SPEC.md) 为准。
+本文件记录五张既有事件的 Phase 5 证据驱动修订。研究依据见 [证据索引](../../research/phase4/EVIDENCE_INDEX.md)、[查询日志](../../research/phase4/QUERY_LOG.md)、五份 [研究档案](../../research) 与 [跨样板综合](../../research/phase4/CROSS_SAMPLE_SYNTHESIS.md)。本文不替换 [EVENT_DESIGN](../../events/catalog/EVENT_DESIGN.md) 中的正式 47 张玩家流程；原卡参数、胜负和调度器配置摘要以 [EVENT_TECHNICAL_SPEC](../../events/catalog/EVENT_TECHNICAL_SPEC.md) 为准。
 
 **状态：POST-RESEARCH REVISION · NOT FINAL · NOT RUNTIME READY · NOT PRODUCTION READY。** Phase 4 只研究了这五张样板。本文把研究结果映射为设计建议，不把低置信度结论写成已验证最佳实践。没有新增外部研究、源码或运行时能力。
 

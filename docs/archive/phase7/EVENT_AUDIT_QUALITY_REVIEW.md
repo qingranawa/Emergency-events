@@ -429,7 +429,7 @@ P0 不是“最高优先级的联网搜索”。Phase 4 的既有事实也应复
 - [正式 47 张 事件设计](../../events/catalog/EVENT_DESIGN.md)
 - [玩法设计 Rules](../../events/standards/EVENT_GAMEPLAY_DESIGN.md)
 - [Mission Identity Matrix](../../events/catalog/MISSION_IDENTITY.md)
-- [五张 玩法 Samples](../../events/samples/EVENT_GAMEPLAY_SAMPLES.md)
+- [五张 玩法 Samples](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md)
 - [负责人 Design Decisions](../../events/catalog/EVENT_DESIGN_DECISIONS.md)
 - [Research Protocol](../../research/RESEARCH_PROTOCOL.md)
 - [事件包 Development Contract](../../events/standards/EVENT_PACK_DEVELOPMENT.md)

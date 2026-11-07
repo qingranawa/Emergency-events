@@ -8,8 +8,8 @@
 
 | 内容层次 | 唯一入口 | 作用与状态 |
 |---|---|---|
-| 既有正式事件 | [47 张正式卡](../catalog/EVENT_DESIGN.md) | 唯一正式事件内容目录；v2 草稿不替换此文件。 |
-| 已批准决定 | [DD-01～07](../catalog/EVENT_DESIGN_DECISIONS.md) | 规定决定方向与约束；研究和草稿均须遵守。 |
+| 既有正式事件 | [47 张正式卡](../../events/catalog/EVENT_DESIGN.md) | 唯一正式事件内容目录；v2 草稿不替换此文件。 |
+| 已批准决定 | [DD-01～07](../../events/catalog/EVENT_DESIGN_DECISIONS.md) | 规定决定方向与约束；研究和草稿均须遵守。 |
 | Phase 8 输入 | [逐卡设计输入](../../research/phase8/PHASE9_DESIGN_INPUTS.md) | 研究建议，不是修改正式卡的授权。 |
 | Phase 9 v2 | [v2 目录与 Wave 审查](v2/README.md) | 收录 11 张 MTF/GOI 草稿，以及 1 张 SYSTEM_ARI_LIGHTS 系统事件候选和 Wave 审查；全部属于提案。 |
 | 联合游戏设计提案 | [PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md](PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md) | 独立设计观点，尚未批准，不改变阵容或 DD。 |

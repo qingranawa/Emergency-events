@@ -4,7 +4,7 @@
 
 ## 1. 核心判断：用普通 E11 做替代测试
 
-现有目录的 47 张正式卡是内容库存，不是 47 种已验证玩法。正式事件里，Foundation/MTF 分组约 25 张卡，对应 22 个命名单位/身份；Nu-7 有多个任务配置。Phase 9 v2 的 11 张草稿中有 7 张 Foundation/MTF 方向，但这些正文明确是研究草稿，不是已经可部署的 MTF。见 [EVENT_DESIGN.md](../../events/catalog/EVENT_DESIGN.md)、[MISSION_IDENTITY.md](../../events/catalog/MISSION_IDENTITY.md)、[v2 目录](../../events/phase9/v2) 与 [Phase 8 逐卡研究](../phase8/EVENT_RESEARCH_MATRIX.md)。
+现有目录的 47 张正式卡是内容库存，不是 47 种已验证玩法。正式事件里，Foundation/MTF 分组约 25 张卡，对应 22 个命名单位/身份；Nu-7 有多个任务配置。Phase 9 v2 的 11 张草稿中有 7 张 Foundation/MTF 方向，但这些正文明确是研究草稿，不是已经可部署的 MTF。见 [EVENT_DESIGN.md](../../events/catalog/EVENT_DESIGN.md)、[MISSION_IDENTITY.md](../../events/catalog/MISSION_IDENTITY.md)、[v2 目录](../../FYI/phase9/v2) 与 [Phase 8 逐卡研究](../phase8/EVENT_RESEARCH_MATRIX.md)。
 
 这 7 张 v2 方向分别是 E11、Beta-7、Alpha-4、Alpha-1、Eta-10、Delta-5 与 Nu-7 Infantry；其余草稿是 3 张 GOI 和 1 张系统 ARI 灯光。按项目阶段要求，v2 新增的 MTF 暂缓纳入可部署阵容。快速检查如下：
 

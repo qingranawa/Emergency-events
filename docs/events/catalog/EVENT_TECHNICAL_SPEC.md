@@ -12,7 +12,7 @@
 >
 > Foundation/GOI 的单位部署理由与任务边界见 [MISSION_IDENTITY](MISSION_IDENTITY.md)；该矩阵是仓库现有设计归纳，不替代外部原著研究。
 
-> 五张独立 玩法设计 样板见 [EVENT_GAMEPLAY_SAMPLES](../samples/EVENT_GAMEPLAY_SAMPLES.md)。样板待研究，未替换本文件事件卡或改变生产准入状态。
+> 五张独立 玩法设计 样板见 [EVENT_GAMEPLAY_SAMPLES](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md)。样板待研究，未替换本文件事件卡或改变生产准入状态。
 
 ## 0. 总设计：把事件做成可以插入回合的场景
 
@@ -684,8 +684,11 @@ ProductionReady：YES=0、NO=46、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 | 刷新条件 | 已满足本卡 L3 响应等级，核弹尚未爆炸，可用 Spectator 满足当前人口档位 |
 | 刷新地点 | GATE_B_SURFACE；没有地表插入点时使用配置的 GOC 后备点 |
 | 刷新主体 | GOC 攻击组，使用 Tutorial 承载 |
+| 事件阵营 | GOC；与 4.2 GOC 评估组、4.3 GOC 奇术攻击组为同一阵营，默认互相无法造成伤害；特殊设计另行注明。 |
+| 角色模型 | 攻击组全员使用 Tutorial（教程）角色模型。 |
+| 职位 Badge | 每名成员的玩家名牌显示其实际职位名称，仅对本次攻击组成员可见；定向显示及生命周期接线待实现和验证。 |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_FACILITY_ASSAULT 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_FACILITY_ASSAULT)；按 Target 对应人数档读取，不复制第二份装备数据。 |
+| 装备 | 详见 [EVENT_DESIGN.md 中 GOI_FACILITY_ASSAULT 的人数编制与逐职位装备表](EVENT_DESIGN.md#GOI_FACILITY_ASSAULT)；先按档位确定职位和人数，再按职位发放；战术护甲物品映射及弹药发放方式待核对。 |
 | 阵营关系 | 初始与 Foundation Neutral；与 SCP、Chaos 和其他 GOI Hostile |
 | 攻击关系 | 核弹启动前，Foundation 只能在 HCZ_NUKE 攻击 GOC；Warhead.IsLocked 后允许 Foundation 攻击全部 GOC；小组内部禁止友伤 |
 | 玩家目标 | 进入 HCZ_NUKE 将弹头切换到 Ready，前往 SURFACE_NUKE 启动阿尔法弹头 |

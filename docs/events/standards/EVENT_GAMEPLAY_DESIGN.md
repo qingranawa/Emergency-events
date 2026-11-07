@@ -6,7 +6,7 @@
 
 单位使命与“为什么是它”由 [MISSION_IDENTITY](../catalog/MISSION_IDENTITY.md) 定义；本规范回答事件设计如何完整、可玩、可审查。后续样板事件、社区/服务器/原著调研与 47 张事件复审都应同时使用两者。本轮不为现有事件打分或裁决。
 
-五张规则验证样板见 [EVENT_GAMEPLAY_SAMPLES](../samples/EVENT_GAMEPLAY_SAMPLES.md)，用于检查玩家流程与使命差异；均为待研究设计，不表示已通过 研究门槛。
+五张旧版规则验证样板见 [EVENT_GAMEPLAY_SAMPLES](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md)，仅供历史参考，不构成现行设计要求。
 
 ## 1. 设计对象与阶段
 

@@ -26,9 +26,9 @@
 
 ## 2. 阅读范围与判断尺度
 
-已审阅 [47 张正式事件卡](../catalog/EVENT_DESIGN.md) 的任务理由、目标、玩家动作、成败与反制；[11 张 v2 草稿](v2/README.md) 包括 E11、Beta-7、Alpha-4、ARI Lights、Eta-10、Delta-5、Nu-7 步兵、Alpha-1、GOC 评估、Chaos 破坏、蛇之手救援。QRT 审查不是第十二张玩法稿。
+已审阅 [47 张正式事件卡](../../events/catalog/EVENT_DESIGN.md) 的任务理由、目标、玩家动作、成败与反制；[11 张 v2 草稿](v2/README.md) 包括 E11、Beta-7、Alpha-4、ARI Lights、Eta-10、Delta-5、Nu-7 步兵、Alpha-1、GOC 评估、Chaos 破坏、蛇之手救援。QRT 审查不是第十二张玩法稿。
 
-参考了 [玩法规范](../standards/EVENT_GAMEPLAY_DESIGN.md)、[单位身份](../catalog/MISSION_IDENTITY.md)、[批准决定](../catalog/EVENT_DESIGN_DECISIONS.md)、Phase 8 的 [原著研究](../../research/phase8/MTF_GOI_LORE.md)、[跨事件研究](../../research/phase8/CROSS_EVENT_FINDINGS.md)、[服务器体验材料](../../research/phase8/COMMUNITY_SERVER_GAMEPLAY.md)、[Phase 9 输入](../../research/phase8/PHASE9_DESIGN_INPUTS.md) 和 [研究缺口](../../research/phase8/RESEARCH_GAPS.md)，并核对当前 [开发边界](../standards/EVENT_PACK_DEVELOPMENT.md) 与相关源码。
+参考了 [玩法规范](../../events/standards/EVENT_GAMEPLAY_DESIGN.md)、[单位身份](../../events/catalog/MISSION_IDENTITY.md)、[批准决定](../../events/catalog/EVENT_DESIGN_DECISIONS.md)、Phase 8 的 [原著研究](../../research/phase8/MTF_GOI_LORE.md)、[跨事件研究](../../research/phase8/CROSS_EVENT_FINDINGS.md)、[服务器体验材料](../../research/phase8/COMMUNITY_SERVER_GAMEPLAY.md)、[Phase 9 输入](../../research/phase8/PHASE9_DESIGN_INPUTS.md) 和 [研究缺口](../../research/phase8/RESEARCH_GAPS.md)，并核对当前 [开发边界](../../events/standards/EVENT_PACK_DEVELOPMENT.md) 与相关源码。
 
 本提案采用四个判断：
 
@@ -243,7 +243,7 @@ Foundation 在一段被敌人压制的普通通道中，需要救出愿意合作
 | 未验证的关键假设 | 挡板能使客户端所见与服务端判定一致；移动投影片足够清楚；门框对各种角色均有安全落点；位置交换在延迟下可反制。 | 没有当前服务器验证结果；任一关键假设失败，都可能需要削减或放弃方案。 |
 | 尚缺的架构契约 | 事件 executor、对象生成 / 清理、资源所有权、共享 WorldEffect 注册、参与者 attach、配置 attach、额外事实重验证。 | 47 张卡不是已注册生产 事件包；这些缺口不能用 downcast、复制 registry 或第二个 Scheduler 绕开。 |
 
-技术证据：[IWorldEffectService](../../../RoleVariants/WorldEffects/IWorldEffectService.cs)、[SCP-939 能力里的视角 / 射线 / 位移](../../../RoleVariants/Runtime/Scp939ActiveAbilityService.cs)、[Maynard 落点探测](../../../RoleVariants/Runtime/MaynardSafeTeleportResolver.cs)、[事件包 Development](../standards/EVENT_PACK_DEVELOPMENT.md)。这些来自提案编写时的静态核对，不是重新执行或验证相关生产能力。
+技术证据：[IWorldEffectService](../../../RoleVariants/WorldEffects/IWorldEffectService.cs)、[SCP-939 能力里的视角 / 射线 / 位移](../../../RoleVariants/Runtime/Scp939ActiveAbilityService.cs)、[Maynard 落点探测](../../../RoleVariants/Runtime/MaynardSafeTeleportResolver.cs)、[事件包 Development](../../events/standards/EVENT_PACK_DEVELOPMENT.md)。这些来自提案编写时的静态核对，不是重新执行或验证相关生产能力。
 
 设计可以先由 M05 管理的 事件 创建一个真实、有界的原创事故；若后续要把 Eta-10 作为专业响应部署，它仍需正式存在的事故事实与上游资格，并通过候选 / Start / Commit 重验证。不能在选专业队时声称事故已经存在、提交后才生成事故；也不能把原创视觉危害硬塞入现有 BIO / CON 标签或让执行器重算 Crisis。源码当前不能直接表达这一整条流程，后续必须设计生产者和部署接线。
 

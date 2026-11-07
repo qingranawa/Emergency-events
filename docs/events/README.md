@@ -1,6 +1,6 @@
 # 事件设计与决定索引
 
-本目录区分正式事件卡、负责人批准决定、设计与开发标准、研究样板及 Phase 9 提案。只有正式卡目录保存 46 张正式事件内容；其他资料不能替换或自动改写这些卡片。
+本目录保存正式事件卡、负责人批准决定、设计与开发标准。历史研究样板及 Phase 9 提案已移入 [FYI（仅供参考）](../FYI/README.md)；其他资料不能替换或自动改写正式事件卡。
 
 ## 权威来源
 
@@ -16,7 +16,7 @@
 
 ## 补充设计材料
 
-- [Phase 5 五张样板](samples/EVENT_GAMEPLAY_SAMPLES.md)：证据驱动的历史修订样板，不是最终卡片。
-- [Phase 9 工作索引](phase9/README.md)：连接正式事件卡、Phase 8/9 研究、MTF/GOI v2 草稿、ARI Lights 候选、Wave 审查与联合设计提案。
+- [Phase 5 五张样板](../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md)：历史修订样板，仅供参考。
+- [Phase 9 工作索引](../FYI/phase9/README.md)：历史草稿与审查记录，仅供参考。
 - [Phase 7 / 7.5 审计](../archive/README.md)：历史内容与质量审查；审计建议不等于批准决定。
 - [时间线重构前完整原稿](../archive/event-design/EVENT_DESIGN_PRE_TIMELINE_20261011.md)：保留 2026-10-11 重构前的全部卡片、技术模板与历史说明，仅用于追溯。

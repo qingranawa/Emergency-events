@@ -15,6 +15,14 @@
 9. Crisis Episode Resolve Debounce。
 10. Formal 事件包 的事件内容、执行器和生产配置。
 
+### 事件与原版增援
+
+负责人于 2026-11-07 确定保留原版 NTF / Chaos 主要增援波次，事件使用额外刷新。事件与原版波次可能消耗同一等待玩家池，因此事件会影响后续可用人数；事件频率、人数与竞争处理仍待设计和实服验证。原有 M02 人数上限、主波后计时扩展及 Mini-Wave 配置不因该决定改变。
+
+事件包已加入未接入生产的参与者预留纯逻辑基础；服务端身份、原版波次协调、角色切换与事件执行器仍未接线。具体能力与限制见[事件包开发规范](../events/standards/EVENT_PACK_DEVELOPMENT.md#participantlease-与-spawncoordinator)。生产事件注册表仍为空。
+
+负责人选择 Nu-7 步兵设施响应作为首个可玩事件的优先设计对象。此前的[多区夺回草稿](../FYI/phase9/v2/FOUNDATION_NU7_INFANTRY_ASSAULT.md)已移入 FYI，仅供参考；具体玩法、事实提供与实施条件仍待确定，尚未注册。
+
 ### D-LRC 平衡
 
 当前阈值用于验证逻辑和接口，尚未完成平衡校准。后续需核对各人口档位的可达性、L3/L4/L5 分布、小型主波带来的波动，以及 Foundation=0 时 Collapse 的含义。

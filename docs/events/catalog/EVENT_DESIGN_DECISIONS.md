@@ -1,6 +1,8 @@
 # Emergency Events — Phase 6.1 负责人决策确认
 
 > 2026-11-07 负责人决定：删除 `FOUNDATION_E11_SWEEP` 事件。本文中与该事件有关的既有决定、比较和验证记录仅供历史追溯，不再构成事件候选或开发安排；其他决定不变。
+>
+> 2026-11-07 实现更新：已增加未接入生产的参与者预留纯逻辑基础；下文旧状态表保留当时的审查基线，当前能力和仍缺少的服务端接线见[事件包开发规范](../standards/EVENT_PACK_DEVELOPMENT.md#participantlease-与-spawncoordinator)。
 
 **决策记录：DD-01 至 DD-06 已于 2026-10-09 批准；DD-07 已于 2026-10-10 批准。** 批准确认的是设计方向和边界，不代表设计已全面同步、运行时契约已完成、生产实现已存在或实服验证已通过。
 
@@ -55,7 +57,7 @@ Phase 4 汇总了 40 个 研究问题：2 ANSWERED、26 PARTIALLY ANSWERED、2 C
 | R11 — E11 的 D-Class 处置口径冲突 | REDUCED + PENDING PROJECT DECISION | OWNER DECISION APPROVED; DESIGN INTEGRATION PARTIAL | DD-03 已批准 E11 不增加规则；正式卡旧表述留待 Phase 7 内容审计，不在本轮修改。 |
 | R12 — 正式胜负及 可选目标 边界 | PENDING PROJECT DECISION + RUNTIME | OWNER DECISION APPROVED; RUNTIME BLOCKED | DD-06 已批准常规 结果 边界；数据契约、Tutorial 生命周期和清理实现仍缺失。 |
 
-本 crosswalk 是状态映射，不会改写 Phase 5 样板 或正式事件卡。来源见 [Phase 5 样板 风险表](../samples/EVENT_GAMEPLAY_SAMPLES.md) 与 [Phase 4 风险 回访](../../research/phase4/CROSS_SAMPLE_SYNTHESIS.md)。
+本 crosswalk 是状态映射，不会改写 Phase 5 样板 或正式事件卡。来源见 [Phase 5 样板 风险表](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md) 与 [Phase 4 风险 回访](../../research/phase4/CROSS_SAMPLE_SYNTHESIS.md)。
 
 ### 1.3 当前代码边界
 
@@ -199,7 +201,7 @@ A — `FOUNDATION_E11_SWEEP` 不新增 D-Class 专属处置规则，不改变原
 2. **Environmental Hazard：** 一项真实活动、房间 scoped、对玩家有可感知表现、可行动处理的环境危害实例，例如 M07 WorldEffect；它可以在 049 死亡后继续存在，也可能在 Beta-7 到场/Start 前结束。
 3. **Role Threat：** SCP-049 和 SCP-049-2 的角色数量/状态，不等同于污染实例。049-2 数量能够触发当前 BIO，不代表环境污染一定存在。
 
-Phase 5 已规定只有环境危害事实成立时，才可能执行完整 Beta-7 hazard mission；它没有授权 事件包 重算 M04，也没有冻结 Professional Response 的 source 资格。[BioCrisisDetector.cs](../../../Crisis/Detectors/BioCrisisDetector.cs#L18-L32) · [EventEligibilityService.cs](../../../Director/EventEligibilityService.cs#L53-L117) · [Beta-7 样板](../samples/EVENT_GAMEPLAY_SAMPLES.md) · [R04](../samples/EVENT_GAMEPLAY_SAMPLES.md#12-项-risk-的处理状态)
+Phase 5 已规定只有环境危害事实成立时，才可能执行完整 Beta-7 hazard mission；它没有授权 事件包 重算 M04，也没有冻结 Professional Response 的 source 资格。[BioCrisisDetector.cs](../../../Crisis/Detectors/BioCrisisDetector.cs#L18-L32) · [EventEligibilityService.cs](../../../Director/EventEligibilityService.cs#L53-L117) · [Beta-7 样板](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md) · [R04](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md#12-项-risk-的处理状态)
 
 **证据依据**\
 `SL-008/009` 将原版 049/049-2 角色威胁与插件环境危害分开；`LORE-001` 支持 Beta-7 的广泛 CBRN hazard 收容/清理，但不让 Beta-7 变成 049 专属队。Beta-7 Q1/Q7 已答复事实分离；Q2/Q3/Q4/Q6 的到场窗口/互动体验/专业资格仍有未解决部分。`M07` 已有 `Biohazard`、`Contamination`、`Cleanseable` tags 和 Cleanse contract，但 M05 context 没有这些 WorldEffect facts，事件包 也没有公共注册入口。[Beta-7 研究档案](../../research/phase4/BETA7_BIO_RESEARCH.md) · [SL-008/009、LORE-001](../../research/phase4/EVIDENCE_INDEX.md)
@@ -339,7 +341,7 @@ B — 明确分开 目标 成功/失败、事件 Completed/Aborted/Expired、Par
 是否继续设计 `FOUNDATION_QRT` 作为独立 事件，改为 Nu-7 式 Response 配置，还是暂停当前独立事件设计？本决定只确定设计管理状态，不改变生产事件注册。
 
 **当前状态**\
-Phase 9 的 QRT 审查认为，当前独立概念没有区别于 E11 / 普通 Foundation reinforcement 的已验证触发事实、任务循环或局势结果。快速补位、护门和协助人员本身不足以证明独立 事件 身份。Response 配置 可作为未来候选继续研究，但当前没有已批准的宿主任务、响应资格或 attach contract。[`FOUNDATION_QRT_REVIEW.md`](../phase9/v2/FOUNDATION_QRT_REVIEW.md)
+Phase 9 的 QRT 审查认为，当前独立概念没有区别于 E11 / 普通 Foundation reinforcement 的已验证触发事实、任务循环或局势结果。快速补位、护门和协助人员本身不足以证明独立 事件 身份。Response 配置 可作为未来候选继续研究，但当前没有已批准的宿主任务、响应资格或 attach contract。[`FOUNDATION_QRT_REVIEW.md`](../../FYI/phase9/v2/FOUNDATION_QRT_REVIEW.md)
 
 **候选方案（历史比较）**
 
@@ -390,7 +392,7 @@ Approval does not change the Phase 5 样板 states: E11, Beta-7 and Blackout rem
 | DD-04 | `FOUNDATION_BETA7_BIO`, `FOUNDATION_NU7_CBRN`, `GOI_GOC_BIO_RECOVERY`, `CHAIN_UIU_BIOHYBRID_RAID`, plus any BIO card found in the audit | `EVENT_DESIGN.md`, `EVENT_GAMEPLAY_SAMPLES.md`, `EVENT_PACK_DEVELOPMENT.md`, `RUNTIME_CONTRACTS.md` | Declare Crisis condition, Role Threat, Environmental Hazard and 任务专属资格 separately for each card; do not propagate Beta-7's hazard requirement to every BIO response. | M05 Condition Model, professional eligibility contract and 事实提供器s are absent; `RequiredCrisisTags` remains AND. | Audit each BIO card's predicates separately; keep OR conditions pending until representable without semantic change. |
 | DD-05 | `CHAIN_FACILITY_BLACKOUT` | `EVENT_DESIGN.md`, `EVENT_GAMEPLAY_SAMPLES.md`, `EVENT_PACK_DEVELOPMENT.md`, `RUNTIME_CONTRACTS.md` | Keep M05 事件 lifecycle and treat 设施 Incident as a gameplay profile; do not create a new Director category. | Slot/category/source mapping, concurrency, Door/Light/079 arbitration, recovery representation and duration remain open. | Do not infer slot, concurrency, recovery or safe resource ownership from the approved profile direction. |
 | DD-06 | All events with objective/lifecycle/participant/outcome language, including custom-faction/Tutorial cards and chain events | `EVENT_DESIGN.md`, `EVENT_PACK_DEVELOPMENT.md`, `RUNTIME_CONTRACTS.md`, `TESTING.md` | Separate objective outcome, 事件 lifecycle, participant state and vanilla winner/end; preserve real world changes as distinct from temporary cleanup. | 事件 结果 data contract, participant lifecycle, RoundEnd cleanup and Tutorial behavior are not implemented/verified. | 审查 every card against the four axes; no event result may directly award a vanilla Winner or force RoundEnd by default. |
-| DD-07 | `FOUNDATION_QRT` | `docs/events/phase9/v2/FOUNDATION_QRT_REVIEW.md`, `docs/events/phase9/v2/README.md`, this decision register | Suspend the current independent event design; preserve 事件 ID, QRT identity and historical specification. Keep Response 配置 as an unapproved future candidate only. | No QRT 配置 attach contract or production configuration is approved or implemented. No event registration/code change. | Preserve the card and history; record the independent design as deferred, not deleted. Do not treat a Response 配置 as approved or production-ready. |
+| DD-07 | `FOUNDATION_QRT` | `docs/FYI/phase9/v2/FOUNDATION_QRT_REVIEW.md`, `docs/FYI/phase9/v2/README.md`, this decision register | Suspend the current independent event design; preserve 事件 ID, QRT identity and historical specification. Keep Response 配置 as an unapproved future candidate only. | No QRT 配置 attach contract or production configuration is approved or implemented. No event registration/code change. | Preserve the card and history; record the independent design as deferred, not deleted. Do not treat a Response 配置 as approved or production-ready. |
 
 ### 3.3 未决问题登记表
 

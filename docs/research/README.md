@@ -10,7 +10,7 @@
 | Phase 1 | [phase1/](phase1/) | 2026-08-27 离线平衡模拟与 CSV，不是目标服务器实测。 |
 | Phase 2–3 | [当前架构与 API](../current/README.md) | 当前目录没有独立阶段研究档案；现行文档说明当前实现，不能还原未记录的历史理由。 |
 | Phase 4 | [phase4/](phase4/) | 五张样板的研究档案、证据索引、查询日志与综合分析；保留原始状态和置信度。 |
-| Phase 5 | [事件样板](../events/samples/EVENT_GAMEPLAY_SAMPLES.md) | 证据驱动的设计样板，不是正式卡迁移。 |
+| Phase 5 | [事件样板](../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md) | 证据驱动的设计样板，不是正式卡迁移。 |
 | Phase 6.1 | [负责人决定记录](../events/catalog/EVENT_DESIGN_DECISIONS.md) | 在事件目录中维护已批准决定，不复制决定正文。 |
 | Phase 7 / 7.5 | [历史审计索引](../archive/README.md) | 历史审计与质量复核，不是批准决定。 |
 | Phase 8 | [phase8/](phase8/) | 47 张卡的研究矩阵、证据、综合发现与 Phase 9 输入。 |

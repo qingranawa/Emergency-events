@@ -1,5 +1,7 @@
 # FOUNDATION_NU7_INFANTRY_ASSAULT — NU-7 多区设施夺回 v2
 
+> 2026-11-07：负责人选择本事件作为首个可玩正式事件的优先设计对象；这不表示已批准本文的两区玩法、资格、参数或生产部署。E11 独立事件已删除，文中 E11 比较仅保留当时的研究背景。
+
 **草稿状态：CONDITIONAL GAMEPLAY CANDIDATE；DESIGN BLOCKED（部署事实未证）**
 **内容处理：REWORK（提案）｜框架策略：SHARED Zone Control｜部署频率：PENDING**
 **范围：**保留正式 Event ID。此候选不改正式卡、单位身份评分、注册或源码；本文不是 Nu-7 CBRN 重开提案。
@@ -23,7 +25,7 @@
 
 **候选使命：**集中夺回一条被多区武装控制切断的设施通路，让 Foundation 队伍能重新通过该路线。Nu-7 Infantry 的分界是“同时恢复多区通路状态”，不是更强枪械、更多人、清除更多敌人或一个孤立 Capture Point。对一个房间的一场普通交火，E11 已足够，Nu-7 方案应不符合资格。
 
-Phase 8 的 MTF Hub 摘要支持 Nu-7 的营级重型力量身份；“把 Site-02 的多区夺回做成可玩任务”是项目设定改编 / DESIGN INFERENCE，不是原著规定的固定步兵连编制。[MTF_GOI_LORE.md；P8-LORE-001](../../../research/phase8/MTF_GOI_LORE.md) [Mission Identity §5](../../catalog/MISSION_IDENTITY.md)
+Phase 8 的 MTF Hub 摘要支持 Nu-7 的营级重型力量身份；“把 Site-02 的多区夺回做成可玩任务”是项目设定改编 / DESIGN INFERENCE，不是原著规定的固定步兵连编制。[MTF_GOI_LORE.md；P8-LORE-001](../../../research/phase8/MTF_GOI_LORE.md) [Mission Identity §5](../../../events/catalog/MISSION_IDENTITY.md)
 
 **范围之外：**Nu-7 CBRN 独立事件（DD-01）；无武装或中立人员；普通 SCP 搜索；所有 D-Class 处置；仅因 GOI Crisis 刷出；宣称插件凭空控制设施。
 

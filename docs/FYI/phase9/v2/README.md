@@ -57,14 +57,14 @@
 
 | 文档 | 权责 |
 |---|---|
-| [EVENT_DESIGN](../../catalog/EVENT_DESIGN.md) | 当前正式的 47 张玩家运行时间线；本目录的 v2 草稿不能自动改写它。 |
-| [EVENT_TECHNICAL_SPEC](../../catalog/EVENT_TECHNICAL_SPEC.md) | 47 张卡的共通与逐卡技术字段、生产门禁和广播原稿。 |
+| [EVENT_DESIGN](../../../events/catalog/EVENT_DESIGN.md) | 当前正式的 47 张玩家运行时间线；本目录的 v2 草稿不能自动改写它。 |
+| [EVENT_TECHNICAL_SPEC](../../../events/catalog/EVENT_TECHNICAL_SPEC.md) | 47 张卡的共通与逐卡技术字段、生产门禁和广播原稿。 |
 | [EVENT_GAMEPLAY_SAMPLES](../../samples/EVENT_GAMEPLAY_SAMPLES.md) | Phase 5 证据修订样板；历史和状态仍保持原样。 |
-| [EVENT_GAMEPLAY_DESIGN](../../standards/EVENT_GAMEPLAY_DESIGN.md) | 玩法设计 的统一规则、评分、验收门槛与 Gate。 |
-| [MISSION_IDENTITY](../../catalog/MISSION_IDENTITY.md) | 单位使命、部署理由与已记录的身份风险。 |
-| [EVENT_DESIGN_DECISIONS](../../catalog/EVENT_DESIGN_DECISIONS.md) | 负责人批准的 DD-01–DD-07 及尚未关闭的 运行时 / Project 问题。 |
+| [EVENT_GAMEPLAY_DESIGN](../../../events/standards/EVENT_GAMEPLAY_DESIGN.md) | 玩法设计 的统一规则、评分、验收门槛与 Gate。 |
+| [MISSION_IDENTITY](../../../events/catalog/MISSION_IDENTITY.md) | 单位使命、部署理由与已记录的身份风险。 |
+| [EVENT_DESIGN_DECISIONS](../../../events/catalog/EVENT_DESIGN_DECISIONS.md) | 负责人批准的 DD-01–DD-07 及尚未关闭的 运行时 / Project 问题。 |
 | [EVENT_RESEARCH_PROTOCOL](../../../research/RESEARCH_PROTOCOL.md) | Research 方法。Wave 2A 只在 Eta-10 提案中补充官方 SCP:SL Wiki 的原生机制核对；不改写或扩充既有研究档案结论。 |
-| [EVENT_PACK_DEVELOPMENT](../../standards/EVENT_PACK_DEVELOPMENT.md)、[ARCHITECTURE](../../../current/ARCHITECTURE.md)、[RUNTIME_CONTRACTS](../../../current/RUNTIME_CONTRACTS.md) | 当前源码契约与模块状态所有权。 |
+| [EVENT_PACK_DEVELOPMENT](../../../events/standards/EVENT_PACK_DEVELOPMENT.md)、[ARCHITECTURE](../../../current/ARCHITECTURE.md)、[RUNTIME_CONTRACTS](../../../current/RUNTIME_CONTRACTS.md) | 当前源码契约与模块状态所有权。 |
 | [Phase 4 / Phase 8 research archive](../../../research) | 已完成研究的证据与结论；v2 只引用，不改写、不扩充。 |
 
 冲突处理：负责人已批准的 DD-01–DD-07 优先；当前本地源码决定“已有能力”；可追溯研究只支持其明确覆盖的事实；Phase 5 样板、Phase 7/7.5 审计和原卡用于描述历史；本目录提出的玩法始终是提案。若要推翻批准决定，必须写明 `REOPEN DECISION` 并等待项目负责人批准。
@@ -90,7 +90,7 @@
 | Part B — 运行时映射 | Event ID；类别 / 来源 / 响应等级；D-LRC / 危机 / 任务资格；Population；参与者来源 / M02；部署 / 装备 / 阵营关系；目标 / WorldEffect；共用 HUD / Badge；资源所有权；事件结果 / 清理；运行时依赖；实服验证 |
 | History and Traceability | 与旧稿的差异；研究整合；设计变更记录（Change ID、旧设计、新提案、理由、证据/批准决定/推论、剩余风险） |
 
-以上字段用于检查内容是否完整，不要求每项都成为正文标题，也不代表相关服务或 Provider 已经实现。实际游戏过程按对局中的发生顺序，以连贯段落说明玩家所见、行动、技能、反制、分支与结局；不用加粗短标签逐句拆解，也不预设阶段数量。固定时长、真实状态触发和玩家推进必须区分；只保留已有数值。设计冲突、技术阻塞及待确认事项单列，广播和独有玩法资产保留原文或直达引用。具体写法见[玩法设计规范](../../standards/EVENT_GAMEPLAY_DESIGN.md#2-玩法设计内容与写法)。
+以上字段用于检查内容是否完整，不要求每项都成为正文标题，也不代表相关服务或 Provider 已经实现。实际游戏过程按对局中的发生顺序，以连贯段落说明玩家所见、行动、技能、反制、分支与结局；不用加粗短标签逐句拆解，也不预设阶段数量。固定时长、真实状态触发和玩家推进必须区分；只保留已有数值。设计冲突、技术阻塞及待确认事项单列，广播和独有玩法资产保留原文或直达引用。具体写法见[玩法设计规范](../../../events/standards/EVENT_GAMEPLAY_DESIGN.md#2-玩法设计内容与写法)。
 
 ## 信息来源标记
 
@@ -112,7 +112,7 @@ Lore 依据限于 Phase 4/8 已索引页面及其所述范围；协作式 Canon 
 | 内容处理 | KEEP / EXPAND / REWORK / RECONCEPT / CUT / PENDING | v2 对内容的建议，不是正式 Verdict |
 | 框架策略 | UNIQUE / SHARED / PENDING | 是否复用实现框架；SHARED 不等于合并身份 |
 | 部署频率 | STANDARD / SPECIALIST / RARE / PENDING | 设计建议；不等于 M05 出现率或已批准调度策略 |
-| 设计状态 | CONCEPT / DRAFT / GAMEPLAY COMPLETE / RESEARCH REQUIRED / DESIGN REVIEWED / RUNTIME SPEC READY / PRODUCTION READY | 依 [EVENT_GAMEPLAY_DESIGN](../../standards/EVENT_GAMEPLAY_DESIGN.md) 定义使用；本轮不授予 DESIGN REVIEWED、RUNTIME SPEC READY 或 PRODUCTION READY |
+| 设计状态 | CONCEPT / DRAFT / GAMEPLAY COMPLETE / RESEARCH REQUIRED / DESIGN REVIEWED / RUNTIME SPEC READY / PRODUCTION READY | 依 [EVENT_GAMEPLAY_DESIGN](../../../events/standards/EVENT_GAMEPLAY_DESIGN.md) 定义使用；本轮不授予 DESIGN REVIEWED、RUNTIME SPEC READY 或 PRODUCTION READY |
 
 ## Phase 9 Wave 1A 对照审查
 
@@ -162,7 +162,7 @@ Lore 依据限于 Phase 4/8 已索引页面及其所述范围；协作式 Canon 
 
 ### 玩家流程复述验收（文档审查，不是真人测试）
 
-问题按 [Phase 6 定向可读性验证问卷](../../catalog/EVENT_DESIGN_DECISIONS.md#6-stranger-readability-validation) 复用。状态只表示本稿是否写出答案；没有真人盲测或实服数据。
+问题按 [Phase 6 定向可读性验证问卷](../../../events/catalog/EVENT_DESIGN_DECISIONS.md#6-stranger-readability-validation) 复用。状态只表示本稿是否写出答案；没有真人盲测或实服数据。
 
 | 问题 | E11 | Beta-7 | QRT |
 |---|---|---|---|

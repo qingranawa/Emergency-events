@@ -7,9 +7,9 @@
 
 ## 1. 前置核验与边界
 
-- [`EVENT_DESIGN_DECISIONS.md`](../../catalog/EVENT_DESIGN_DECISIONS.md) 的 DD-07 已归档并为 `APPROVED`：暂停 QRT 独立事件、保留 Event ID 与单位身份；响应配置 只是未批准的未来候选。
+- [`EVENT_DESIGN_DECISIONS.md`](../../../events/catalog/EVENT_DESIGN_DECISIONS.md) 的 DD-07 已归档并为 `APPROVED`：暂停 QRT 独立事件、保留 Event ID 与单位身份；响应配置 只是未批准的未来候选。
 - 本轮允许修改的两张 v2 草稿、目录 README 和本审查文件之外，没有变更正式 47 张卡、Phase 5 Samples、研究档案、DD、源码、配置或测试。
-- 权威约束仍按 DD-03 / DD-04 / DD-06 / DD-07 与 [`RUNTIME_CONTRACTS.md`](../../../current/RUNTIME_CONTRACTS.md)、[`EVENT_PACK_DEVELOPMENT.md`](../../standards/EVENT_PACK_DEVELOPMENT.md) 执行；不得由 事件包 重算 M01–M04.5 事实。
+- 权威约束仍按 DD-03 / DD-04 / DD-06 / DD-07 与 [`RUNTIME_CONTRACTS.md`](../../../current/RUNTIME_CONTRACTS.md)、[`EVENT_PACK_DEVELOPMENT.md`](../../../events/standards/EVENT_PACK_DEVELOPMENT.md) 执行；不得由 事件包 重算 M01–M04.5 事实。
 
 ## 2. E11 — 文档级验收
 

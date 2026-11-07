@@ -591,7 +591,9 @@ public sealed class EventDirector
             return false;
         }
 
-        if (latestContext is null || latestContext.RoundId != latestContext.DlrcResult?.RoundId)
+        if (latestContext is null
+            || latestContext.RoundId != CurrentCycle.RoundId
+            || latestContext.RoundId != latestContext.DlrcResult?.RoundId)
         {
             AbortCurrentCycle("RevalidationFailed", latestContext?.Timestamp ?? DateTime.UtcNow);
             return false;

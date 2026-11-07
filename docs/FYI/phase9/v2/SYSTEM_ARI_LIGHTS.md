@@ -68,7 +68,7 @@
 | 文案称 ARI 安全系统用 AR-500 接管设施电力。 | 保留 ARI 作为未展开的项目标签；游戏内只影响指定灯光，不声称接管全电力。 | ARI / AR-500 来源与全称未核实，需负责人确认是否保留。 |
 | 所有效果持续到计时结束并恢复灯光。 | 仅在 owner lease 仍有效时自然 失效时间；被 079/新 owner 接管时不写回快照。 | 失效时间 数值与灯光优先级需要决定和实服验证。 |
 
-**证据边界：**Phase 7.5 与 Phase 8 都支持“短时、局部、可选的灯光扰动”作为设计假设，未证明最佳范围、时长或乐趣；SCP-079 原生控制门/blackout，Generator 是其收容设施的一部分。社区 blackout 反馈彼此相反，不能称为玩家共识。参见 [`EVENT_RESEARCH_MATRIX`](../../../research/phase8/EVENT_RESEARCH_MATRIX.md)、[`PHASE9_DESIGN_INPUTS`](../../../research/phase8/PHASE9_DESIGN_INPUTS.md)、[`FACILITY_SYSTEM_EVENTS`](../../../research/phase8/FACILITY_SYSTEM_EVENTS.md)、[P8-SL-003/004、P8-COMM-008/009](../../../research/phase8/EVIDENCE_INDEX.md) 与 [DD-05](../../catalog/EVENT_DESIGN_DECISIONS.md)。本稿未改既有研究结论。
+**证据边界：**Phase 7.5 与 Phase 8 都支持“短时、局部、可选的灯光扰动”作为设计假设，未证明最佳范围、时长或乐趣；SCP-079 原生控制门/blackout，Generator 是其收容设施的一部分。社区 blackout 反馈彼此相反，不能称为玩家共识。参见 [`EVENT_RESEARCH_MATRIX`](../../../research/phase8/EVENT_RESEARCH_MATRIX.md)、[`PHASE9_DESIGN_INPUTS`](../../../research/phase8/PHASE9_DESIGN_INPUTS.md)、[`FACILITY_SYSTEM_EVENTS`](../../../research/phase8/FACILITY_SYSTEM_EVENTS.md)、[P8-SL-003/004、P8-COMM-008/009](../../../research/phase8/EVIDENCE_INDEX.md) 与 [DD-05](../../../events/catalog/EVENT_DESIGN_DECISIONS.md)。本稿未改既有研究结论。
 
 | Change ID | 旧设计 | 新提案 | 依据/类型 | 未解风险 |
 |---|---|---|---|---|

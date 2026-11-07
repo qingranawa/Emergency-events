@@ -1,5 +1,7 @@
 # EVENT_DESIGN v2 — Wave 0 / Wave 1A / Wave 1B / Wave 2A / Wave 2B 草稿
 
+> 2026-11-07 更新：`FOUNDATION_E11_SWEEP` 已从事件目录删除；本页涉及该事件的候选、比较与实施建议仅作历史记录。
+
 **状态：DESIGN PROPOSAL · NOT APPROVED · NOT RUNTIME READY · NOT PRODUCTION READY**
 **整理日期：2026-10-11**
 

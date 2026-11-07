@@ -2,7 +2,7 @@
 
 M05 是声明式候选筛选、仲裁与生命周期协调框架，读取 M01–M04.5 已发布事实。它不会从事件卡自动生成角色、装备或玩法，也不负责事件执行器。
 
-**状态：`PARTIAL`。** `EventDefinition`、候选合法性、来源选择、重验证、成本边界、O4 协议和第二槽位模型存在；当前插件将空的生产定义表传给 Director，未启动自动 Director cadence，也没有把 47 张卡注册成可运行 Event Pack。
+**状态：`PARTIAL`。** `EventDefinition`、候选合法性、来源选择、重验证、成本边界、O4 协议和第二槽位模型存在；当前插件将空的生产定义表传给 Director，未启动自动 Director cadence，也没有把 现有事件卡注册成可运行 Event Pack。
 
 ## 候选筛选与周期推进
 

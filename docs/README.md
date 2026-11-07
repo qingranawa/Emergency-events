@@ -2,12 +2,37 @@
 
 本目录包含现行实现契约、正式事件卡、负责人批准决定、设计研究、历史审计和未批准提案。文档所在位置及其状态说明共同决定用途；研究、审计和草稿不会因归档或被引用而自动成为批准决定。
 
+## 先看哪里
+
+不需要从头读完所有文件。先按要解决的问题选择入口，需要查证具体细节时再查下面的完整目录。
+
+| 想了解什么 | 建议先看 | 文件的作用 |
+|---|---|---|
+| 插件现在实现了什么 | [当前文档索引](current/README.md)、[模块索引](current/modules/README.md) | 按模块说明现有行为、配置和验证边界；实际实现仍以源码为准。 |
+| 事件有哪些、怎么玩 | [正式事件目录](events/catalog/EVENT_DESIGN.md) | 汇总现有 46 张事件设计卡；它们还没有注册为生产事件。 |
+| 某个事件如何接入代码 | [事件技术规格](events/catalog/EVENT_TECHNICAL_SPEC.md)、[事件包开发规范](events/standards/EVENT_PACK_DEVELOPMENT.md) | 前者记录逐卡字段，后者说明开发约束与尚缺的运行时契约。 |
+| 已批准什么、还有什么没定 | [负责人决定](events/catalog/EVENT_DESIGN_DECISIONS.md)、[路线图](current/ROADMAP.md)、[未来计划](plans/README.md) | 区分已批准的设计边界、待决问题和未来方向。 |
+| 为什么提出某个设计 | [研究档案](research/README.md)、[Phase 9 草稿](events/phase9/README.md) | 查来源、证据、候选方案和不确定性；研究与草稿不等于批准。 |
+| 过去的设计和审查是什么 | [历史档案](archive/README.md) | 保留旧版快照和历史审计，供追溯，不作为现行规则。 |
+
+目录中的主要分工如下：
+
+| 目录 | 用途 | 文件数 |
+|---|---|---:|
+| `current/` | 当前架构、运行时契约、模块、测试与平衡 | 21 |
+| `events/` | 正式事件目录、设计规范、候选草稿与样板 | 27 |
+| `plans/` | 未来工作方向与 M08 预留计划 | 2 |
+| `research/` | 研究方法、资料来源、阶段分析和模拟数据 | 34 |
+| `archive/` | 历史设计快照与审计记录 | 4 |
+
+以上加上本索引共 89 个文件，数量为 2026-11-07 的工作区盘点；研究目录中的 CSV 也是文件。历史资料中涉及原有 47 张卡的数字表示当时的范围；E11 事件已从现行目录删除。
+
 ## 快速入口
 
 | 要查找的内容 | 入口 |
 |---|---|
 | 当前 M01–M07 架构、模块契约、API、验证方法与待决事项 | [现行文档索引](current/README.md) |
-| 47 张正式事件卡、DD-01～07、事件设计标准 | [事件文档索引](events/README.md) |
+| 46 张正式事件卡、DD-01～07、事件设计标准 | [事件文档索引](events/README.md) |
 | M01–M07 模块技术规格 | [模块文档索引](current/modules/README.md) |
 | 近期优先事项、长期预留、暂停方向及 M08 计划 | [未来开发计划](plans/README.md) |
 | Phase 1、4、8、9 研究及研究方法 | [研究档案索引](research/README.md) |
@@ -56,7 +81,7 @@
 | 文件 | 内容 |
 |---|---|
 | [events/README.md](events/README.md) | 事件设计与决定索引，说明正式卡、技术规格与其他设计材料的权威边界 |
-| [events/catalog/EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) | 47 张正式事件卡、玩法时间线、人数装备及待审边界 |
+| [events/catalog/EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) | 46 张正式事件卡、玩法时间线、人数装备及待审边界 |
 | [events/catalog/EVENT_TECHNICAL_SPEC.md](events/catalog/EVENT_TECHNICAL_SPEC.md) | 共通与逐卡技术规格、CASSIE 原文、运行和清理字段 |
 | [events/catalog/EVENT_DESIGN_DECISIONS.md](events/catalog/EVENT_DESIGN_DECISIONS.md) | DD-01～07 负责人批准决定 |
 | [events/catalog/MISSION_IDENTITY.md](events/catalog/MISSION_IDENTITY.md) | MTF / GOI 使命身份与部署理由工作矩阵 |
@@ -75,7 +100,7 @@
 | [events/phase9/v2/WAVE1B_REVIEW.md](events/phase9/v2/WAVE1B_REVIEW.md) | Wave 1B 候选复核 |
 | [events/phase9/v2/WAVE2A_REVIEW.md](events/phase9/v2/WAVE2A_REVIEW.md) | Wave 2A 候选复核 |
 | [events/phase9/v2/WAVE2B_REVIEW.md](events/phase9/v2/WAVE2B_REVIEW.md) | Wave 2B 候选复核 |
-| [events/phase9/v2/FOUNDATION_E11_SWEEP.md](events/phase9/v2/FOUNDATION_E11_SWEEP.md) | E11 常规响应草稿 |
+| [events/phase9/v2/FOUNDATION_E11_SWEEP.md](events/phase9/v2/FOUNDATION_E11_SWEEP.md) | E11 常规响应历史草稿（事件已删除） |
 | [events/phase9/v2/FOUNDATION_BETA7_BIO.md](events/phase9/v2/FOUNDATION_BETA7_BIO.md) | Beta-7 环境危害响应草稿 |
 | [events/phase9/v2/FOUNDATION_ALPHA4_COURIER.md](events/phase9/v2/FOUNDATION_ALPHA4_COURIER.md) | Alpha-4 运输回收草稿 |
 | [events/phase9/v2/FOUNDATION_DELTA5_SWEEP.md](events/phase9/v2/FOUNDATION_DELTA5_SWEEP.md) | Delta-5 深度掩护回收草稿 |
@@ -143,7 +168,7 @@
 1. **实际实现情况：**以当前源码与测试为准。文档不能证明尚未接线或未验证的能力已经存在。
 2. **模块行为、状态所有权与失败边界：**[RUNTIME_CONTRACTS.md](current/RUNTIME_CONTRACTS.md) 是规范性契约；[ARCHITECTURE.md](current/ARCHITECTURE.md) 提供系统总览；[API_REFERENCE.md](current/API_REFERENCE.md) 记录公开接口与字段。
 3. **负责人批准内容：**[EVENT_DESIGN_DECISIONS.md](events/catalog/EVENT_DESIGN_DECISIONS.md) 是 DD-01～07 的唯一决定记录。批准的是方向与边界，不代表实现已经完成。
-4. **正式事件卡内容：**[EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) 是 47 个正式 Event ID 与玩家运行时间线的唯一目录；[EVENT_TECHNICAL_SPEC.md](events/catalog/EVENT_TECHNICAL_SPEC.md) 集中保存共通与逐卡技术字段。二者都不能覆盖已批准决定或运行时契约。
+4. **正式事件卡内容：**[EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) 是 46 个正式 Event ID 与玩家运行时间线的唯一目录；[EVENT_TECHNICAL_SPEC.md](events/catalog/EVENT_TECHNICAL_SPEC.md) 集中保存共通与逐卡技术字段。二者都不能覆盖已批准决定或运行时契约。
 5. **新事件的审查、研究与接线：**分别遵循[玩法设计规范](events/standards/EVENT_GAMEPLAY_DESIGN.md)、[事件包开发规范](events/standards/EVENT_PACK_DEVELOPMENT.md)和[研究协议](research/RESEARCH_PROTOCOL.md)。
 6. **使命身份、平衡与待办事项：**[MISSION_IDENTITY.md](events/catalog/MISSION_IDENTITY.md) 是带有未研究标记的项目工作矩阵，不是 SCP 正典或已批准阵容。[ROADMAP.md](current/ROADMAP.md)记录待决和延期事项；审计、样板与研究文件都不是决定来源。
 

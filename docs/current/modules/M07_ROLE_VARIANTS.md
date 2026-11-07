@@ -38,4 +38,4 @@ Movement/伤害/状态效果通过 source lease 挂载，以来源释放而非�
 
 纯逻辑用例包括 `RoleVariantTests.cs`、`ScpAugmentationTests.cs`、`WorldEffectTests.cs`、`M07BatchBTests.cs`、`M07ValidationTests.cs` 与 `M07RepairTests.cs`。近期历史测试结果、shim-assisted typecheck 与实服缺口详见[测试与验证](../TESTING.md)；本次是否成功重新运行以本轮记录为准。纯逻辑测试不证明 EXILED Hook 在实际服务器触发，也不证明客户端确实看见 Hint/Badge/物品。
 
-测试字段、历史设计和暂定 API 方案不能写成已交付能力。DD-01～07 仍以决策登记为准；Eta-10、V2 新增 MTF 和 47 张事件卡的扩展也不属于 M07 当前范围。
+测试字段、历史设计和暂定 API 方案不能写成已交付能力。DD-01～07 仍以决策登记为准；Eta-10、V2 新增 MTF 和 现有事件卡的扩展也不属于 M07 当前范围。

@@ -39,7 +39,7 @@ GOI Detector 会读取 `HostileThirdPartyActive`、第三方战斗人数、D-LRC
 
 ## 事件设计与阵容审查
 
-47 张正式卡及其实现前置见[事件文档索引](../events/README.md)。这些卡片属于设计资料，尚未注册为事件包，也不表示已达到 Runtime Ready、Production Ready 或通过实服验证。未来方向、优先级、暂停事项和 M08 预留计划集中列在[未来开发计划](../plans/README.md)；本路线图记录当前实现中的设计决策和技术缺口。DD-01～07 以[负责人决定记录](../events/catalog/EVENT_DESIGN_DECISIONS.md)为准。
+46 张正式卡及其实现前置见[事件文档索引](../events/README.md)。这些卡片属于设计资料，尚未注册为事件包，也不表示已达到 Runtime Ready、Production Ready 或通过实服验证。未来方向、优先级、暂停事项和 M08 预留计划集中列在[未来开发计划](../plans/README.md)；本路线图记录当前实现中的设计决策和技术缺口。DD-01～07 以[负责人决定记录](../events/catalog/EVENT_DESIGN_DECISIONS.md)为准。
 
 ## M06 O4 面板
 

@@ -93,6 +93,13 @@ public sealed class M07ModifierLeaseService : IAbilityHudStatusProvider
         }
     }
 
+    public double? GetAbilityExpiry(int playerId, string abilityId, double now)
+    {
+        return leases.Where(pair => pair.Key.PlayerId == playerId && string.Equals(pair.Key.SourceId, abilityId, StringComparison.Ordinal)
+                && pair.Value.ExpiresAt.HasValue && pair.Value.ExpiresAt.Value > now)
+            .Select(pair => pair.Value.ExpiresAt).DefaultIfEmpty(null).Max();
+    }
+
     public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
     {
         List<string> lines = new List<string>();

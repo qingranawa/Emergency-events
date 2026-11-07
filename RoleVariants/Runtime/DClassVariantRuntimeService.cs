@@ -364,7 +364,7 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
                 if (nearby)
                 {
                     hud.Publish(playerId, "M07", "observer-warning", PlayerHudChannel.Warning,
-                        "附近有門禁卡或重要掉落物", priority: 40, durationSeconds: 1.5d);
+                        HudStyle.Alert("附近有門禁卡或重要掉落物"), priority: 40, durationSeconds: 1.5d);
                 }
                 else
                 {
@@ -758,6 +758,13 @@ public sealed class DClassVariantRuntimeService : IAbilityHudStatusProvider
         }
 
         public bool Activate(PlayerVariantState state, double now, out string reasonCode) => owner.Activate(state, abilityId, now, out reasonCode);
+    }
+
+    public double? GetAbilityExpiry(int playerId, string abilityId, double now)
+    {
+        if (!states.TryGetValue(playerId, out DClassState? state)) return null;
+        if (abilityId == "dclass.d11424.suppression_fire" && state.Suppression.WindowEndsAt > now) return state.Suppression.WindowEndsAt;
+        return null;
     }
 
     public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)

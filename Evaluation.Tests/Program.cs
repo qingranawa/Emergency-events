@@ -21,6 +21,8 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--hud-samples") { HudSamples.Write(); return 0; }
+        if (args.Length == 1 && args[0] == "--badge-samples") { HudSamples.WriteBadges(); return 0; }
         (string Name, Action Body)[] tests =
         {
             ("RoundSnapshot 保留锁定回合起始状态", RoundSnapshotRetainsLockedStartState),
@@ -2929,6 +2931,7 @@ internal static class Program
 
         string panel = new O4PanelRenderer().RenderNormal(model, now);
 
+        AssertTrue(panel.Contains("#8CBBCB", StringComparison.Ordinal) && panel.Contains("<b>O4 COMMAND</b>", StringComparison.Ordinal), "O4 指挥面板使用统一视觉主题");
         AssertTrue(panel.Contains("DLRC-C4-BIO+SYS", StringComparison.Ordinal), "面板必须显示官方完整 D-LRC Code");
         AssertTrue(panel.Contains("响应 L4", StringComparison.Ordinal), "面板必须显示官方响应等级");
         AssertTrue(panel.Contains("失控", StringComparison.Ordinal), "面板必须显示 ControlState 中文映射");
@@ -3007,6 +3010,7 @@ internal static class Program
         string panel = new O4PanelRenderer().RenderSelection(model, candidates, 14, 2, 5);
 
         AssertTrue(panel.Contains("EVENT SELECTION", StringComparison.Ordinal), "选择面板必须进入事件选择模式");
+        AssertTrue(panel.Contains("<color=#8CBBCB>", StringComparison.Ordinal), "候选编号使用指挥主题色");
         AssertTrue(panel.Contains("Alpha display", StringComparison.Ordinal), "选择面板必须使用 EventDefinition.DisplayName");
         AssertTrue(panel.Contains("event-beta", StringComparison.Ordinal), "选择面板必须保留 EventId 回退字段");
         AssertTrue(panel.Contains("已投 2", StringComparison.Ordinal), "选择面板必须显示当前已投票数量");

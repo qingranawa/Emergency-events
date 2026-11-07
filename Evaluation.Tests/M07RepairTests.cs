@@ -20,6 +20,233 @@ internal static class M07RepairTests
             yield return ($"M07 stable slot {n} ID", () => Check(AbilitySlotSettings.Id((ActiveAbilitySlot)n) == 12000 + n));
             yield return ($"M07 slot {n} 中文", () => Check(AbilitySlotSettings.Label((ActiveAbilitySlot)n) == $"主动技能 {n}" && AbilitySlotSettings.Description((ActiveAbilitySlot)n) == $"触发当前特殊角色的主动技能槽位 {n}。"));
         }
+        yield return ("HUD 阵营主题和动态文本安全", () =>
+        {
+            var state = HudState();
+            state.Definition.HintIdentity = "测试<身份>";
+            string text = AbilityHudPresentation.Build(state, 1, _ => "未绑定", new[] { "危险<状态>" });
+            Check(text.Contains("#D6A15A") && text.Contains("测试＜身份＞") && text.Contains("危险＜状态＞") && text.Contains("不可用"));
+        });
+        yield return ("HUD 技能冷却和状态层级", () =>
+        {
+            string text = AbilityHudPresentation.Build(HudState(), 1, _ => "A1", new[] { "安全模式 · 生效中 10s" });
+            Check(text.Contains("#D9AD64") && text.Contains("冷却") && text.Contains("当前状态") && text.Contains("安全模式 · 生效中 10s"));
+        });
+        foreach (var theme in new[] { (RoleFaction.ClassD, "#D6A15A"), (RoleFaction.Foundation, "#8CBBCB"), (RoleFaction.Chaos, "#8DB69A"), (RoleFaction.Scp, "#CF7777") })
+        {
+            var expected = theme;
+            yield return ($"HUD 阵营 {expected.Item1}", () =>
+            {
+                var definition = new RoleVariantDefinition { DisplayName = "身份", HintIdentity = "身份", Faction = expected.Item1 };
+                string text = AbilityHudPresentation.Build(new PlayerVariantState(1, 1, definition, 0), 9, _ => "A1", Array.Empty<string>());
+                Check(text.Contains(expected.Item2) && text.Contains("主动技能：无"));
+            });
+        }
+        yield return ("HUD 三技能与多状态", () =>
+        {
+            var definition = new RoleVariantDefinition { DisplayName = "角色", HintIdentity = "角色", Faction = RoleFaction.Scp };
+            for (int n = 1; n <= 3; n++) definition.ActiveAbilities.Add(new ActiveAbilityDefinition("a" + n, "技能" + n, (ActiveAbilitySlot)n, 10, 0, "说明"));
+            var state = new PlayerVariantState(1, 1, definition, 0);
+            state.StartCooldown("a2", 0, 10);
+            string text = AbilityHudPresentation.Build(state, 1, slot => $"A{(int)slot}", new[] { "效果一 · 生效中 3s", "效果二 · 生效中 5s" });
+            Check(text.Contains("[A1]") && text.Contains("[A2]") && text.Contains("[A3]") && text.Contains("就绪") && text.Contains("冷却 9s") && text.Contains("效果一") && text.Contains("效果二"));
+        });
+        yield return ("HUD 警告转义且到期保留其他模块", () =>
+        {
+            var composer = new SharedHudComposer();
+            composer.Upsert(1, new HudFragment("M07", "warning", PlayerHudChannel.Warning, HudStyle.Alert("危险<目标>"), 80, 2));
+            composer.Upsert(1, new HudFragment("M06.O4", "panel", PlayerHudChannel.Event, "O4", 20, null));
+            Check(composer.Render(1, 1).Contains("危险＜目标＞") && composer.Render(1, 2) == "O4");
+        });
+        yield return ("HUD 所有角色身份与技能均保留", () =>
+        {
+            var definitions = DClassVariantCatalog.Create().Concat(ScientistVariantCatalog.Create())
+                .Concat(new[] { RoleVariantCatalog.CreateChaosInfiltrator(), RoleVariantCatalog.Create93953(), RoleVariantCatalog.Create93989(), RoleVariantCatalog.Create939101() })
+                .Concat(EmergencyEvents.RoleVariants.Scps.ScpAugmentationCatalog.Create(new EmergencyEvents.RoleVariants.RoleVariantConfig()));
+            foreach (var definition in definitions)
+            {
+                var state = new PlayerVariantState(1, 1, definition, 0);
+                string text = AbilityHudPresentation.Build(state, 1, slot => $"A{(int)slot}", Array.Empty<string>());
+                Check(text.Contains(HudStyle.Escape(definition.HintIdentity)));
+                foreach (var ability in definition.ActiveAbilities) Check(text.Contains(HudStyle.Escape(ability.DisplayName)));
+                foreach (var passive in definition.PassiveAbilities) Check(text.Contains(HudStyle.Escape(passive.DisplayName)));
+                Check(text == AbilityHudPresentation.Build(state, 1, slot => $"A{(int)slot}", Array.Empty<string>()));
+            }
+        });
+        yield return ("HUD 长文本及多状态保持完整", () =>
+        {
+            var definition = new RoleVariantDefinition { HintIdentity = new string('名', 80), Faction = RoleFaction.Foundation };
+            var statuses = Enumerable.Range(1, 10).Select(n => $"状态{n} · 生效中 {n}s").ToArray();
+            string text = AbilityHudPresentation.Build(new PlayerVariantState(1, 1, definition, 0), 1, _ => "A1", statuses);
+            Check(text.Contains(definition.HintIdentity) && statuses.All(text.Contains));
+        });
+        yield return ("HUD 多面板紧凑并恢复", () =>
+        {
+            var c = new SharedHudComposer();
+            c.Upsert(1, new HudFragment("M07", "identity", PlayerHudChannel.RoleIdentity, "身份\n技能\n详细说明", 60, null, "身份\n技能", true));
+            string alone = c.Render(1, 0);
+            c.Upsert(1, new HudFragment("M06.O4", "panel", PlayerHudChannel.Event, "投票\n选项\no4vote 1 / 2", 20, null));
+            string combined = c.Render(1, 0);
+            Check(!combined.Contains("详细说明") && combined.Contains("技能") && combined.Contains("o4vote"));
+            c.Clear(1, "M06.O4");
+            Check(c.Render(1, 0) == alone);
+        });
+        yield return ("HUD 警告固定区域并到期恢复", () =>
+        {
+            var c = new SharedHudComposer();
+            c.Upsert(1, new HudFragment("M07", "identity", PlayerHudChannel.RoleIdentity, "身份\n技能", 60, null, "身份\n技能", true));
+            string before = c.Render(1, 0);
+            c.Upsert(1, new HudFragment("M07", "warning", PlayerHudChannel.Warning, "生命不足", 80, 2));
+            string during = c.Render(1, 1);
+            Check(before.Split('\n').Length == during.Split('\n').Length && during.Contains("生命不足"));
+            Check(c.Render(1, 2) == before);
+        });
+        yield return ("HUD 技能持续中保留冷却", () =>
+        {
+            var state = HudState();
+            string text = AbilityHudPresentation.Build(state, 1, _ => "A1", Array.Empty<string>(), activeUntil: _ => 9);
+            Check(text.Contains("生效中 8s") && text.Contains("冷却 89s"));
+            string after = AbilityHudPresentation.Build(state, 10, _ => "A1", Array.Empty<string>(), activeUntil: _ => 9);
+            Check(!after.Contains("生效中") && after.Contains("冷却 80s"));
+        });
+        yield return ("HUD 条件不可用显示原因", () =>
+        {
+            var state = HudState();
+            string text = AbilityHudPresentation.Build(state, 91, _ => "A1", Array.Empty<string>(), unavailableReason: _ => "生命值不足");
+            Check(text.Contains("不可用") && text.Contains("生命值不足") && !text.Contains("就绪"));
+        });
+        yield return ("HUD 单面板超过行预算时压缩", () =>
+        {
+            var c = new SharedHudComposer();
+            c.Upsert(1, new HudFragment("M07", "identity", PlayerHudChannel.RoleIdentity, string.Join("\n", Enumerable.Repeat("说明", 14)), 60, null, "身份\n技能", true));
+            Check(c.Render(1, 0).Contains("身份") && !c.Render(1, 0).Contains("说明"));
+        });
+        yield return ("HUD 多警告顺序到期和跨所有者隔离", () =>
+        {
+            var c = new SharedHudComposer();
+            c.Upsert(3, new HudFragment("M07", "identity", PlayerHudChannel.RoleIdentity, "身份", 60, null, "身份", true));
+            c.Upsert(3, new HudFragment("M07", "warn1", PlayerHudChannel.Warning, "生命不足", 80, 2));
+            c.Upsert(3, new HudFragment("M07", "warn2", PlayerHudChannel.Warning, "无目标", 40, 4));
+            c.Upsert(3, new HudFragment("M06.O4", "panel", PlayerHudChannel.Event, "o4vote 1 / 2", 20, null));
+            string first = c.Render(3, 1);
+            Check(first.IndexOf("生命不足", StringComparison.Ordinal) < first.IndexOf("无目标", StringComparison.Ordinal) && first.Contains("o4vote"));
+            Check(!c.Render(3, 2).Contains("生命不足") && c.Render(3, 2).Contains("无目标"));
+            c.Clear(3, "M07");
+            Check(c.Render(3, 5) == "o4vote 1 / 2");
+        });
+        yield return ("HUD 能力租约按能力和时间隔离", () =>
+        {
+            var m = new M07ModifierLeaseService();
+            m.SetMultiplier(1, "ability-a", VariantModifierKind.DamageOutput, 1.2, 10);
+            m.SetMultiplier(2, "ability-a", VariantModifierKind.DamageOutput, 1.2, 20);
+            Check(m.GetAbilityExpiry(1, "ability-a", 2) == 10 && m.GetAbilityExpiry(1, "ability-b", 2) is null && m.GetAbilityExpiry(1, "ability-a", 10) is null);
+            m.ClearPlayer(1);
+            Check(m.GetAbilityExpiry(1, "ability-a", 2) is null && m.GetAbilityExpiry(2, "ability-a", 2) == 20);
+        });
+        yield return ("Badge 清理恢复当前而非过期信息", () =>
+        {
+            var all = Exiled.API.Features.Player.Players;
+            all.Clear();
+            var target = new Exiled.API.Features.Player { Id = 1, CustomInfo = "旧", InfoArea = Exiled.API.Enums.PlayerInfoArea.CustomInfo };
+            var viewer = new Exiled.API.Features.Player { Id = 2 };
+            all.Add(target); all.Add(viewer);
+            var service = new EmergencyEvents.RoleVariants.Runtime.VariantBadgeService();
+            service.Register(target, new VariantBadgeDefinition("身份", BadgeVisibility.Global, true, false));
+            target.CustomInfo = "其他插件更新";
+            service.Remove(1);
+            Check(viewer.VisibleText[target.ReferenceHub.networkIdentity] == "其他插件更新");
+            all.Clear();
+        });
+        yield return ("Badge 不向复用 ID 的新连接恢复旧投影", () =>
+        {
+            var all = Exiled.API.Features.Player.Players; all.Clear();
+            var target = new Exiled.API.Features.Player { Id = 1 };
+            var oldViewer = new Exiled.API.Features.Player { Id = 2 };
+            all.Add(target); all.Add(oldViewer);
+            var service = new EmergencyEvents.RoleVariants.Runtime.VariantBadgeService();
+            service.Register(target, new VariantBadgeDefinition("身份", BadgeVisibility.Global, true, false));
+            oldViewer.IsConnected = false; all.Remove(oldViewer);
+            var newViewer = new Exiled.API.Features.Player { Id = 2 }; all.Add(newViewer);
+            service.Remove(1);
+            Check(newViewer.Sends == 0);
+            all.Clear();
+        });
+        yield return ("Badge 未变化的刷新不重复发送", () =>
+        {
+            var all = Exiled.API.Features.Player.Players; all.Clear();
+            var target = new Exiled.API.Features.Player { Id = 1 };
+            var viewer = new Exiled.API.Features.Player { Id = 2 };
+            all.Add(target); all.Add(viewer);
+            var service = new EmergencyEvents.RoleVariants.Runtime.VariantBadgeService();
+            service.Register(target, new VariantBadgeDefinition("身份", BadgeVisibility.Global, true, false));
+            int before = viewer.Sends;
+            service.RefreshAll();
+            Check(viewer.Sends == before);
+            target.CustomInfo = "更新";
+            service.RefreshAll();
+            Check(viewer.Sends > before && viewer.VisibleText[target.ReferenceHub.networkIdentity].Contains("更新"));
+            all.Clear();
+        });
+        yield return ("Badge 部分失败后清理可重试", () =>
+        {
+            var all = Exiled.API.Features.Player.Players; all.Clear();
+            var target = new Exiled.API.Features.Player { Id = 1, CustomInfo = "原始" };
+            var viewer = new Exiled.API.Features.Player { Id = 2 };
+            all.Add(target); all.Add(viewer);
+            var service = new EmergencyEvents.RoleVariants.Runtime.VariantBadgeService();
+            service.Register(target, new VariantBadgeDefinition("身份", BadgeVisibility.Global, true, false));
+            viewer.FailNextMask = true;
+            service.Remove(1);
+            int afterFailure = viewer.Sends;
+            service.Clear();
+            Check(viewer.Sends > afterFailure && viewer.VisibleText[target.ReferenceHub.networkIdentity] == "原始");
+            all.Clear();
+        });
+        yield return ("Badge 目标 ID 复用不继承身份", () =>
+        {
+            var all = Exiled.API.Features.Player.Players; all.Clear();
+            var target = new Exiled.API.Features.Player { Id = 1 };
+            var viewer = new Exiled.API.Features.Player { Id = 2 };
+            all.Add(target); all.Add(viewer);
+            var service = new EmergencyEvents.RoleVariants.Runtime.VariantBadgeService();
+            service.Register(target, new VariantBadgeDefinition("身份", BadgeVisibility.Global, true, false));
+            target.IsConnected = false; all.Remove(target);
+            var replacement = new Exiled.API.Features.Player { Id = 1 }; all.Add(replacement);
+            service.RefreshAll();
+            Check(!viewer.VisibleText.ContainsKey(replacement.ReferenceHub.networkIdentity));
+            service.Remove(1); all.Clear();
+        });
+        yield return ("Badge 阵营变化与重新注册", () =>
+        {
+            var all = Exiled.API.Features.Player.Players; all.Clear();
+            var target = new Exiled.API.Features.Player { Id = 1 };
+            var viewer = new Exiled.API.Features.Player { Id = 2 };
+            all.Add(target); all.Add(viewer);
+            var service = new EmergencyEvents.RoleVariants.Runtime.VariantBadgeService();
+            service.Register(target, new VariantBadgeDefinition("旧身份", BadgeVisibility.AlliesOnly, true, false));
+            Check(viewer.VisibleText[target.ReferenceHub.networkIdentity].Contains("旧身份"));
+            service.Register(target, new VariantBadgeDefinition("新身份", BadgeVisibility.AlliesOnly, true, false));
+            Check(viewer.VisibleText[target.ReferenceHub.networkIdentity].Contains("新身份"));
+            viewer.Role.Type = "Scientist";
+            service.RefreshAll();
+            Check(viewer.VisibleText[target.ReferenceHub.networkIdentity] == "");
+            service.Clear(); all.Clear();
+        });
+        yield return ("Badge 投影部分失败后刷新可重试", () =>
+        {
+            var all = Exiled.API.Features.Player.Players; all.Clear();
+            var target = new Exiled.API.Features.Player { Id = 1, CustomInfo = "原始" };
+            var viewer = new Exiled.API.Features.Player { Id = 2, FailNextMask = true };
+            all.Add(target); all.Add(viewer);
+            var service = new EmergencyEvents.RoleVariants.Runtime.VariantBadgeService();
+            service.Register(target, new VariantBadgeDefinition("身份", BadgeVisibility.Global, true, false));
+            int before = viewer.Sends;
+            service.RefreshAll();
+            Check(viewer.Sends > before && viewer.VisibleText[target.ReferenceHub.networkIdentity].Contains("身份"));
+            service.Remove(1);
+            Check(viewer.VisibleText[target.ReferenceHub.networkIdentity] == "原始");
+            all.Clear();
+        });
         yield return ("M07 Header 中文", () => Check(AbilitySlotSettings.HeaderLabel == "Emergency Events｜角色技能"));
         yield return ("M07 A B received 状态互不串", () => { var p = BoundPair(); Check(p.Receive(1, 9, 12001, true)); Check(p.Receive(2, 9, 12001, true)); });
         yield return ("M07 A press 只激活 A", () => { var p = BoundPair(); var activated = new List<int>(); if (p.Receive(1, 9, 12001, true)) activated.Add(1); if (p.Receive(2, 9, 12001, false)) activated.Add(2); Check(activated.SequenceEqual(new[] { 1 })); });

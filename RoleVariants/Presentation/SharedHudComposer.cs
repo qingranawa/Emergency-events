@@ -16,7 +16,7 @@ public enum PlayerHudChannel
 
 public sealed class HudFragment
 {
-    public HudFragment(string owner, string key, PlayerHudChannel channel, string text, int priority, double? expiresAt)
+    public HudFragment(string owner, string key, PlayerHudChannel channel, string text, int priority, double? expiresAt, string? compactText = null, bool reserveWarningLine = false)
     {
         Owner = owner;
         Key = key;
@@ -24,6 +24,8 @@ public sealed class HudFragment
         Text = text ?? string.Empty;
         Priority = priority;
         ExpiresAt = expiresAt;
+        CompactText = compactText;
+        ReserveWarningLine = reserveWarningLine;
     }
 
     public string Owner { get; }
@@ -32,6 +34,8 @@ public sealed class HudFragment
     public string Text { get; }
     public int Priority { get; }
     public double? ExpiresAt { get; }
+    public string? CompactText { get; }
+    public bool ReserveWarningLine { get; }
 }
 
 /// <summary>Composes independently owned player text into one rendered Hint.</summary>
@@ -85,7 +89,22 @@ public sealed class SharedHudComposer
 
     public string Render(int playerId, double now)
     {
-        return string.Join("\n", GetFragments(playerId, now).Select(fragment => fragment.Text).Where(text => !string.IsNullOrWhiteSpace(text)));
+        IReadOnlyList<HudFragment> items = GetFragments(playerId, now);
+        bool reserveWarning = items.Any(fragment => fragment.ReserveWarningLine);
+        // This is a conservative logical line budget, not a pixel or wrapping estimate.
+        int logicalLines = items.Where(fragment => fragment.Channel != PlayerHudChannel.Warning && !string.IsNullOrWhiteSpace(fragment.Text))
+            .Sum(fragment => 1 + fragment.Text.Count(character => character == '\n'));
+        bool compact = logicalLines > 12 || items.Count(fragment => fragment.Channel != PlayerHudChannel.Warning && !string.IsNullOrWhiteSpace(fragment.Text)) > 1;
+        IEnumerable<HudFragment> content = reserveWarning ? items.Where(fragment => fragment.Channel != PlayerHudChannel.Warning) : items;
+        var lines = content.Select(fragment => compact && fragment.CompactText is not null ? fragment.CompactText : fragment.Text)
+            .Where(text => !string.IsNullOrWhiteSpace(text)).ToList();
+        if (reserveWarning)
+        {
+            string warning = string.Join(" · ", items.Where(fragment => fragment.Channel == PlayerHudChannel.Warning)
+                .Select(fragment => fragment.Text).Where(text => !string.IsNullOrWhiteSpace(text)).Distinct());
+            lines.Insert(0, string.IsNullOrEmpty(warning) ? " " : warning);
+        }
+        return string.Join("\n", lines);
     }
 
     public void RemoveExpired(double now)

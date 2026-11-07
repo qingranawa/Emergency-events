@@ -16,36 +16,47 @@ public static class AbilityHudPresentation
     public static bool ShouldRefresh(double assignedAt, double now, double nextRefreshAt, bool compactPublished, bool force) =>
         force || now >= nextRefreshAt || compactPublished == IsDetailed(assignedAt, now);
 
-    public static string Build(PlayerVariantState state, double now, Func<ActiveAbilitySlot, string> describeSlot, IEnumerable<string> statuses)
+    public static string Build(PlayerVariantState state, double now, Func<ActiveAbilitySlot, string> describeSlot, IEnumerable<string> statuses, bool compact = false, Func<string, double?>? activeUntil = null, Func<string, string?>? unavailableReason = null)
     {
-        bool detailed = IsDetailed(state.AssignedAt, now);
+        bool detailed = !compact && IsDetailed(state.AssignedAt, now);
         RoleVariantDefinition definition = state.Definition;
-        List<string> lines = new List<string> { definition.HintIdentity };
-        if (detailed)
+        string accent = HudStyle.Faction(definition.Faction);
+        string identity = string.IsNullOrWhiteSpace(definition.HintIdentity) ? definition.DisplayName : definition.HintIdentity;
+        List<string> lines = new List<string>
         {
-            lines.Add($"身份：{GetIdentityDescription(definition)}");
-            lines.Add("主动技能：");
-        }
+            HudStyle.Color(accent, $"<size=110%><b>{HudStyle.Escape(identity)}</b></size>"),
+        };
+        if (detailed) lines.Add(HudStyle.Color(HudStyle.Muted, GetIdentityDescription(definition)));
         foreach (ActiveAbilityDefinition ability in definition.ActiveAbilities.OrderBy(ability => ability.Slot))
         {
-            string status = AbilityHudPresentation.Cooldown(state.CooldownRemaining(ability.AbilityId, now));
-            lines.Add($"[{describeSlot(ability.Slot)}] {ability.DisplayName} · {status}");
-            if (detailed && !string.IsNullOrWhiteSpace(ability.ShortDescription)) lines.Add(ability.ShortDescription);
+            string key = describeSlot(ability.Slot) ?? string.Empty;
+            double remaining = state.CooldownRemaining(ability.AbilityId, now);
+            string? reason = unavailableReason?.Invoke(ability.AbilityId);
+            bool unavailable = string.Equals(key, "未绑定", StringComparison.Ordinal) || !string.IsNullOrWhiteSpace(reason);
+            string status = unavailable ? "不可用 · " + (string.Equals(key, "未绑定", StringComparison.Ordinal) ? "未绑定" : HudStyle.Escape(reason)) + (remaining > 0d ? $" · 冷却 {Cooldown(remaining)}" : "") : remaining > 0d ? $"冷却 {Cooldown(remaining)}" : "就绪";
+            string color = unavailable ? HudStyle.Muted : remaining > 0d ? HudStyle.Cooldown : HudStyle.Ready;
+            double? until = activeUntil?.Invoke(ability.AbilityId);
+            string active = until.HasValue && until.Value > now
+                ? HudStyle.Color(HudStyle.Command, $"生效中 {Math.Ceiling(until.Value - now):0}s") + " · " : string.Empty;
+            lines.Add($"{HudStyle.Color(accent, "[" + HudStyle.Escape(key) + "]")} {HudStyle.Escape(ability.DisplayName)} · {active}{HudStyle.Color(color, status)}");
+            if (detailed && !string.IsNullOrWhiteSpace(ability.ShortDescription))
+                lines.Add(HudStyle.Color(HudStyle.Muted, HudStyle.Escape(ability.ShortDescription)));
         }
-        if (definition.ActiveAbilities.Count == 0) lines.Add("主动技能：无");
-        if (definition.PassiveAbilities.Count == 0) lines.Add("被动技能：无");
-        else if (detailed)
+        if (definition.ActiveAbilities.Count == 0) lines.Add(HudStyle.Color(HudStyle.Muted, "主动技能：无"));
+        if (definition.PassiveAbilities.Count > 0)
         {
-            lines.Add("被动技能：");
-            foreach (PassiveAbilityDefinition ability in definition.PassiveAbilities)
-            {
-                lines.Add(ability.DisplayName);
-                if (!string.IsNullOrWhiteSpace(ability.ShortDescription)) lines.Add(ability.ShortDescription);
-            }
+            lines.Add(HudStyle.Color(HudStyle.Muted, "特性 · " + string.Join("、", definition.PassiveAbilities.Select(ability => HudStyle.Escape(ability.DisplayName)))));
+            if (detailed)
+                foreach (PassiveAbilityDefinition ability in definition.PassiveAbilities)
+                    if (!string.IsNullOrWhiteSpace(ability.ShortDescription))
+                        lines.Add(HudStyle.Color(HudStyle.Muted, HudStyle.Escape(ability.ShortDescription)));
         }
-        else lines.Add("被动 · " + string.Join("、", definition.PassiveAbilities.Select(ability => ability.DisplayName)));
-
-        lines.AddRange(statuses.Where(line => !string.IsNullOrWhiteSpace(line)).Distinct());
+        string[] currentStatuses = (statuses ?? Array.Empty<string>()).Where(line => !string.IsNullOrWhiteSpace(line)).Distinct().ToArray();
+        if (currentStatuses.Length > 0)
+        {
+            lines.Add(HudStyle.Color(accent, "当前状态"));
+            lines.AddRange(currentStatuses.Select(line => HudStyle.Color(HudStyle.Text, HudStyle.Escape(line))));
+        }
         return string.Join("\n", lines);
     }
 
@@ -67,6 +78,9 @@ public static class AbilityHudPresentation
         "InventoryFull" => "背包已满", "HealthRequirement" => "生命值不足",
         "DoorUnavailable" or "DoorTargetUnavailable" or "NoTarget" => "当前没有有效目标",
         "VoiceRoutingUnavailable" => "当前广播不可用",
+        "ResearchItemPoolEmpty" or "ResearchItemUnavailable" => "研究物品不可用",
+        "ContainmentRoomUnavailable" or "RoomUnavailable" => "无可用房间",
+        "UnsupportedSurface" => "当前位置不可用",
         "UnsupportedByCurrentRole" => "当前角色不支持该效果",
         "AbilityRejected" => "条件不满足",
         "EffectUnavailable" or "ActivationFailed" => "技能未能生效：效果不可用",

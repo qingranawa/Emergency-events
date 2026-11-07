@@ -588,6 +588,7 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         bright.PreserveAfterDeath = true;
         hud.Publish(brightId, "M07", "bright-transfer", PlayerHudChannel.Warning,
             AbilityHudPresentation.FormatWarning("意识转移不可用：当前服务端不支持安全的身体接管，或候选目标已不符合条件。"),
+
             priority: 80, durationSeconds: 8d);
         LogInfo(roundId, "BrightTransferCandidateExpired", $"Bright={brightId};Target={targetId};Reason={reason};TransferCountConsumed=false");
         Timing.CallDelayed(8f, () =>
@@ -917,6 +918,15 @@ public sealed class ScientistVariantRuntimeService : IAbilityHudStatusProvider
         }
 
         public bool Activate(PlayerVariantState state, double now, out string reasonCode) => owner.Activate(state, abilityId, now, out reasonCode);
+    }
+
+    public double? GetAbilityExpiry(int playerId, string abilityId, double now)
+    {
+        if (!states.TryGetValue(playerId, out ScientistState? state)) return null;
+        if (abilityId == "scientist.light.emergency_orders" && lightOrderEndsAt.TryGetValue(playerId, out double order) && order > now) return order;
+        if (abilityId == "scientist.maynard.experimental_event" && state.SafeMode.IsActive(state.Variant.RoundId, now)) return state.SafeMode.ExpiresAt;
+        if (abilityId == "scientist.light.loud_speech" && state.MicrophoneExpiresAt > now && Intercom.HasOverride(state.Player)) return state.MicrophoneExpiresAt;
+        return null;
     }
 
     public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)

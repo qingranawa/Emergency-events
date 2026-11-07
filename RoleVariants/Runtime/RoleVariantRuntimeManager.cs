@@ -201,6 +201,7 @@ public sealed class RoleVariantRuntimeManager
         PlayerVariantState state = new PlayerVariantState(roundId, player.Id, definition, Now);
         VariantRuntimeEntry entry = new VariantRuntimeEntry(player, state);
         entry.OriginalMaxHealth = player.MaxHealth;
+        float originalHealth = player.Health;
         players[player.Id] = entry;
 
         try
@@ -222,16 +223,23 @@ public sealed class RoleVariantRuntimeManager
                 bindings.Bind(player, roundId, activeSlots, HandleAbilityInput);
             }
 
-            try
+            bool registered = AssignmentTransaction.Register(
+                () =>
+                {
+                    passiveAbilities.Register(player, state);
+                    dClassAbilities.Register(player, state);
+                    scientistAbilities.Register(player, state);
+                    scpAugmentations.OnAssigned(player, state);
+                },
+                exception =>
+                {
+                    LogWarn(roundId, "PassiveRegistrationFailed", $"Player={player.Id};Variant={variantId};Reason={exception.GetType().Name}");
+                    CleanupPlayer(player.Id, "AssignmentFailed");
+                    RestoreFailedAssignmentHealth(entry, originalHealth);
+                });
+            if (!registered)
             {
-                passiveAbilities.Register(player, state);
-                dClassAbilities.Register(player, state);
-                scientistAbilities.Register(player, state);
-                scpAugmentations.OnAssigned(player, state);
-            }
-            catch (Exception exception)
-            {
-                LogWarn(roundId, "PassiveRegistrationFailed", $"Player={player.Id};Variant={variantId};Reason={exception.GetType().Name}");
+                return false;
             }
 
             // Register already refreshes this target. An alignment override also
@@ -246,7 +254,23 @@ public sealed class RoleVariantRuntimeManager
         {
             LogWarn(roundId, "VariantAssignmentFailed", $"Player={player.Id};Variant={variantId};Reason={exception.GetType().Name}");
             CleanupPlayer(player.Id, "AssignmentFailed");
+            RestoreFailedAssignmentHealth(entry, originalHealth);
             return false;
+        }
+    }
+
+    private static void RestoreFailedAssignmentHealth(VariantRuntimeEntry entry, float originalHealth)
+    {
+        Player player = entry.Player;
+        if (!player.IsConnected || !player.IsAlive) return;
+        try
+        {
+            player.MaxHealth = entry.OriginalMaxHealth;
+            player.Health = Math.Min(originalHealth, player.MaxHealth);
+        }
+        catch (Exception exception)
+        {
+            Log.Warn($"[EmergencyEvents][M07][AssignmentHealthRestoreFailed] Player={player.Id};Reason={exception.GetType().Name}");
         }
     }
 
@@ -280,6 +304,7 @@ public sealed class RoleVariantRuntimeManager
 
     public void HandleChangingRole(int playerId)
     {
+        Player? scheduledPlayer = GetPlayer(playerId);
         CleanupPlayer(playerId, "RoleChanging");
         long scheduledRoundId = currentRoundId;
         Timing.CallDelayed(0.1f, () =>
@@ -287,7 +312,8 @@ public sealed class RoleVariantRuntimeManager
             if (currentRoundId == scheduledRoundId && CanRun(scheduledRoundId))
             {
                 Player? player = GetPlayer(playerId);
-                if (player is { IsConnected: true, IsAlive: true })
+                if (player is not { IsConnected: true } || !ReferenceEquals(player, scheduledPlayer)) return;
+                if (player.IsAlive)
                 {
                     AttachCurrentScpAugmentation(player, scheduledRoundId);
                 }
@@ -327,7 +353,8 @@ public sealed class RoleVariantRuntimeManager
             if (currentRoundId == scheduledRoundId && CanRun(scheduledRoundId))
             {
                 Player? player = GetPlayer(ev.Player.Id);
-                if (player is { IsConnected: true, IsAlive: true })
+                if (player is not { IsConnected: true } || !ReferenceEquals(player, ev.Player)) return;
+                if (player.IsAlive)
                 {
                     AttachCurrentScpAugmentation(player, scheduledRoundId);
                 }
@@ -339,13 +366,14 @@ public sealed class RoleVariantRuntimeManager
 
     public void HandlePlayerJoined(int playerId)
     {
+        Player? scheduledPlayer = GetPlayer(playerId);
         long scheduledRoundId = currentRoundId;
         foreach (float delay in new[] { 0.1f, 0.75f })
         {
             Timing.CallDelayed(delay, () =>
             {
                 Player? player = GetPlayer(playerId);
-                if (currentRoundId != scheduledRoundId || player is not { IsConnected: true }) return;
+                if (currentRoundId != scheduledRoundId || player is not { IsConnected: true } || !ReferenceEquals(player, scheduledPlayer)) return;
                 // Hide unused M07 slots even in the lobby or a suspended round.
                 bindings.RefreshClient(player);
                 if (!CanRun(scheduledRoundId)) return;
@@ -510,19 +538,21 @@ public sealed class RoleVariantRuntimeManager
 
     public void CleanupPlayer(int playerId, string reason)
     {
-        try
+        void CleanupStep(Action action, string step)
         {
-            dClassAbilities.Cleanup(playerId);
-            scientistAbilities.Cleanup(playerId);
-            scpAugmentations.CleanupPlayer(playerId, reason);
-            ownedEffects.ReleasePlayer(playerId);
-            movementModifiers.ReleasePlayer(playerId);
-            modifierLeases.ClearPlayer(playerId);
+            try { action(); }
+            catch (Exception exception)
+            {
+                LogWarn(currentRoundId, "HumanAbilityCleanupFailed", $"Player={playerId};Step={step};Reason={exception.GetType().Name}");
+            }
         }
-        catch (Exception exception)
-        {
-            LogWarn(currentRoundId, "HumanAbilityCleanupFailed", $"Player={playerId};Reason={exception.GetType().Name}");
-        }
+
+        CleanupStep(() => dClassAbilities.Cleanup(playerId), "DClass");
+        CleanupStep(() => scientistAbilities.Cleanup(playerId), "Scientist");
+        CleanupStep(() => scpAugmentations.CleanupPlayer(playerId, reason), "ScpAugmentation");
+        CleanupStep(() => ownedEffects.ReleasePlayer(playerId), "OwnedEffects");
+        CleanupStep(() => movementModifiers.ReleasePlayer(playerId), "MovementModifiers");
+        CleanupStep(() => modifierLeases.ClearPlayer(playerId), "ModifierLeases");
 
         try
         {
@@ -872,6 +902,7 @@ public sealed class RoleVariantRuntimeManager
         string? warning = result.Activated ? null : AbilityHudPresentation.Warning(result.ReasonCode);
         if (warning is not null)
             hud.Publish(player.Id, "M07", "ability-warning", PlayerHudChannel.Warning, AbilityHudPresentation.FormatWarning(warning), priority: 80, durationSeconds: 2d);
+
         else hud.Clear(player.Id, "M07", "ability-warning");
         UpdateAbilityHud(entry, Now, force: true);
     }
@@ -886,10 +917,29 @@ public sealed class RoleVariantRuntimeManager
             .Concat(activeAbilities.GetHudStatusLines(entry.Player.Id, now))
             .Concat(passiveAbilities.GetHudStatusLines(entry.Player.Id, now))
             .Concat(scpAugmentations.GetHudStatusLines(entry.Player.Id, now));
-        string content = AbilityHudPresentation.Build(entry.State, now, slot => bindings.DescribeSlot(entry.Player.Id, slot), statuses);
+        string[] statusLines = statuses.ToArray();
+        double? ActiveUntil(string id)
+        {
+            double?[] values = { movementModifiers.GetAbilityExpiry(entry.Player.Id, id, now), modifierLeases.GetAbilityExpiry(entry.Player.Id, id, now),
+                activeAbilities.GetAbilityExpiry(entry.Player.Id, id, now), dClassAbilities.GetAbilityExpiry(entry.Player.Id, id, now), scientistAbilities.GetAbilityExpiry(entry.Player.Id, id, now) };
+            return values.Where(value => value.HasValue).DefaultIfEmpty(null).Max();
+        }
+        string? Unavailable(string id)
+        {
+            if (!abilityRegistry.TryGet(id, out IActiveAbilityBehavior? behavior) || behavior is null) return "技能不可用";
+            try { return behavior.CanActivate(entry.State, now, out string reason) ? null : AbilityHudPresentation.Warning(reason) ?? "条件不满足"; }
+            catch (Exception) { return "状态暂不可用"; }
+        }
+        var expiries = entry.State.Definition.ActiveAbilities.ToDictionary(ability => ability.AbilityId, ability => ActiveUntil(ability.AbilityId));
+        var unavailable = entry.State.Definition.ActiveAbilities.ToDictionary(ability => ability.AbilityId, ability => Unavailable(ability.AbilityId));
+        double? ReadExpiry(string id) => expiries.TryGetValue(id, out double? value) ? value : null;
+        string? ReadUnavailable(string id) => unavailable.TryGetValue(id, out string? value) ? value : null;
+        string content = AbilityHudPresentation.Build(entry.State, now, slot => bindings.DescribeSlot(entry.Player.Id, slot), statusLines, activeUntil: ReadExpiry, unavailableReason: ReadUnavailable);
+        string compactContent = AbilityHudPresentation.Build(entry.State, now, slot => bindings.DescribeSlot(entry.Player.Id, slot), statusLines, compact: true, activeUntil: ReadExpiry, unavailableReason: ReadUnavailable);
         // Replace one persistent fragment atomically. No expiry gap or two-stage render.
         hud.Publish(entry.Player.Id, "M07", "identity", PlayerHudChannel.RoleIdentity,
-            content, priority: 30);
+            content, priority: 30, compactText: compactContent, reserveWarningLine: true);
+
         entry.NextAbilityHudRefreshAt = now + 1d;
     }
 

@@ -15,7 +15,7 @@
 | 方向 | 当前状态 | 入口与范围 |
 |---|---|---|
 | M08 Spawn Presentation | `PLANNED`，仅预留设计 | [M08 规划](M08_SPAWN_PRESENTATION.md)。只研究事件人员入场呈现、广播和提示衔接；本轮不开发。 |
-| M05 正式 Event Pack | `PLANNED` | [Event Director 文档](../current/modules/M05_EVENT_DIRECTOR.md)及[ROADMAP](../current/ROADMAP.md)。必须先有获准玩法、完整注册/执行/清理和验证，不得把 47 张卡当作已注册。 |
+| M05 正式 Event Pack | `PLANNED` | [Event Director 文档](../current/modules/M05_EVENT_DIRECTOR.md)及[ROADMAP](../current/ROADMAP.md)。必须先有获准玩法、完整注册/执行/清理和验证，不得把现有事件卡当作已注册。 |
 | M04 GOI 正式事实 provider / Crisis debounce | `PENDING DESIGN` | [ROADMAP](../current/ROADMAP.md)。不在 M08 中实现，也不凭 provisional 输出来授权事件。 |
 | D-LRC 参数与 FDI 恢复平衡校准 | `UNVERIFIED` | [ROADMAP](../current/ROADMAP.md)、[FDI 技术文档](../current/modules/M04_5_FDI.md)。需要真人数据，不先改成“最终平衡”。 |
 

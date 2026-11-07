@@ -1,5 +1,7 @@
 # FOUNDATION_E11_SWEEP — Site 设施应急响应
 
+> 2026-11-07 负责人已删除 `FOUNDATION_E11_SWEEP` 事件。本页保留为历史候选设计，不再用于事件包排期、注册或实施。
+
 **草稿状态：GAMEPLAY COMPLETE（文档候选）· NOT APPROVED · NOT RUNTIME READY · NOT PRODUCTION READY**
 **内容处理：REWORK（proposal; formal Phase 7 verdict remains REWORK）** · **框架策略：SHARED（spawn / brief / participant primitives）** · **部署频率：STANDARD（proposal; M05/负责人 pending）**
 

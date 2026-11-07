@@ -6,7 +6,7 @@
 
 > 设计状态：事件内容规格；调度器配置摘要 已按当前本地 M01–M07 契约迁移，未决字段不是可注册配置。
 >
-> 本文保留 47 张卡的共通技术规则与逐卡实现字段。当前生产事件包未注册；规格完成不代表实现或实服验证完成。
+> 本文保留现有 46 张卡的共通技术规则与逐卡实现字段；`FOUNDATION_E11_SWEEP` 已删除。当前生产事件包未注册；规格完成不代表实现或实服验证完成。
 >
 > 新事件的 玩法设计 准入规则见 [EVENT_GAMEPLAY_DESIGN](../standards/EVENT_GAMEPLAY_DESIGN.md)；本文负责事件身份、目标、人数、装备、地点、关系、胜负、执行前提与实现切片。模块所有权以 [ARCHITECTURE](../../current/ARCHITECTURE.md) / [RUNTIME_CONTRACTS](../../current/RUNTIME_CONTRACTS.md) 为准；开发接线以 [EVENT_PACK_DEVELOPMENT](../standards/EVENT_PACK_DEVELOPMENT.md) 为准，M07 角色以当前源码为准。
 >
@@ -518,7 +518,6 @@ SCP-049 使用当前 M07 augmentation；事件处理污染通过公开 WorldEffe
 | FOUNDATION_QRT | 基金会快速反应部队 | SpawnOnly | 快速支援 |
 | FOUNDATION_ALPHA9_SURFACE | Alpha-9 人形异常协同 | 目标 | 协同小组 |
 | FOUNDATION_TAU5_RECURSION | Tau-5 轮回复生行动 | 目标/System | 复生小组 |
-| FOUNDATION_E11_SWEEP | Epsilon-11 常规清扫 | SpawnOnly/目标 | 基础 MTF |
 | FOUNDATION_ZETA9_MOLE_RATS | Zeta-9 地下渗透 | 目标/System | 地下小组 |
 | FOUNDATION_PSI7_ENGINEERING | Psi-7 异常建筑处理 | 目标 | 工程小组 |
 | FOUNDATION_SIGMA9_RECON | Sigma-9 空中支援标定 | 目标 | 空中支援小组 |
@@ -557,7 +556,7 @@ SCP 基金会的 MTF 不是“换一套皮肤的普通九尾狐”。原著中�
 | Beta-1「Cauterizers」 | 处理基金会内部渗透、间谍和信息泄露 | 针对伪装 GOI、叛变人员和泄密终端 |
 | Beta-7「Maz Hatters」 | 生物、化学、放射性危害的获取、收容与清理 | 当前 Beta-7 生物危机事件符合定位 |
 | Delta-5「Front Runners」 | 深度掩护小组，抢先回收其他 GOI 感兴趣的异常 | 改成敌对 GOI 目标物抢先回收，不再叫普通区域清扫 |
-| Epsilon-11「Nine-Tailed Fox」 | 基金会内部安全，标准协议失效和多重收容失效时部署 | 当前常规清扫符合定位，是 Site-02 的基准 MTF |
+| Epsilon-11「Nine-Tailed Fox」 | 基金会内部安全，标准协议失效和多重收容失效时部署 | 独立 E11 常规清扫事件已删除；不改变原版单位 |
 | Eta-5「Jäger Bombers」 | 追踪、捕获和收容30米以上的大型侵略者 | Site-02 默认不刷新；只有存在大型自定义目标时才开放 |
 | Eta-10「See No Evil」 | 视觉认知危害、视觉模因和间接观察 | 仅记录既有身份方向；当前原方案及光学隔离提案均暂缓，不是开发候选 |
 | Gamma-5「Red Herrings」 | 阻止异常知识和事件信息扩散，使用记忆处理和误导 | 当前 AP-5 信息行动符合定位 |
@@ -598,7 +597,7 @@ NU-7 的历史设计不再只使用一个“2–6人落锤小队”模板。旧�
 
 ### 3.3 迁移门禁概览
 
-ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡缺 Priority/Weight，人员卡另缺最低人数/配置 接线，系统卡缺 None population 承载/adapter。M07 外部能力限制见 §2.3.1，不据此把无依赖的事件误标 BLOCKED。
+ProductionReady：YES=0、NO=46、BLOCKED=0。NO 不是 API BLOCKED：所有卡缺 Priority/Weight，人员卡另缺最低人数/配置 接线，系统卡缺 None population 承载/adapter。M07 外部能力限制见 §2.3.1，不据此把无依赖的事件误标 BLOCKED。
 
 存在 `PENDING CONDITION MODEL` 的事件如下；其余卡也可能有 PENDING DESIGN/Provider，不能因此视为就绪：
 
@@ -617,7 +616,6 @@ ProductionReady：YES=0、NO=47、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 - `FOUNDATION_GAMMA5_AP5`
 - `FOUNDATION_ALPHA9_SURFACE`
 - `FOUNDATION_TAU5_RECURSION`
-- `FOUNDATION_E11_SWEEP`
 - `FOUNDATION_ZETA9_MOLE_RATS`
 - `FOUNDATION_PSI7_ENGINEERING`
 - `FOUNDATION_SIGMA9_RECON`
@@ -1970,65 +1968,11 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 <color=red>紧急响应。</color><link=" Emergency "><split>机动特遣队 <color=#8B1A1A>Tau-5“轮回”</color> 已进入设施。<link=" Emergency MtfUnit Tau 5 HasEntered "><split>收容程序启动。<link=" Containment Procedure Initiated ">
 ~~~
 
-### 5.11 Epsilon-11 常规清扫
+### 5.11 Epsilon-11 常规清扫（已删除）
 
 <a id="FOUNDATION_E11_SWEEP"></a>
 
-事件 ID：FOUNDATION_E11_SWEEP
-类型：SpawnOnly/目标
-
-响应等级：L2（要求 D-LRC FinalLevel ≥ L2）。
-
-#### 调度器配置摘要
-
-| 字段 | 规格 |
-|---|---|
-| DisplayName | Epsilon-11 常规清扫 |
-| Category | Support |
-| 来源 | Foundation |
-| RequiredResponseLevel | L2 |
-| RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
-| IsEnabled | false（未注册；Pending 注册门禁） |
-| Priority / Weight | 均 PENDING DESIGN |
-| RequiresUndergroundFacility | PENDING DESIGN |
-| PopulationProfiles.TargetPersonnel | E=2, D=3, C=4, B=5, A=6 |
-| PopulationProfiles 其余字段 | E/D/C/B/A 的 MinimumPersonnel / AllowDownscale / CompositionProfileId / LoadoutProfileId 均 PENDING DESIGN（§0.9） |
-
-#### 事实要求
-
-| 状态 | 事实与来源 |
-|---|---|
-| IMPLEMENTED | M05 ordinary Foundation source arbitration、CON assessment。 |
-| EVENT_DERIVED | 若选择可选 目标，本实例目标。 |
-
-**备选资格条件：** PENDING CONDITION MODEL：CON OR Director ordinary Foundation response；普通无 Tags 路径可用，但是否另有 crisis 分支需冻结，不能直接只注册 [CON]。
-
-**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending。
-
-**实现切片：** Slice 0: 基础 Spawn/Loadout/Relation；Slice 1: 可选清扫目标。
-
-#### 逐卡执行字段
-
-| 字段 | 设计 |
-|---|---|
-| 刷新条件 | 普通 CON 危机或 Director 选择基础 Foundation 响应 |
-| 刷新地点 | MTF_SURFACE |
-| 刷新主体 | Epsilon-11（按人口编制表） |
-| 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
-| 装备 | 详见 [EVENT_DESIGN.md 中 FOUNDATION_E11_SWEEP 的“人数、装备与独有技能”表](EVENT_DESIGN.md#FOUNDATION_E11_SWEEP)；按 Target 对应人数档读取，不复制第二份装备数据。 |
-| 阵营关系 | Foundation Friendly；SCP、Chaos 和 GOI Hostile |
-| 攻击关系 | 对 SCP、Chaos 和敌对 GOI 允许主动伤害；对 Foundation、MTF、Scientists、设施 Guard 和待救援人员禁止伤害；小组内部禁止友伤 |
-| 玩家目标 | 处理 D-Class、阻止 SCP 外逃、协助 Scientist 撤离 |
-| 事件系统 | 默认无特殊系统，使用原版击杀、收容和逃脱 |
-| 胜利 | SpawnOnly 模式无独立胜利；目标 模式按配置判定 |
-| 失败 | 启动失败或小队全灭 |
-| 清理 | 清除自定义承载状态 |
-
-#### 原卡广播
-
-~~~text
-机动特遣队 <color=#70C3FF>Epsilon-11</color> 已进入设施。<link=" MtfUnit Epsilon 11 HasEntered "><split><link=" AllRemaining ">建议所有幸存人员继续执行标准疏散方案，直至 Epsilon-11 小队抵达您所处的位置。<split>报告 SCP 收容状态。<link=" Report SCP Status ">
-~~~
+`FOUNDATION_E11_SWEEP` 已由负责人于 2026-11-07 从事件目录删除，不再作为事件包候选。此锚点仅保留历史链接；历史设计与研究不构成恢复授权。
 
 ### 5.12 Zeta-9“鼹鼠”地下渗透
 
@@ -3576,11 +3520,11 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 
 ### 历史候选 0 — 事件包基础框架
 
-此前建议先定义 EventInstance、ParticipantLease、SpawnCoordinator、LoadoutService、RelationMatrix 基础版、共用 HUD 接入、Cleanup/Rollback、EventResourceOwnership 基础版与 RuntimeHarness。配置注入机制、共用 Badge、Tutorial 回合结束仍是门禁；本段不是当前开发任务，也不授权注册 47 张生产事件。
+此前建议先定义 EventInstance、ParticipantLease、SpawnCoordinator、LoadoutService、RelationMatrix 基础版、共用 HUD 接入、Cleanup/Rollback、EventResourceOwnership 基础版与 RuntimeHarness。配置注入机制、共用 Badge、Tutorial 回合结束仍是门禁；本段不是当前开发任务，也不授权注册生产事件。
 
 ### 历史候选 1 — SpawnOnly vertical slice
 
-此前仅建议将 `FOUNDATION_E11_SWEEP` 基础 Spawn slice 作为候选纵向切片；该候选须等待 V1 MTF 阵容审查及后续单卡授权。其他阵营、Tutorial 承载和关系/HUD/Badge/cleanup 能力应由不对应暂停事件 ID 的隔离测试夹具验证。DD-02 的独立 UIU 任务前提和 DD-07 的 QRT 独立事件不进入开发计划；切片通过也不能冒充整卡 ProductionReady 或玩法完成。
+`FOUNDATION_E11_SWEEP` 已删除，不再作为纵向切片候选；后续首个事件须另行确定。其他阵营、Tutorial 承载和关系/HUD/Badge/cleanup 能力应由不对应暂停事件 ID 的隔离测试夹具验证。DD-02 的独立 UIU 任务前提和 DD-07 的 QRT 独立事件不进入开发计划；切片通过也不能冒充整卡 ProductionReady 或玩法完成。
 
 ### 历史候选 2 — First 目标
 

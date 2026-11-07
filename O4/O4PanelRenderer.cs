@@ -5,6 +5,7 @@ using System.Text;
 using EmergencyEvents.Crisis;
 using EmergencyEvents.Disorder;
 using EmergencyEvents.Evaluation;
+using EmergencyEvents.RoleVariants.Presentation;
 
 namespace EmergencyEvents.O4;
 
@@ -28,9 +29,9 @@ public sealed class O4PanelRenderer
         }
 
         StringBuilder builder = new StringBuilder();
-        builder.AppendLine("O4 COMMAND");
+        builder.AppendLine(HudStyle.Color(HudStyle.Command, "<b>O4 COMMAND</b>"));
         string control = config.ShowControlState ? $" · {FormatControlState(model.ControlState)}" : string.Empty;
-        builder.AppendLine($"{model.DlrcCode} · 响应 L{model.ResponseLevel}{control}");
+        builder.AppendLine($"<b>{HudStyle.Escape(model.DlrcCode)} · 响应 L{model.ResponseLevel}</b>{control}");
         List<string> status = new List<string>();
         if (config.ShowFdi)
         {
@@ -62,9 +63,9 @@ public sealed class O4PanelRenderer
         }
 
         StringBuilder builder = new StringBuilder();
-        builder.AppendLine("O4 COMMAND · EVENT SELECTION");
+        builder.AppendLine(HudStyle.Color(HudStyle.Command, "<b>O4 COMMAND</b> · EVENT SELECTION"));
         string fdi = config.ShowFdi ? $" · FDI {FormatFdi(model.FdiBand)}" : string.Empty;
-        builder.AppendLine($"{model.DlrcCode}{fdi}");
+        builder.AppendLine($"{HudStyle.Escape(model.DlrcCode)}{fdi}");
         IReadOnlyList<O4CandidateView> safeCandidates = candidates ?? Array.Empty<O4CandidateView>();
         for (int index = 0; index < safeCandidates.Count; index++)
         {
@@ -73,17 +74,17 @@ public sealed class O4PanelRenderer
                 ? candidate.EventId
                 : $"{candidate.DisplayName} ({candidate.EventId})";
             string kind = candidate.IsProfessionalResponse ? "专业响应" : candidate.Category.ToString();
-            builder.AppendLine($"[{index + 1}] {identity} · {kind} · {candidate.Source}");
+            builder.AppendLine($"{HudStyle.Color(HudStyle.Command, $"[{index + 1}]")} {HudStyle.Escape(identity)} · {kind} · {candidate.Source}");
         }
 
-        builder.AppendLine("输入 o4vote 1 / 2");
+        builder.AppendLine(HudStyle.Color(HudStyle.Muted, "输入 o4vote 1 / 2"));
         builder.Append($"剩余 {Math.Max(0, remainingSeconds)} 秒 · 已投 {Math.Max(0, votesReceived)} / {Math.Max(0, electorateCount)}");
         return builder.ToString();
     }
 
     public string RenderSuspended()
     {
-        return "O4 COMMAND\n系统已暂停 · 人数低于运行阈值";
+        return HudStyle.Color(HudStyle.Command, "<b>O4 COMMAND</b>") + "\n" + HudStyle.Alert("系统已暂停 · 人数低于运行阈值");
     }
 
     public string RenderPendingEvaluation(DateTime? firstEvaluationAt, DateTime now)
@@ -91,12 +92,12 @@ public sealed class O4PanelRenderer
         string countdown = config.ShowNextEvaluation
             ? $"距离首次评估 {FormatCountdown(firstEvaluationAt, now)}"
             : "距离首次评估 已隐藏";
-        return $"O4 COMMAND\n未评估 · {countdown}";
+        return HudStyle.Color(HudStyle.Command, "<b>O4 COMMAND</b>") + $"\n未评估 · {countdown}";
     }
 
     public string RenderUnavailable()
     {
-        return "O4 COMMAND\nSYSTEM UNAVAILABLE";
+        return HudStyle.Color(HudStyle.Command, "<b>O4 COMMAND</b>") + "\n" + HudStyle.Alert("SYSTEM UNAVAILABLE");
     }
 
     private static string FormatControlState(ControlState state)

@@ -74,6 +74,12 @@ public sealed class Scp939ActiveAbilityService : IAbilityHudStatusProvider
         if (effect.RoundId == roundId) effects.Release(playerId,"scp939.53.hidden_lurking");
     }
 
+    public double? GetAbilityExpiry(int playerId, string abilityId, double now)
+    {
+        return abilityId == "scp939.53.hidden_lurking" && stealthEffects.TryGetValue(playerId, out StealthEffectState? state)
+            && state.ExpiresAt > now ? state.ExpiresAt : null;
+    }
+
     public IReadOnlyList<string> GetHudStatusLines(int playerId, double now)
     {
         if (stealthEffects.TryGetValue(playerId, out StealthEffectState? state))

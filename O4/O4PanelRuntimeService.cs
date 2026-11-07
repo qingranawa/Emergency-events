@@ -24,6 +24,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
     private readonly O4VoteService voteService;
     private readonly SharedPlayerHudService? hudService;
     private readonly O4ConnectionIdentities roundLocalO4Ids = new O4ConnectionIdentities(MaxRoundLocalO4Ids);
+    private readonly HashSet<int> displayedPlayers = new HashSet<int>();
     private CoroutineHandle refreshHandle;
     private CoroutineHandle selectionTimeoutHandle;
     private bool hasRefreshHandle;
@@ -263,6 +264,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         activeRequest = null;
         activeCompletion = null;
         roundLocalO4Ids.Clear();
+        displayedPlayers.Clear();
         hudService?.ClearOwner("M06.O4");
         if (hadState)
         {
@@ -398,7 +400,6 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
 
     private void ShowToEligible(string text, IReadOnlyList<O4PlayerSnapshot> currentO4)
     {
-        hudService?.ClearOwner("M06.O4");
         if (hudService is null)
         {
             LogWarn("O4_PANEL_HUD_UNAVAILABLE", $"RoundId={roundId};Reason=SharedHudServiceNotConfigured");
@@ -406,6 +407,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         }
 
         HashSet<string> eligibleIds = new HashSet<string>(currentO4.Select(player => player.RoundLocalO4Id), StringComparer.Ordinal);
+        HashSet<int> currentPlayers = new HashSet<int>();
         foreach (Player player in Player.Enumerable)
         {
             if (!eligibilityProvider.IsEligible(player)
@@ -415,6 +417,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
                 continue;
             }
 
+            currentPlayers.Add(player.Id);
             hudService.Publish(
                 player.Id,
                 "M06.O4",
@@ -424,6 +427,10 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
                 priority: 20,
                 durationSeconds: config.HintDurationSeconds);
         }
+        foreach (int stale in displayedPlayers.Where(id => !currentPlayers.Contains(id)).ToArray())
+            hudService.Clear(stale, "M06.O4");
+        displayedPlayers.Clear();
+        displayedPlayers.UnionWith(currentPlayers);
     }
 
     private void StopRefresh()

@@ -45,7 +45,9 @@ public sealed class EventDirectorRuntimeManager
 
         if (RoundId != roundId)
         {
+            if (RoundId != 0L) Director.CleanupRound();
             LastContext = null;
+            Director.ResetRuntimeContext();
             latestEvaluationId = long.MinValue;
             latestEvaluationTimestamp = null;
         }
@@ -81,6 +83,7 @@ public sealed class EventDirectorRuntimeManager
         latestEvaluationId = completedEvent.EvaluationId;
         latestEvaluationTimestamp = completedEvent.Snapshot.Timestamp;
         LastContext = null;
+        Director.SetRuntimeContext(null);
         if (!completedEvent.Result.IsValid
             || completedEvent.Result.RoundId != RoundId
             || completedEvent.Snapshot.RoundId != RoundId
@@ -119,6 +122,7 @@ public sealed class EventDirectorRuntimeManager
             hasO4Selector,
             facilityDisorder?.DisorderBand ?? FacilityDisorderBand.LOW);
         LastContext = context;
+        Director.SetRuntimeContext(context);
 
         return false;
     }

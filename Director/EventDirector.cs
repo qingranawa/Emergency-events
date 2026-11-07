@@ -20,6 +20,8 @@ public sealed class EventDirector
     private readonly IO4EventSelector? o4Selector;
     private readonly List<DirectorLogEntry> logs = new List<DirectorLogEntry>();
     private long nextCycleId;
+    private bool hasRuntimeEvaluation;
+    private DirectorContext? runtimeContext;
     private DateTime? lastEventStartedAt;
 
     public EventDirector(
@@ -53,6 +55,18 @@ public sealed class EventDirector
 
     public IReadOnlyList<DirectorLogEntry> Logs => logs.AsReadOnly();
 
+    internal void SetRuntimeContext(DirectorContext? context)
+    {
+        hasRuntimeEvaluation = true;
+        runtimeContext = context;
+    }
+
+    internal void ResetRuntimeContext()
+    {
+        hasRuntimeEvaluation = false;
+        runtimeContext = null;
+    }
+
     public DirectorCycle? SelectCycle(DirectorContext context)
     {
         if (!config.Enabled || IsBusy || context is null)
@@ -60,7 +74,7 @@ public sealed class EventDirector
             return null;
         }
 
-        if (!IsAssessmentConsistent(context)) return null;
+        if (!MatchesRuntimeEvaluation(context) || !IsAssessmentConsistent(context)) return null;
         if (!Tracker.Observe(context.CrisisAssessment)) return null;
         if (IsSpecialEventCooldownActive(context.Timestamp))
         {
@@ -182,6 +196,9 @@ public sealed class EventDirector
             return false;
         }
 
+        if (nextState == EventLifecycleState.Completed
+            && (!CurrentCycle.CurrentSlotCommittedAt.HasValue || transitionAt < CurrentCycle.CurrentSlotCommittedAt.Value)) return false;
+
         CurrentCycle.State = nextState;
         AddLog(new DirectorLogEntry(
             transitionAt,
@@ -223,6 +240,8 @@ public sealed class EventDirector
             return false;
         }
 
+        if (latestContext is null || startedAt < latestContext.Timestamp || startedAt < CurrentCycle.SlotSelectedAt) return false;
+
         if (IsSpecialEventCooldownActive(startedAt))
         {
             AddLog(new DirectorLogEntry(startedAt, CurrentCycle.CycleId, string.Empty, CurrentCycle.State, false, "GlobalSpecialEventCooldownActive"));
@@ -237,6 +256,7 @@ public sealed class EventDirector
         lastEventStartedAt = startedAt;
         CurrentCycle.State = EventLifecycleState.Started;
         CurrentCycle.ActualFirstSlotStartedAt ??= startedAt;
+        CurrentCycle.CurrentSlotStartedAt = startedAt;
         AddLog(new DirectorLogEntry(startedAt, CurrentCycle.CycleId, string.Empty, EventLifecycleState.Started, true, "LifecycleTransition"));
         return true;
     }
@@ -271,7 +291,9 @@ public sealed class EventDirector
             return false;
         }
 
-        if (latestContext is null || !RevalidateBeforeCommit(latestContext)) return false;
+        if (latestContext is null || !CurrentCycle.CurrentSlotStartedAt.HasValue
+            || committedAt < CurrentCycle.CurrentSlotStartedAt.Value || committedAt < latestContext.Timestamp) return false;
+        if (!RevalidateBeforeCommit(latestContext)) return false;
         if (CurrentCycle is null) return false;
         selectedCandidate = slot == DirectorSlot.Support ? CurrentCycle.SelectedSupport : CurrentCycle.SelectedNonSupport;
         if (selectedCandidate is null) return false;
@@ -322,6 +344,8 @@ public sealed class EventDirector
             }
         }
 
+        if (!CurrentCycle.IsSecondSlot) CurrentCycle.FirstSlotCommittedAt = committedAt;
+        CurrentCycle.CurrentSlotCommittedAt = committedAt;
         CurrentCycle.State = EventLifecycleState.Committed;
         AddLog(new DirectorLogEntry(
             committedAt,
@@ -343,7 +367,9 @@ public sealed class EventDirector
     {
         if (CurrentCycle is null
             || CurrentCycle.State != EventLifecycleState.Committed
-            || CurrentCycle.SelectedNonSupport is null)
+            || CurrentCycle.SelectedNonSupport is null
+            || !CurrentCycle.FirstSlotCommittedAt.HasValue
+            || now < CurrentCycle.FirstSlotCommittedAt.Value)
         {
             return false;
         }
@@ -367,6 +393,7 @@ public sealed class EventDirector
 
 
         CurrentCycle.IsSecondSlot = true;
+        CurrentCycle.SlotSelectedAt = now;
         CurrentCycle.State = EventLifecycleState.Selected;
         AddLog(new DirectorLogEntry(
             now,
@@ -385,6 +412,7 @@ public sealed class EventDirector
         CurrentCycle = null;
         Scheduler.Cleanup();
         Tracker.Reset();
+        ResetRuntimeContext();
         nextCycleId = 0L;
         lastEventStartedAt = null;
         logs.Clear();
@@ -577,6 +605,7 @@ public sealed class EventDirector
             return false;
         }
 
+        if (!MatchesRuntimeEvaluation(latestContext)) return false;
         if (latestContext is null
             || latestContext.RoundId != CurrentCycle.RoundId
             || latestContext.RoundId != latestContext.DlrcResult?.RoundId
@@ -607,6 +636,16 @@ public sealed class EventDirector
         else CurrentCycle.SelectedNonSupport = refreshed;
         CurrentCycle.LatestContextAt = latestContext.Timestamp;
         return true;
+    }
+
+    private bool MatchesRuntimeEvaluation(DirectorContext? context)
+    {
+        if (!hasRuntimeEvaluation) return true;
+        return context is not null && runtimeContext is not null
+            && context.RoundId == runtimeContext.RoundId
+            && context.Timestamp == runtimeContext.Timestamp
+            && ReferenceEquals(context.DlrcResult, runtimeContext.DlrcResult)
+            && ReferenceEquals(context.CrisisAssessment, runtimeContext.CrisisAssessment);
     }
 
     private static bool IsAssessmentConsistent(DirectorContext context)

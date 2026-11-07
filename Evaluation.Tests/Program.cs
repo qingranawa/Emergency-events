@@ -192,6 +192,13 @@ internal static class Program
             ("M05 正式启动和提交需要最新上下文", DirectorRequiresLatestContext),
             ("M06 O4 会话身份不复用", O4IdentityIsBoundToConnection),
             ("M07 能力注册异常执行回滚", VariantRegistrationFailureRollsBack),
+            ("M05 同一评估允许更新动态人员事实", DirectorAllowsFreshPersonnel),
+            ("M05 完成时刻不得早于提交", DirectorCompletionAfterCommit),
+            ("M05 第二槽不得早于首槽提交", DirectorSecondSlotAfterCommit),
+            ("M05 第二槽位不能回填启动时间", DirectorRejectsBackdatedSecondSlot),
+            ("M05 新回合重置 Director 状态", DirectorNewRoundResetsState),
+            ("M05 执行时刻不得早于事实", DirectorRejectsBackdatedExecution),
+            ("M05 运行时新评估阻止旧快照提交", DirectorRejectsRuntimeStaleContext),
             ("M05 拒绝回放更早上下文", DirectorRejectsOlderContext),
             ("M05 拒绝错轮危机评估", DirectorRejectsMismatchedAssessment),
             ("M05 错槽调用不回滚周期", DirectorWrongSlotPreservesCycle),
@@ -2246,6 +2253,109 @@ internal static class Program
         StartDirectorForTest(director, Utc(20, 1));
         AssertTrue(!director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, Utc(20, 2), DirectorTestContext(director)), "第一槽位启动后不得提交第二槽位");
         AssertEqual(EventLifecycleState.Started, cycle.State, "错误提交不得改变状态");
+    }
+
+    private static void DirectorAllowsFreshPersonnel()
+    {
+        var director = CreateDirectorForLifecycle(CreateDirectorDefinition("runtime-fresh", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 1));
+        var runtime = new EventDirectorRuntimeManager(director, 1);
+        var snapshot = CreateSnapshot(roundId: 80113, timestamp: Utc(10, 0));
+        var result = CreateCrisisResult(snapshot, 0, FoundationStrength.STRONG);
+        var assessment = new CrisisAssessment(1, DlrcEvaluationTrigger.PERIODIC, snapshot, result, Array.Empty<CrisisDetectionResult>());
+        runtime.StartRound(80113, PopulationTier.E);
+        runtime.HandleEvaluation(new DlrcEvaluationCompletedEvent(1, DlrcEvaluationTrigger.PERIODIC, snapshot, result), assessment, null, Array.Empty<MajorWaveRecord>(), new DirectorPersonnelFacts(0, 4, 0, 4, 0, 20), FacilityState.Normal, false);
+        AssertTrue(runtime.TryCreateExplicitCycle(), "创建周期");
+        AdvanceDirectorToPrepared(director);
+        var fresh = CreateDirectorContext(result, assessment, chaosAvailable: 0);
+        AssertTrue(!director.TryStart(fresh, Utc(10, 1)), "当前人员不足必须触发资格回滚");
+        AssertTrue(!director.IsBusy, "同一官方评估的新动态事实必须被处理");
+    }
+
+    private static void DirectorCompletionAfterCommit()
+    {
+        var director = CreateDirectorForLifecycle(CreateDirectorDefinition("completion-time", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0, 1));
+        var snapshot = CreateSnapshot(roundId: 80116, timestamp: Utc(10, 0));
+        var context = CreateDirectorContext(CreateCrisisResult(snapshot, 0, FoundationStrength.STRONG), null);
+        var cycle = director.SelectCycle(context)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(context, context.Timestamp), "启动");
+        AssertTrue(director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, context.Timestamp.AddSeconds(5), context), "提交");
+        AssertTrue(!director.Advance(EventLifecycleState.Completed, true, context.Timestamp.AddSeconds(4)), "完成不得早于提交");
+        AssertTrue(director.Advance(EventLifecycleState.Completed, true, context.Timestamp.AddSeconds(5)), "提交后允许完成");
+    }
+
+    private static void DirectorSecondSlotAfterCommit()
+    {
+        var support = CreateDirectorDefinition("commit-time-a", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 1);
+        var second = CreateDirectorDefinition("commit-time-b", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0, 1);
+        var director = CreateDirectorForLifecycle(new[] { support, second });
+        var snapshot = CreateSnapshot(roundId: 80115, timestamp: Utc(10, 0));
+        var context = CreateDirectorContext(CreateCrisisResult(snapshot, 3, FoundationStrength.STRONG), null);
+        var cycle = director.SelectCycle(context)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(context, context.Timestamp), "首槽启动");
+        AssertTrue(director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, context.Timestamp.AddSeconds(300), context), "首槽延迟提交");
+        AssertTrue(!director.TryBeginSecondSlot(context.Timestamp.AddSeconds(120)), "第二槽不得早于首槽提交");
+        AssertTrue(director.TryBeginSecondSlot(context.Timestamp.AddSeconds(300)), "提交后可以开始第二槽");
+    }
+
+    private static void DirectorRejectsBackdatedSecondSlot()
+    {
+        var support = CreateDirectorDefinition("time-a", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 1);
+        var second = CreateDirectorDefinition("time-b", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0, 1);
+        var director = CreateDirectorForLifecycle(new[] { support, second });
+        var snapshot = CreateSnapshot(roundId: 80114, timestamp: Utc(10, 0));
+        var context = CreateDirectorContext(CreateCrisisResult(snapshot, 3, FoundationStrength.STRONG), null);
+        var cycle = director.SelectCycle(context)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(context, context.Timestamp), "首槽启动");
+        AssertTrue(director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, context.Timestamp, context), "首槽提交");
+        AssertTrue(director.TryBeginSecondSlot(context.Timestamp.AddSeconds(600)), "第二槽进入选择");
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(!director.TryStart(context, context.Timestamp.AddSeconds(120)), "不得早于第二槽实际选择时刻");
+    }
+
+    private static void DirectorNewRoundResetsState()
+    {
+        var director = CreateDirectorForLifecycle(CreateDirectorDefinition("round-reset", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0, 1));
+        var runtime = new EventDirectorRuntimeManager(director, 1);
+        runtime.StartRound(80110, PopulationTier.E);
+        var snapshot = CreateSnapshot(roundId: 80110, timestamp: Utc(10, 0));
+        AssertTrue(director.SelectCycle(CreateDirectorContext(CreateCrisisResult(snapshot, 0, FoundationStrength.STRONG), null)) is not null, "首回合周期");
+        runtime.StartRound(80111, PopulationTier.E);
+        AssertTrue(!director.IsBusy && director.CurrentCycle is null, "新回合清理旧周期");
+    }
+
+    private static void DirectorRejectsBackdatedExecution()
+    {
+        var director = CreateDirectorForLifecycle(CreateDirectorDefinition("backdated", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0, 1));
+        var snapshot = CreateSnapshot(roundId: 80112, timestamp: Utc(10, 1));
+        var context = CreateDirectorContext(CreateCrisisResult(snapshot, 0, FoundationStrength.STRONG), null);
+        var cycle = director.SelectCycle(context)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(!director.TryStart(context, Utc(10, 0)), "启动时间不得早于评估");
+        AssertTrue(director.TryStart(context, Utc(10, 1)), "相同时刻可启动");
+        AssertTrue(!director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, Utc(10, 0), context), "提交时间不得早于启动");
+    }
+
+    private static void DirectorRejectsRuntimeStaleContext()
+    {
+        var director = CreateDirectorForLifecycle(CreateDirectorDefinition("runtime-stale", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0, 1));
+        var runtime = new EventDirectorRuntimeManager(director, 1);
+        var snapshot = CreateSnapshot(roundId: 80109, timestamp: Utc(10, 0));
+        var result = CreateCrisisResult(snapshot, 0, FoundationStrength.STRONG);
+        var facts = new DirectorPersonnelFacts(0, 0, 0, 4, 0, 20);
+        runtime.StartRound(80109, PopulationTier.E);
+        runtime.HandleEvaluation(new DlrcEvaluationCompletedEvent(1, DlrcEvaluationTrigger.PERIODIC, snapshot, result), new CrisisAssessment(1, DlrcEvaluationTrigger.PERIODIC, snapshot, result, Array.Empty<CrisisDetectionResult>()), null, Array.Empty<MajorWaveRecord>(), facts, FacilityState.Normal, false);
+        DirectorContext old = runtime.LastContext!;
+        AssertTrue(runtime.TryCreateExplicitCycle(), "创建周期");
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(old, Utc(10, 0)), "首个有效上下文可启动");
+        var cycle = director.CurrentCycle!;
+        var later = CreateSnapshot(roundId: 80109, timestamp: Utc(10, 1));
+        var newResult = CreateCrisisResult(later, 0, FoundationStrength.STRONG);
+        runtime.HandleEvaluation(new DlrcEvaluationCompletedEvent(2, DlrcEvaluationTrigger.PERIODIC, later, newResult), new CrisisAssessment(2, DlrcEvaluationTrigger.PERIODIC, later, newResult, Array.Empty<CrisisDetectionResult>()), null, Array.Empty<MajorWaveRecord>(), facts, FacilityState.Normal, false);
+        AssertTrue(!director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, Utc(10, 2), old), "新评估后旧上下文不得提交");
     }
 
     private static void DirectorRejectsOlderContext()

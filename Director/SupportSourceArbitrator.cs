@@ -36,7 +36,7 @@ public sealed class SupportSourceArbitrator
         return candidates
             .Where(candidate => candidate.IsLegal
                 && candidate.Category == EventCategory.Support
-                && candidate.Source != EventSource.ProfessionalCrisisResponse)
+                && IsOrdinarySource(candidate.Source))
             .Select(candidate => candidate.Source)
             .Distinct()
             .OrderBy(source => source)
@@ -55,7 +55,7 @@ public sealed class SupportSourceArbitrator
         IReadOnlyList<EventCandidate> legal = candidates?
             .Where(candidate => candidate.IsLegal
                 && candidate.Category == EventCategory.Support
-                && candidate.Source != EventSource.ProfessionalCrisisResponse)
+                && IsOrdinarySource(candidate.Source))
             .ToArray() ?? Array.Empty<EventCandidate>();
         if (legal.Count == 0)
         {
@@ -108,6 +108,11 @@ public sealed class SupportSourceArbitrator
         }
 
         return sourceWeights.First(item => IsPositiveFinite(item.Weight)).Source;
+    }
+
+    private static bool IsOrdinarySource(EventSource source)
+    {
+        return source is EventSource.Foundation or EventSource.Chaos or EventSource.Goi;
     }
 
     private double GetEffectiveWeight(

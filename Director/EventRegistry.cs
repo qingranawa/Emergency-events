@@ -19,6 +19,10 @@ public sealed class EventRegistry
     {
         if (definition is null
             || !Enum.IsDefined(typeof(EventResponseLevel), definition.RequiredResponseLevel)
+            || !Enum.IsDefined(typeof(EventCategory), definition.Category)
+            || !Enum.IsDefined(typeof(EventSource), definition.Source)
+            || (definition.Category == EventCategory.Support && definition.Source == EventSource.Internal)
+            || (definition.Category == EventCategory.NonSupport && definition.Source != EventSource.Internal)
             || definitions.ContainsKey(definition.EventId))
         {
             return false;

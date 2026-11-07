@@ -201,6 +201,7 @@ public sealed class RoleVariantRuntimeManager
         PlayerVariantState state = new PlayerVariantState(roundId, player.Id, definition, Now);
         VariantRuntimeEntry entry = new VariantRuntimeEntry(player, state);
         entry.OriginalMaxHealth = player.MaxHealth;
+        float originalHealth = player.Health;
         players[player.Id] = entry;
 
         try
@@ -222,16 +223,23 @@ public sealed class RoleVariantRuntimeManager
                 bindings.Bind(player, roundId, activeSlots, HandleAbilityInput);
             }
 
-            try
+            bool registered = AssignmentTransaction.Register(
+                () =>
+                {
+                    passiveAbilities.Register(player, state);
+                    dClassAbilities.Register(player, state);
+                    scientistAbilities.Register(player, state);
+                    scpAugmentations.OnAssigned(player, state);
+                },
+                exception =>
+                {
+                    LogWarn(roundId, "PassiveRegistrationFailed", $"Player={player.Id};Variant={variantId};Reason={exception.GetType().Name}");
+                    CleanupPlayer(player.Id, "AssignmentFailed");
+                    RestoreFailedAssignmentHealth(entry, originalHealth);
+                });
+            if (!registered)
             {
-                passiveAbilities.Register(player, state);
-                dClassAbilities.Register(player, state);
-                scientistAbilities.Register(player, state);
-                scpAugmentations.OnAssigned(player, state);
-            }
-            catch (Exception exception)
-            {
-                LogWarn(roundId, "PassiveRegistrationFailed", $"Player={player.Id};Variant={variantId};Reason={exception.GetType().Name}");
+                return false;
             }
 
             // Register already refreshes this target. An alignment override also
@@ -246,7 +254,23 @@ public sealed class RoleVariantRuntimeManager
         {
             LogWarn(roundId, "VariantAssignmentFailed", $"Player={player.Id};Variant={variantId};Reason={exception.GetType().Name}");
             CleanupPlayer(player.Id, "AssignmentFailed");
+            RestoreFailedAssignmentHealth(entry, originalHealth);
             return false;
+        }
+    }
+
+    private static void RestoreFailedAssignmentHealth(VariantRuntimeEntry entry, float originalHealth)
+    {
+        Player player = entry.Player;
+        if (!player.IsConnected || !player.IsAlive) return;
+        try
+        {
+            player.MaxHealth = entry.OriginalMaxHealth;
+            player.Health = Math.Min(originalHealth, player.MaxHealth);
+        }
+        catch (Exception exception)
+        {
+            Log.Warn($"[EmergencyEvents][M07][AssignmentHealthRestoreFailed] Player={player.Id};Reason={exception.GetType().Name}");
         }
     }
 
@@ -505,19 +529,21 @@ public sealed class RoleVariantRuntimeManager
 
     public void CleanupPlayer(int playerId, string reason)
     {
-        try
+        void CleanupStep(Action action, string step)
         {
-            dClassAbilities.Cleanup(playerId);
-            scientistAbilities.Cleanup(playerId);
-            scpAugmentations.CleanupPlayer(playerId, reason);
-            ownedEffects.ReleasePlayer(playerId);
-            movementModifiers.ReleasePlayer(playerId);
-            modifierLeases.ClearPlayer(playerId);
+            try { action(); }
+            catch (Exception exception)
+            {
+                LogWarn(currentRoundId, "HumanAbilityCleanupFailed", $"Player={playerId};Step={step};Reason={exception.GetType().Name}");
+            }
         }
-        catch (Exception exception)
-        {
-            LogWarn(currentRoundId, "HumanAbilityCleanupFailed", $"Player={playerId};Reason={exception.GetType().Name}");
-        }
+
+        CleanupStep(() => dClassAbilities.Cleanup(playerId), "DClass");
+        CleanupStep(() => scientistAbilities.Cleanup(playerId), "Scientist");
+        CleanupStep(() => scpAugmentations.CleanupPlayer(playerId, reason), "ScpAugmentation");
+        CleanupStep(() => ownedEffects.ReleasePlayer(playerId), "OwnedEffects");
+        CleanupStep(() => movementModifiers.ReleasePlayer(playerId), "MovementModifiers");
+        CleanupStep(() => modifierLeases.ClearPlayer(playerId), "ModifierLeases");
 
         try
         {

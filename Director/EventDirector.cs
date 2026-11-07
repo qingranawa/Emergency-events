@@ -60,7 +60,8 @@ public sealed class EventDirector
             return null;
         }
 
-        Tracker.Observe(context.CrisisAssessment);
+        if (!IsAssessmentConsistent(context)) return null;
+        if (!Tracker.Observe(context.CrisisAssessment)) return null;
         if (IsSpecialEventCooldownActive(context.Timestamp))
         {
             AddLog(new DirectorLogEntry(
@@ -246,11 +247,6 @@ public sealed class EventDirector
         DateTime committedAt,
         DirectorContext? latestContext = null)
     {
-        if (latestContext is null || !RevalidateBeforeCommit(latestContext))
-        {
-            return false;
-        }
-
         if (CurrentCycle is null
             || CurrentCycle.State != EventLifecycleState.Started
             || candidate is null)
@@ -275,6 +271,10 @@ public sealed class EventDirector
             return false;
         }
 
+        if (latestContext is null || !RevalidateBeforeCommit(latestContext)) return false;
+        if (CurrentCycle is null) return false;
+        selectedCandidate = slot == DirectorSlot.Support ? CurrentCycle.SelectedSupport : CurrentCycle.SelectedNonSupport;
+        if (selectedCandidate is null) return false;
         candidate = selectedCandidate;
         if (candidate.Definition.IsProfessionalResponse)
         {
@@ -579,29 +579,46 @@ public sealed class EventDirector
 
         if (latestContext is null
             || latestContext.RoundId != CurrentCycle.RoundId
-            || latestContext.RoundId != latestContext.DlrcResult?.RoundId)
+            || latestContext.RoundId != latestContext.DlrcResult?.RoundId
+            || latestContext.Timestamp < CurrentCycle.LatestContextAt
+            || !IsAssessmentConsistent(latestContext))
 
         {
             AbortCurrentCycle("RevalidationFailed", latestContext?.Timestamp ?? DateTime.UtcNow);
             return false;
         }
 
-        Tracker.Observe(latestContext.CrisisAssessment);
-
-        EventCandidate? support = CurrentCycle.IsSecondSlot
-            ? CurrentCycle.SelectedSupport
-            : RevalidateCandidate(CurrentCycle.SelectedSupport, latestContext);
-        EventCandidate? nonSupport = RevalidateCandidate(CurrentCycle.SelectedNonSupport, latestContext);
-        if ((CurrentCycle.SelectedSupport is not null && support is null)
-            || (CurrentCycle.SelectedNonSupport is not null && nonSupport is null))
+        if (!Tracker.Observe(latestContext.CrisisAssessment))
         {
             AbortCurrentCycle("RevalidationFailed", latestContext.Timestamp);
             return false;
         }
 
-        CurrentCycle.SelectedSupport = support;
-        CurrentCycle.SelectedNonSupport = nonSupport;
+        bool supportSlot = !CurrentCycle.IsSecondSlot && CurrentCycle.SelectedSupport is not null;
+        EventCandidate? current = supportSlot ? CurrentCycle.SelectedSupport : CurrentCycle.SelectedNonSupport;
+        EventCandidate? refreshed = RevalidateCandidate(current, latestContext);
+        if (current is null || refreshed is null)
+        {
+            AbortCurrentCycle("RevalidationFailed", latestContext.Timestamp);
+            return false;
+        }
+
+        if (supportSlot) CurrentCycle.SelectedSupport = refreshed;
+        else CurrentCycle.SelectedNonSupport = refreshed;
+        CurrentCycle.LatestContextAt = latestContext.Timestamp;
         return true;
+    }
+
+    private static bool IsAssessmentConsistent(DirectorContext context)
+    {
+        if (context.DlrcResult is null || !context.DlrcResult.IsValid
+            || context.DlrcResult.RoundId != context.RoundId || context.DlrcResult.Timestamp != context.Timestamp) return false;
+        var assessment = context.CrisisAssessment;
+        return assessment is null || (assessment.Snapshot.RoundId == context.RoundId
+            && assessment.Result.RoundId == context.RoundId
+            && ReferenceEquals(assessment.Result, context.DlrcResult)
+            && assessment.Snapshot.Timestamp == context.Timestamp
+            && assessment.Result.Timestamp == context.Timestamp);
     }
 
     private void AbortCurrentCycle(string reason, DateTime at)

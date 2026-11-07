@@ -192,6 +192,14 @@ internal static class Program
             ("M05 正式启动和提交需要最新上下文", DirectorRequiresLatestContext),
             ("M06 O4 会话身份不复用", O4IdentityIsBoundToConnection),
             ("M07 能力注册异常执行回滚", VariantRegistrationFailureRollsBack),
+            ("M05 拒绝回放更早上下文", DirectorRejectsOlderContext),
+            ("M05 拒绝错轮危机评估", DirectorRejectsMismatchedAssessment),
+            ("M05 错槽调用不回滚周期", DirectorWrongSlotPreservesCycle),
+            ("M06 多次断线不耗尽身份容量", O4IdentityCapacityRecovers),
+            ("M05 两个周期间危机重建可再次响应", DirectorEpisodeAcrossCycles),
+            ("M05 Episode 缺失或倒序时安全拒绝", DirectorEpisodeRejectsInvalidData),
+            ("M05 识别未观察解除的官方 Episode", DirectorUsesOfficialEpisodes),
+            ("M05 第二槽位失效不取消首槽", DirectorInvalidSecondDoesNotAbortFirst),
             ("M05 专业响应按 Episode 和 ResponseLevel 去重", DirectorProfessionalResponseTracksEpisodes),
             ("M05 危机完全解除后重新建立 Episode", DirectorProfessionalResponseStartsNewEpisodeAfterResolve),
             ("M05 专业响应使用 D-LRC 等级与 Active Crisis Tag", DirectorEligibilityUsesActiveCrisisAndResponseLevel),
@@ -1944,7 +1952,7 @@ internal static class Program
             detections.Add(new CrisisDetectionResult(tag, true, "director-test"));
         }
 
-        return new CrisisAssessment(snapshot.RoundId, DlrcEvaluationTrigger.PERIODIC, snapshot, result, detections);
+        return new CrisisAssessment(snapshot.RoundId, DlrcEvaluationTrigger.PERIODIC, snapshot, result, detections, activeTags.Distinct().ToDictionary(tag => tag, tag => (long)tag + 1));
     }
 
     private static DirectorContext CreateDirectorContext(
@@ -2240,6 +2248,145 @@ internal static class Program
         AssertEqual(EventLifecycleState.Started, cycle.State, "错误提交不得改变状态");
     }
 
+    private static void DirectorRejectsOlderContext()
+    {
+        var director = CreateDirectorForLifecycle(CreateDirectorDefinition("context-order", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 1));
+        var first = CreateSnapshot(roundId: 80106, timestamp: Utc(10, 0));
+        var next = CreateSnapshot(roundId: 80106, timestamp: Utc(10, 1));
+        var oldContext = CreateDirectorContext(CreateCrisisResult(first, 3, FoundationStrength.STRONG), null);
+        var newContext = CreateDirectorContext(CreateCrisisResult(next, 3, FoundationStrength.STRONG), null);
+        var cycle = director.SelectCycle(oldContext)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(newContext, Utc(10, 1)), "新评估启动");
+        AssertTrue(!director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, Utc(10, 2), oldContext), "不得用更早快照提交");
+    }
+
+    private static void DirectorRejectsMismatchedAssessment()
+    {
+        var snapshot = CreateSnapshot(roundId: 80103, timestamp: Utc(10, 0));
+        var result = CreateCrisisResult(snapshot, 4, FoundationStrength.STRONG);
+        var other = CreateSnapshot(roundId: 80104, timestamp: Utc(10, 0));
+        var assessment = CreateDirectorAssessment(other, CreateCrisisResult(other, 4, FoundationStrength.STRONG), CrisisTag.BIO);
+        var definition = CreateDirectorDefinitionWithCrisis("cross-round", EventResponseLevel.L3, new[] { CrisisTag.BIO }, EventSource.ProfessionalCrisisResponse);
+        var director = CreateDirectorForLifecycle(definition);
+        AssertTrue(director.SelectCycle(CreateDirectorContext(result, assessment)) is null, "错轮评估必须拒绝");
+    }
+
+    private static void DirectorWrongSlotPreservesCycle()
+    {
+        var support = CreateDirectorDefinition("slot-a", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 1);
+        var second = CreateDirectorDefinition("slot-b", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0, 1);
+        var director = CreateDirectorForLifecycle(new[] { support, second });
+        var snapshot = CreateSnapshot(roundId: 80105, timestamp: Utc(10, 0));
+        var result = CreateCrisisResult(snapshot, 3, FoundationStrength.STRONG);
+        var valid = CreateDirectorContext(result, null);
+        var cycle = director.SelectCycle(valid)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(valid, Utc(10, 0)), "首槽启动");
+        var invalid = CreateDirectorContext(result, null, chaosAvailable: 0);
+        AssertTrue(!director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, Utc(10, 1), invalid), "错槽拒绝");
+        AssertTrue(director.CurrentCycle == cycle && cycle.State == EventLifecycleState.Started, "错槽不得终止当前周期");
+    }
+
+    private static void O4IdentityCapacityRecovers()
+    {
+        var identities = new O4ConnectionIdentities(2);
+        object first = new object(), second = new object(), third = new object();
+        string? oldId = identities.GetOrAssign(first, 1);
+        AssertTrue(identities.GetOrAssign(second, 2) is not null, "并发身份可分配");
+        identities.Remove(first, 1);
+        string? next = identities.GetOrAssign(third, 1);
+        AssertTrue(next is not null && next != oldId, "断线释放并发容量但不复用投票身份");
+    }
+
+    private static void DirectorEpisodeAcrossCycles()
+    {
+        var definition = CreateDirectorDefinitionWithCrisis("bio-across-cycles", EventResponseLevel.L3, new[] { CrisisTag.BIO }, EventSource.ProfessionalCrisisResponse);
+        var director = CreateDirectorForLifecycle(definition);
+        DirectorContext Context(int seconds, long evaluation, long episode)
+        {
+            var snapshot = CreateSnapshot(roundId: 80108, timestamp: Utc(10, 0).AddSeconds(seconds));
+            var result = CreateCrisisResult(snapshot, 3, FoundationStrength.STRONG);
+            var assessment = new CrisisAssessment(evaluation, DlrcEvaluationTrigger.PERIODIC, snapshot, result,
+                new[] { new CrisisDetectionResult(CrisisTag.BIO, true, "test") }, new Dictionary<CrisisTag, long> { [CrisisTag.BIO] = episode });
+            return CreateDirectorContext(result, assessment);
+        }
+        var first = Context(0, 1, 1);
+        var cycle = director.SelectCycle(first)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(first, first.Timestamp), "首 Episode 启动");
+        AssertTrue(director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, first.Timestamp, first), "首 Episode 提交");
+        AssertTrue(director.Advance(EventLifecycleState.Completed, true, first.Timestamp), "首周期结束");
+        var next = Context(120, 3, 2);
+        AssertTrue(director.SelectCycle(next) is not null, "未观察到解除仍必须允许新 Episode");
+    }
+
+    private static void DirectorEpisodeRejectsInvalidData()
+    {
+        var snapshot = CreateSnapshot(roundId: 80107);
+        var result = CreateCrisisResult(snapshot, 4, FoundationStrength.STRONG);
+        CrisisAssessment Make(long eval, long? id) => new CrisisAssessment(eval, DlrcEvaluationTrigger.PERIODIC, snapshot, result,
+            new[] { new CrisisDetectionResult(CrisisTag.BIO, true, "test") },
+            id.HasValue ? new Dictionary<CrisisTag, long> { [CrisisTag.BIO] = id.Value } : null);
+        var tracker = new ProfessionalResponseTracker();
+        tracker.Observe(Make(1, null));
+        AssertTrue(!tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3), "缺失 ID 必须拒绝");
+        tracker.Observe(Make(2, 0));
+        AssertTrue(!tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3), "非正 ID 必须拒绝");
+        tracker.Observe(Make(3, 8));
+        AssertTrue(tracker.Consume(CrisisTag.BIO, EventResponseLevel.L3, "a"), "有效 ID 可消费");
+        tracker.Observe(Make(4, 9));
+        tracker.Observe(Make(3, 8));
+        AssertTrue(tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3), "迟到旧评估不得覆盖当前 Episode");
+        tracker.Observe(Make(5, 8));
+        AssertTrue(!tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3), "Episode ID 倒退时必须拒绝");
+    }
+
+    private static void DirectorUsesOfficialEpisodes()
+    {
+        var snapshot = CreateSnapshot(roundId: 80101);
+        var result = CreateCrisisResult(snapshot, 4, FoundationStrength.STRONG);
+        CrisisAssessment Assessment(long bio, long sys) => new CrisisAssessment(1, DlrcEvaluationTrigger.PERIODIC, snapshot, result,
+            new[] { new CrisisDetectionResult(CrisisTag.BIO, true, "test"), new CrisisDetectionResult(CrisisTag.SYS, true, "test") },
+            new Dictionary<CrisisTag, long> { [CrisisTag.BIO] = bio, [CrisisTag.SYS] = sys });
+        var tracker = new ProfessionalResponseTracker();
+        tracker.Observe(Assessment(10, 20));
+        AssertTrue(tracker.Consume(CrisisTag.BIO, EventResponseLevel.L3, "cycle"), "首次消费成功");
+        AssertTrue(tracker.Consume(CrisisTag.SYS, EventResponseLevel.L3, "cycle"), "另一标签独立消费");
+        AssertTrue(!tracker.Observe(Assessment(11, 20)), "同一评估 ID 不得更换 Episode");
+        CrisisAssessment newer = new CrisisAssessment(2, DlrcEvaluationTrigger.PERIODIC, snapshot, result,
+            new[] { new CrisisDetectionResult(CrisisTag.BIO, true, "test"), new CrisisDetectionResult(CrisisTag.SYS, true, "test") },
+            new Dictionary<CrisisTag, long> { [CrisisTag.BIO] = 11, [CrisisTag.SYS] = 20 });
+        tracker.Observe(newer);
+        AssertTrue(tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3), "官方 ID 变化必须开启新 Episode");
+        AssertTrue(!tracker.CanConsume(CrisisTag.SYS, EventResponseLevel.L3), "其他标签的同一 Episode 仍被去重");
+        AssertTrue(tracker.Consume(CrisisTag.BIO, EventResponseLevel.L3, "cycle-2"), "新 Episode 可消费");
+        AssertTrue(!tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3) && tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L4), "同等级去重但不同等级独立");
+        tracker.Reset(); tracker.Observe(Assessment(10, 20));
+        AssertTrue(tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3), "跨回合重置消费");
+    }
+
+    private static void DirectorInvalidSecondDoesNotAbortFirst()
+    {
+        var support = CreateDirectorDefinition("valid-support", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 10);
+        var second = new EventDefinition("fragile-second", "fragile-second", EventCategory.NonSupport, EventSource.Internal, EventResponseLevel.L0,
+            Array.Empty<CrisisTag>(), TierPersonnelPlan.Uniform(4), TierPersonnelPlan.Uniform(1), isEnabled: true, priority: 10, weight: 1d, requiresUndergroundFacility: true);
+        var director = CreateDirectorForLifecycle(new[] { support, second });
+        var snapshot = CreateSnapshot(roundId: 80102, timestamp: Utc(10, 0));
+        var result = CreateCrisisResult(snapshot, 3, FoundationStrength.STRONG);
+        var valid = CreateDirectorContext(result, null);
+        var destroyed = CreateDirectorContext(result, null, facilityState: FacilityState.Destroyed);
+        var cycle = director.SelectCycle(valid)!;
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(director.TryStart(destroyed, Utc(10, 1)), "第二槽位失效不能阻止首槽启动");
+        AssertTrue(director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, Utc(10, 2), destroyed), "第二槽位失效不能阻止首槽提交");
+        AssertTrue(!director.TryBeginSecondSlot(Utc(10, 2)), "全局冷却期间不可开始第二槽位");
+        AssertTrue(director.TryBeginSecondSlot(Utc(10, 1).AddSeconds(120)), "冷却到期后第二槽位进入选择");
+        AdvanceDirectorToPrepared(director);
+        AssertTrue(!director.TryStart(destroyed, Utc(10, 1).AddSeconds(120)), "第二槽位实际开始前必须独立拒绝失效候选");
+        AssertTrue(!director.IsBusy && cycle.State == EventLifecycleState.RolledBack, "第二槽位失效必须释放周期");
+    }
+
     private static void DirectorProfessionalResponseTracksEpisodes()
     {
         RoundSnapshot snapshot = CreateSnapshot(roundId: 501);
@@ -2262,7 +2409,7 @@ internal static class Program
         AssertTrue(tracker.Consume(CrisisTag.BIO, EventResponseLevel.L3, "cycle-1"), "首个 Episode 必须可消费");
 
         tracker.Observe(CreateDirectorAssessment(snapshot, CreateCrisisResult(snapshot, 1, FoundationStrength.STRONG)));
-        tracker.Observe(CreateDirectorAssessment(snapshot, CreateCrisisResult(snapshot, 3, FoundationStrength.STRONG), CrisisTag.BIO));
+        tracker.Observe(new CrisisAssessment(503, DlrcEvaluationTrigger.PERIODIC, snapshot, CreateCrisisResult(snapshot, 3, FoundationStrength.STRONG), new[] { new CrisisDetectionResult(CrisisTag.BIO, true, "test") }, new Dictionary<CrisisTag, long> { [CrisisTag.BIO] = 99 }));
 
         AssertTrue(tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3), "完全解除后再次激活必须建立新 Episode");
         AssertTrue(tracker.EpisodeId >= 2, "新 Episode 必须具有新的序号");
@@ -2512,7 +2659,7 @@ internal static class Program
 
         RoundSnapshot earlySnapshot = CreateSnapshot(roundId: roundId, timestamp: firstStartedAt.AddSeconds(119));
         DlrcEvaluationResult earlyResult = CreateCrisisResult(earlySnapshot, 3, FoundationStrength.STRONG);
-        CrisisAssessment earlyAssessment = CreateDirectorAssessment(earlySnapshot, earlyResult, CrisisTag.BIO, CrisisTag.SYS);
+        CrisisAssessment earlyAssessment = new CrisisAssessment(roundId + 1, DlrcEvaluationTrigger.PERIODIC, earlySnapshot, earlyResult, new[] { new CrisisDetectionResult(CrisisTag.BIO, true, "test"), new CrisisDetectionResult(CrisisTag.SYS, true, "test") }, new Dictionary<CrisisTag, long> { [CrisisTag.BIO] = 1, [CrisisTag.SYS] = 2 });
         DirectorContext earlyContext = CreateDirectorContext(earlyResult, earlyAssessment);
         AssertTrue(director.SelectCycle(earlyContext) is null, "另一个同时满足的危机也必须受同一两分钟间隔限制");
 
@@ -2520,7 +2667,7 @@ internal static class Program
         DlrcEvaluationResult boundaryResult = CreateCrisisResult(boundarySnapshot, 3, FoundationStrength.STRONG);
         DirectorContext boundaryContext = CreateDirectorContext(
             boundaryResult,
-            CreateDirectorAssessment(boundarySnapshot, boundaryResult, CrisisTag.BIO, CrisisTag.SYS));
+            new CrisisAssessment(roundId + 2, DlrcEvaluationTrigger.PERIODIC, boundarySnapshot, boundaryResult, new[] { new CrisisDetectionResult(CrisisTag.BIO, true, "test"), new CrisisDetectionResult(CrisisTag.SYS, true, "test") }, new Dictionary<CrisisTag, long> { [CrisisTag.BIO] = 1, [CrisisTag.SYS] = 2 }));
         DirectorCycle? boundaryCycle = director.SelectCycle(boundaryContext);
         AssertTrue(boundaryCycle is not null, "达到 120 秒边界后必须允许新周期");
         AssertTrue(boundaryCycle!.SelectedSupport!.Definition.EventId != firstEventId, "间隔解除后未消费的另一危机必须可以被选择");
@@ -2597,7 +2744,7 @@ internal static class Program
         DlrcEvaluationResult reactivatedResult = CreateCrisisResult(reactivatedSnapshot, 3, FoundationStrength.STRONG);
         DirectorContext reactivatedContext = CreateDirectorContext(
             reactivatedResult,
-            CreateDirectorAssessment(reactivatedSnapshot, reactivatedResult, CrisisTag.BIO));
+            new CrisisAssessment(roundId + 1, DlrcEvaluationTrigger.PERIODIC, reactivatedSnapshot, reactivatedResult, new[] { new CrisisDetectionResult(CrisisTag.BIO, true, "test") }, new Dictionary<CrisisTag, long> { [CrisisTag.BIO] = 99 }));
         AssertTrue(director.SelectCycle(reactivatedContext) is null, "新 Episode 在间隔结束前仍不得启动事件");
         AssertTrue(director.Tracker.CanConsume(CrisisTag.BIO, EventResponseLevel.L3), "冷却期间必须观察到新 BIO Episode，避免保留旧消费状态");
 
@@ -2605,7 +2752,7 @@ internal static class Program
         DlrcEvaluationResult boundaryResult = CreateCrisisResult(boundarySnapshot, 3, FoundationStrength.STRONG);
         DirectorCycle? boundaryCycle = director.SelectCycle(CreateDirectorContext(
             boundaryResult,
-            CreateDirectorAssessment(boundarySnapshot, boundaryResult, CrisisTag.BIO)));
+            new CrisisAssessment(roundId + 2, DlrcEvaluationTrigger.PERIODIC, boundarySnapshot, boundaryResult, new[] { new CrisisDetectionResult(CrisisTag.BIO, true, "test") }, new Dictionary<CrisisTag, long> { [CrisisTag.BIO] = 99 })));
         AssertTrue(boundaryCycle is not null, "冷却结束后新的 BIO Episode 必须可以响应");
     }
 
@@ -2679,7 +2826,7 @@ internal static class Program
         var director = CreateDirectorForLifecycle(CreateDirectorDefinition("cross-round-commit", EventCategory.Support, EventSource.Chaos, EventResponseLevel.L0, 1), cost);
         DirectorCycle cycle = SelectDirectorCycle(director, 60503, Utc(13, 0));
         AdvanceDirectorToPrepared(director);
-        DirectorContext current = CreateDirectorContext(CreateCrisisResult(CreateSnapshot(roundId: 60503), 3, FoundationStrength.STRONG), null);
+        DirectorContext current = CreateDirectorContext(CreateCrisisResult(CreateSnapshot(roundId: 60503, timestamp: Utc(13, 0)), 3, FoundationStrength.STRONG), null);
         AssertTrue(director.TryStart(current, Utc(13, 1)), "同回合应正常启动");
         DirectorContext other = CreateDirectorContext(CreateCrisisResult(CreateSnapshot(roundId: 60504), 3, FoundationStrength.STRONG), null);
         AssertTrue(!director.Commit(cycle.SelectedSupport!, DirectorSlot.Support, Utc(13, 2), other), "其他回合的有效评估不能提交当前周期");
@@ -2960,7 +3107,7 @@ internal static class Program
         for (int index = 0; index < 1000; index++)
         {
             DateTime startedAt = Utc(23, 0).AddSeconds(index * EventDirector.GlobalSpecialEventCooldownSeconds);
-            DirectorCycle cycle = SelectDirectorCycle(director, 705 + index, startedAt);
+            DirectorCycle cycle = SelectDirectorCycle(director, 705, startedAt);
             AssertTrue(director.Advance(EventLifecycleState.Prepared, true), "周期必须进入 Prepared");
             AssertTrue(StartDirectorForTest(director, startedAt), "周期必须进入 Started");
             AssertTrue(director.Commit(cycle.SelectedNonSupport!, DirectorSlot.NonSupport, startedAt, DirectorTestContext(director)), "周期必须提交");
@@ -3764,7 +3911,7 @@ internal static class Program
         var snapshot = CreateSnapshot(roundId: cycle.RoundId, timestamp: cycle.ScheduledAt);
         var result = CreateCrisisResult(snapshot, 4, FoundationStrength.STRONG);
         var tags = (cycle.SelectedSupport?.Definition.RequiredCrisisTags ?? Array.Empty<CrisisTag>()).ToArray();
-        return CreateDirectorContext(result, CreateDirectorAssessment(snapshot, result, tags));
+        return CreateDirectorContext(result, tags.Length == 0 ? null : CreateDirectorAssessment(snapshot, result, tags));
     }
 
     private static bool StartDirectorForTest(EventDirector director, DateTime at)

@@ -9,6 +9,10 @@ namespace EmergencyEvents.RoleVariants.Presentation;
 public static class AbilitySlotSettings
 {
     public const int HeaderId = 12000;
+    public static void RequireAvailable(bool available)
+    {
+        if (!available) throw new InvalidOperationException("Ability binding is unavailable.");
+    }
     public const string HeaderLabel = "Emergency Events｜角色技能";
     public static int Id(ActiveAbilitySlot slot)
     {

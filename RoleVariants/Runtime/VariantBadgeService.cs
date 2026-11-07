@@ -19,6 +19,7 @@ public sealed class VariantBadgeService
     private readonly Dictionary<(int ViewerId, int TargetId), (Player Viewer, Player Target)> sessions = new Dictionary<(int, int), (Player, Player)>();
     private readonly Dictionary<(int ViewerId, int TargetId), BadgeProjectionSnapshot> previousInfo = new Dictionary<(int, int), BadgeProjectionSnapshot>();
     private readonly Dictionary<(int ViewerId,int TargetId),BadgeProjectionSnapshot> appliedInfo = new Dictionary<(int,int),BadgeProjectionSnapshot>();
+    private readonly HashSet<(int ViewerId, int TargetId)> pendingRestores = new HashSet<(int, int)>();
     private readonly HashSet<int> reportedListProjectionGaps = new HashSet<int>();
 
     public VariantBadgeService(Func<int, RoleFaction?>? factionOverride = null,Func<bool>? diagnosticsEnabled = null)
@@ -43,6 +44,7 @@ public sealed class VariantBadgeService
 
     public void RefreshAll()
     {
+        foreach (var pair in pendingRestores.ToArray()) RestorePair(pair.ViewerId, pair.TargetId);
         foreach (int targetId in targets.Keys.ToArray())
         {
             Player? target = GetPlayer(targetId);
@@ -116,6 +118,11 @@ public sealed class VariantBadgeService
             if (overhead)
             {
                 var identity = (viewer.Id, target.Id);
+                if (pendingRestores.Contains(identity))
+                {
+                    RestorePair(viewer.Id, target.Id);
+                    if (pendingRestores.Contains(identity)) continue;
+                }
                 if (sessions.TryGetValue(identity, out var existing) && (!ReferenceEquals(existing.Viewer, viewer) || !ReferenceEquals(existing.Target, target)))
                 {
                     previousInfo.Remove(identity);
@@ -204,6 +211,7 @@ public sealed class VariantBadgeService
             catch (Exception exception)
             {
                 Log.Warn($"[EmergencyEvents][M07][BadgeCleanupFailed] Viewer={viewerId};Target={targetId};Reason={exception.GetType().Name}");
+                pendingRestores.Add(identity);
                 return;
             }
         }
@@ -211,6 +219,7 @@ public sealed class VariantBadgeService
         previousInfo.Remove(identity);
         appliedInfo.Remove(identity);
         sessions.Remove(identity);
+        pendingRestores.Remove(identity);
     }
 
     private static Player? GetPlayer(int id) => Player.Enumerable.FirstOrDefault(player => player.Id == id);

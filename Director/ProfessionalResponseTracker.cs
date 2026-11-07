@@ -4,78 +4,90 @@ using EmergencyEvents.Crisis;
 
 namespace EmergencyEvents.Director;
 
-/// <summary>
-/// 追踪每个危机标签在当前回合的 Episode 与已提交 D-LRC 响应等级。
-/// </summary>
+/// <summary>Tracks committed response levels by M04's round-local crisis episode IDs.</summary>
 public sealed class ProfessionalResponseTracker
 {
-    private readonly Dictionary<CrisisTag, EpisodeState> states = new Dictionary<CrisisTag, EpisodeState>();
-    private long nextEpisodeId;
+    private readonly Dictionary<CrisisTag, long> activeEpisodes = new Dictionary<CrisisTag, long>();
+    private readonly Dictionary<CrisisTag, long> newestEpisodes = new Dictionary<CrisisTag, long>();
+    private readonly Dictionary<(CrisisTag Tag, long EpisodeId), HashSet<EventResponseLevel>> consumed =
+        new Dictionary<(CrisisTag, long), HashSet<EventResponseLevel>>();
+    private long? roundId;
+    private long? latestEvaluationId;
+    private CrisisAssessment? latestAssessment;
 
     public long EpisodeId { get; private set; }
 
-    public void Observe(CrisisAssessment? assessment)
+    public bool Observe(CrisisAssessment? assessment)
     {
         if (assessment is null)
         {
-            return;
+            activeEpisodes.Clear();
+            return true;
         }
-
-        foreach (CrisisTag tag in Enum.GetValues(typeof(CrisisTag)))
+        if (assessment.EvaluationId <= 0 || !assessment.Result.IsValid || assessment.Snapshot.RoundId != assessment.Result.RoundId)
         {
-            bool isActive = assessment.IsActive(tag);
-            if (!states.TryGetValue(tag, out EpisodeState? state))
-            {
-                state = new EpisodeState();
-                states[tag] = state;
-            }
-
-            if (isActive && !state.IsActive)
-            {
-                state.IsActive = true;
-                state.EpisodeId = ++nextEpisodeId;
-                state.RespondedResponseLevels.Clear();
-                EpisodeId = state.EpisodeId;
-            }
-            else if (!isActive && state.IsActive)
-            {
-                state.IsActive = false;
-                state.RespondedResponseLevels.Clear();
-            }
+            activeEpisodes.Clear();
+            return false;
         }
+
+        long currentRound = assessment.Result.RoundId;
+        if ((roundId.HasValue && roundId.Value != currentRound)
+            || (latestEvaluationId.HasValue && assessment.EvaluationId < latestEvaluationId.Value)) return false;
+        if (latestAssessment is not null && assessment.EvaluationId == latestEvaluationId
+            && !IsEquivalent(latestAssessment, assessment)) return false;
+        roundId = currentRound;
+        latestEvaluationId = assessment.EvaluationId;
+        latestAssessment = assessment;
+        activeEpisodes.Clear();
+        foreach (CrisisTag tag in assessment.ActiveTags)
+        {
+            if (!assessment.TryGetEpisodeId(tag, out long episodeId) || episodeId <= 0
+                || (newestEpisodes.TryGetValue(tag, out long newest) && episodeId < newest))
+                continue;
+            newestEpisodes[tag] = episodeId;
+            activeEpisodes[tag] = episodeId;
+            EpisodeId = Math.Max(EpisodeId, episodeId);
+        }
+        return true;
+    }
+
+    private static bool IsEquivalent(CrisisAssessment previous, CrisisAssessment current)
+    {
+        if (!ReferenceEquals(previous.Result, current.Result) || previous.Snapshot.Timestamp != current.Snapshot.Timestamp || previous.ActiveTags.Count != current.ActiveTags.Count) return false;
+        foreach (CrisisTag tag in previous.ActiveTags)
+        {
+            if (!current.IsActive(tag)) return false;
+            bool a = previous.TryGetEpisodeId(tag, out long first);
+            bool b = current.TryGetEpisodeId(tag, out long second);
+            if (a != b || (a && first != second)) return false;
+        }
+        return true;
     }
 
     public bool CanConsume(CrisisTag tag, EventResponseLevel responseLevel)
     {
-        return states.TryGetValue(tag, out EpisodeState? state)
-            && state.IsActive
-            && !state.RespondedResponseLevels.Contains(responseLevel);
+        return activeEpisodes.TryGetValue(tag, out long episodeId)
+            && (!consumed.TryGetValue((tag, episodeId), out HashSet<EventResponseLevel>? levels) || !levels.Contains(responseLevel));
     }
 
     public bool Consume(CrisisTag tag, EventResponseLevel responseLevel, string cycleId)
     {
-        if (string.IsNullOrWhiteSpace(cycleId) || !CanConsume(tag, responseLevel))
-        {
-            return false;
-        }
-
-        states[tag].RespondedResponseLevels.Add(responseLevel);
+        if (string.IsNullOrWhiteSpace(cycleId) || !CanConsume(tag, responseLevel)) return false;
+        var key = (tag, activeEpisodes[tag]);
+        if (!consumed.TryGetValue(key, out HashSet<EventResponseLevel>? levels))
+            consumed[key] = levels = new HashSet<EventResponseLevel>();
+        levels.Add(responseLevel);
         return true;
     }
 
     public void Reset()
     {
-        states.Clear();
-        nextEpisodeId = 0L;
+        activeEpisodes.Clear();
+        newestEpisodes.Clear();
+        consumed.Clear();
+        roundId = null;
+        latestEvaluationId = null;
+        latestAssessment = null;
         EpisodeId = 0L;
-    }
-
-    private sealed class EpisodeState
-    {
-        public bool IsActive { get; set; }
-
-        public long EpisodeId { get; set; }
-
-        public HashSet<EventResponseLevel> RespondedResponseLevels { get; } = new HashSet<EventResponseLevel>();
     }
 }

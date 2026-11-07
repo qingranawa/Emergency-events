@@ -15,8 +15,11 @@ public sealed class VariantBadgeService
     private readonly Func<int, RoleFaction?> factionOverride;
     private readonly Func<bool> diagnosticsEnabled;
     private readonly Dictionary<int, VariantBadgeDefinition> targets = new Dictionary<int, VariantBadgeDefinition>();
+    private readonly Dictionary<int, Player> targetSessions = new Dictionary<int, Player>();
+    private readonly Dictionary<(int ViewerId, int TargetId), (Player Viewer, Player Target)> sessions = new Dictionary<(int, int), (Player, Player)>();
     private readonly Dictionary<(int ViewerId, int TargetId), BadgeProjectionSnapshot> previousInfo = new Dictionary<(int, int), BadgeProjectionSnapshot>();
     private readonly Dictionary<(int ViewerId,int TargetId),BadgeProjectionSnapshot> appliedInfo = new Dictionary<(int,int),BadgeProjectionSnapshot>();
+    private readonly HashSet<(int ViewerId, int TargetId)> pendingRestores = new HashSet<(int, int)>();
     private readonly HashSet<int> reportedListProjectionGaps = new HashSet<int>();
 
     public VariantBadgeService(Func<int, RoleFaction?>? factionOverride = null,Func<bool>? diagnosticsEnabled = null)
@@ -32,20 +35,26 @@ public sealed class VariantBadgeService
             return;
         }
 
+        if (targetSessions.TryGetValue(target.Id, out Player? previousTarget) && !ReferenceEquals(previousTarget, target)) Remove(target.Id);
         targets[target.Id] = badge;
+        targetSessions[target.Id] = target;
         ProjectTarget(target);
         Log.Debug($"[EmergencyEvents][M07][BadgeRegistered] Player={target.Id};Text={badge.Text};Visibility={badge.Visibility};Overhead={badge.ShowOverhead};PlayerList={badge.ShowInPlayerList}");
     }
 
     public void RefreshAll()
     {
-        ClearAllProjections();
+        foreach (var pair in pendingRestores.ToArray()) RestorePair(pair.ViewerId, pair.TargetId);
         foreach (int targetId in targets.Keys.ToArray())
         {
             Player? target = GetPlayer(targetId);
-            if (target is not null && target.IsConnected)
+            if (target is not null && target.IsConnected && targetSessions.TryGetValue(targetId, out Player? session) && ReferenceEquals(target, session))
             {
                 ProjectTarget(target);
+            }
+            else
+            {
+                Remove(targetId);
             }
         }
     }
@@ -54,6 +63,7 @@ public sealed class VariantBadgeService
     {
         RestoreForTarget(targetId);
         targets.Remove(targetId);
+        targetSessions.Remove(targetId);
     }
 
     public void RemoveViewer(int viewerId)
@@ -68,7 +78,7 @@ public sealed class VariantBadgeService
     {
         ClearAllProjections();
         targets.Clear();
-        appliedInfo.Clear();
+        targetSessions.Clear();
         reportedListProjectionGaps.Clear();
     }
 
@@ -108,20 +118,37 @@ public sealed class VariantBadgeService
             if (overhead)
             {
                 var identity = (viewer.Id, target.Id);
+                if (pendingRestores.Contains(identity))
+                {
+                    RestorePair(viewer.Id, target.Id);
+                    if (pendingRestores.Contains(identity)) continue;
+                }
+                if (sessions.TryGetValue(identity, out var existing) && (!ReferenceEquals(existing.Viewer, viewer) || !ReferenceEquals(existing.Target, target)))
+                {
+                    previousInfo.Remove(identity);
+                    appliedInfo.Remove(identity);
+                    sessions.Remove(identity);
+                }
                 if (!previousInfo.ContainsKey(identity))
                 {
                     previousInfo[identity] = new BadgeProjectionSnapshot(target.CustomInfo ?? string.Empty, (int)target.InfoArea);
+                    sessions[identity] = (viewer, target);
                 }
 
                 try
                 {
-                    BadgeProjectionSnapshot projected=previousInfo[identity].Project(badge.Text,true,(int)PlayerInfoArea.CustomInfo);
-                    ApplyProjection(viewer,target,projected);
-                    if (diagnosticsEnabled()) appliedInfo[identity]=projected;
-                    Log.Debug($"[EmergencyEvents][M07][BadgeProjectionApplied] Viewer={viewer.Id};Target={target.Id}");
+                    BadgeProjectionSnapshot projected=new BadgeProjectionSnapshot(target.CustomInfo ?? string.Empty, (int)target.InfoArea).Project(badge.Text,true,(int)PlayerInfoArea.CustomInfo);
+                    if (!appliedInfo.TryGetValue(identity, out BadgeProjectionSnapshot? prior)
+                        || prior.Text != projected.Text || prior.Mask != projected.Mask)
+                    {
+                        ApplyProjection(viewer,target,projected);
+                        appliedInfo[identity]=projected;
+                        if (diagnosticsEnabled()) Log.Debug($"[EmergencyEvents][M07][BadgeProjectionApplied] Viewer={viewer.Id};Target={target.Id}");
+                    }
                 }
                 catch (Exception exception)
                 {
+                    appliedInfo.Remove(identity);
                     Log.Warn($"[EmergencyEvents][M07][BadgeProjectionFailed] Viewer={viewer.Id};Target={target.Id};Reason={exception.GetType().Name}");
                 }
             }
@@ -173,21 +200,26 @@ public sealed class VariantBadgeService
 
         Player? viewer = GetPlayer(viewerId);
         Player? target = GetPlayer(targetId);
-        if (viewer is not null && viewer.IsConnected && target is not null && target.IsConnected)
+        if (viewer is not null && viewer.IsConnected && target is not null && target.IsConnected
+            && sessions.TryGetValue(identity, out var session) && ReferenceEquals(viewer, session.Viewer) && ReferenceEquals(target, session.Target))
         {
             try
             {
-                ApplyProjection(viewer, target, original);
+                ApplyProjection(viewer, target, new BadgeProjectionSnapshot(target.CustomInfo ?? string.Empty, (int)target.InfoArea));
                 Log.Debug($"[EmergencyEvents][M07][BadgeProjectionRestored] Viewer={viewerId};Target={targetId}");
             }
             catch (Exception exception)
             {
                 Log.Warn($"[EmergencyEvents][M07][BadgeCleanupFailed] Viewer={viewerId};Target={targetId};Reason={exception.GetType().Name}");
+                pendingRestores.Add(identity);
+                return;
             }
         }
 
         previousInfo.Remove(identity);
         appliedInfo.Remove(identity);
+        sessions.Remove(identity);
+        pendingRestores.Remove(identity);
     }
 
     private static Player? GetPlayer(int id) => Player.Enumerable.FirstOrDefault(player => player.Id == id);

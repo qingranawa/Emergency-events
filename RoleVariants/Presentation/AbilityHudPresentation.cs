@@ -67,7 +67,7 @@ public static class AbilityHudPresentation
     /// <summary>统一卡片按固定节奏刷新；不再在开局数秒后切换成另一套排版。</summary>
     public static bool ShouldRefresh(double now, double nextRefreshAt, bool force) => force || now >= nextRefreshAt;
 
-    public static string Build(PlayerVariantState state, double now, Func<ActiveAbilitySlot, string> describeSlot, IEnumerable<string> statuses)
+    public static string Build(PlayerVariantState state, double now, Func<ActiveAbilitySlot, string> describeSlot, IEnumerable<string> statuses, bool compact = false, Func<string, double?>? activeUntil = null, Func<string, string?>? unavailableReason = null)
     {
         RoleVariantDefinition definition = state.Definition;
         RoleHudProfile profile = ResolveProfile(definition);
@@ -78,9 +78,10 @@ public static class AbilityHudPresentation
         List<string> lines = new List<string>
         {
             $"<size=85%><b><color={profile.AccentColor}>[{Escape(profile.RoleLabel)}]</color></b></size> <size=135%><b><color=#FFFFFF>{Escape(GetTitle(definition))}</color></b></size>",
-            $"<size=90%><color=#D4DEE8>{Escape(profile.Tagline)}</color></size>",
+
         };
 
+        if (!compact) lines.Add($"<size=90%><color=#D4DEE8>{Escape(profile.Tagline)}</color></size>");
         string traits = string.IsNullOrWhiteSpace(profile.TraitSummary)
             ? string.Join(" · ", definition.PassiveAbilities.Select(ability => ability.DisplayName).Where(name => !string.IsNullOrWhiteSpace(name)))
             : profile.TraitSummary;
@@ -98,17 +99,22 @@ public static class AbilityHudPresentation
 
         foreach (ActiveAbilityDefinition ability in abilities)
         {
-            string status = TryTakeActiveStatus(ability.AbilityId, activeStatuses, out string activeStatus)
-                ? activeStatus
-                : Cooldown(state.CooldownRemaining(ability.AbilityId, now));
-            string statusColor = status == "就绪" || status.StartsWith("持续中", StringComparison.Ordinal)
-                ? "#79D9A8"
-                : "#F3C66A";
-            string description = CompactDescription(ability.ShortDescription);
+            double remaining = state.CooldownRemaining(ability.AbilityId, now);
+            double? until = activeUntil?.Invoke(ability.AbilityId);
+            bool hasAlias = TryTakeActiveStatus(ability.AbilityId, activeStatuses, out string aliasStatus);
+            string active = until.HasValue && until.Value > now ? $"生效中 {Math.Ceiling(until.Value - now):0}s" : hasAlias ? aliasStatus : string.Empty;
+            string? reason = unavailableReason?.Invoke(ability.AbilityId);
+            string key = describeSlot(ability.Slot) ?? string.Empty;
+            bool unavailable = key == "未绑定" || !string.IsNullOrWhiteSpace(reason);
+            string status = unavailable ? "不可用 · " + (key == "未绑定" ? "未绑定" : reason) : Cooldown(remaining);
+            if (unavailable && remaining > 0) status += " · " + Cooldown(remaining);
+            if (!string.IsNullOrEmpty(active)) status = active + " · " + status;
+            string statusColor = unavailable ? HudStyle.Muted : remaining > 0 ? HudStyle.Cooldown : HudStyle.Ready;
+            string description = compact ? string.Empty : CompactDescription(ability.ShortDescription);
             string descriptionText = string.IsNullOrWhiteSpace(description)
                 ? string.Empty
                 : $" <size=82%><color=#B8C4D0>{Escape(description)}</color></size>";
-            string slotLabel = FormatSlotLabel(ability.Slot, describeSlot(ability.Slot));
+            string slotLabel = FormatSlotLabel(ability.Slot, key);
             lines.Add($"<b>[{Escape(slotLabel)}] {Escape(ability.DisplayName)}</b> <color={statusColor}><b>{Escape(status)}</b></color>{descriptionText}");
         }
 
@@ -117,6 +123,7 @@ public static class AbilityHudPresentation
             string currentStatus = string.Join(" · ", activeStatuses.Select(CompactStatus));
             lines.Add($"<size=90%><b><color={profile.AccentColor}>当前状态</color></b> <color=#E5EBF1>{Escape(currentStatus)}</color></size>");
         }
+
 
         return string.Join("\n", lines);
     }
@@ -134,6 +141,9 @@ public static class AbilityHudPresentation
         "InventoryFull" => "背包已满", "HealthRequirement" => "生命值不足",
         "DoorUnavailable" or "DoorTargetUnavailable" or "NoTarget" => "当前没有有效目标",
         "VoiceRoutingUnavailable" => "当前广播不可用",
+        "ResearchItemPoolEmpty" or "ResearchItemUnavailable" => "研究物品不可用",
+        "ContainmentRoomUnavailable" or "RoomUnavailable" => "无可用房间",
+        "UnsupportedSurface" => "当前位置不可用",
         "UnsupportedByCurrentRole" => "当前角色不支持该效果",
         "AbilityRejected" => "条件不满足",
         "EffectUnavailable" or "ActivationFailed" => "技能未能生效：效果不可用",
@@ -263,10 +273,7 @@ public static class AbilityHudPresentation
             .Replace("等级 4 房间关灯次数仍受原生上限限制", "4级关灯次数受原版上限限制");
     }
 
-    private static string Escape(string value) => (value ?? string.Empty)
-        .Replace("&", "&amp;")
-        .Replace("<", "&lt;")
-        .Replace(">", "&gt;");
+    private static string Escape(string value) => HudStyle.Escape(value);
 
     private sealed class RoleHudProfile
     {

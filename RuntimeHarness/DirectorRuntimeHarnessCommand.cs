@@ -116,9 +116,9 @@ public sealed class DirectorRuntimeHarnessCommand : ICommand
         DirectorCycle? cycle = director.CurrentCycle;
         DateTime actualSpawnAt = timestamp.AddSeconds(17);
         bool prepared = cycle is not null && director.Advance(EventLifecycleState.Prepared, true);
-        bool started = cycle is not null && director.Advance(EventLifecycleState.Started, true, actualSpawnAt);
+        bool started = cycle is not null && director.TryStart(runtime.LastContext!, actualSpawnAt);
         bool committed = cycle?.SelectedSupport is not null
-            && director.Commit(cycle.SelectedSupport, DirectorSlot.Support, actualSpawnAt);
+            && director.Commit(cycle.SelectedSupport, DirectorSlot.Support, actualSpawnAt, runtime.LastContext);
         DateTime dueAt = director.Scheduler.SecondSlotDueAt ?? DateTime.MinValue;
         evidence.Add($"PERIODIC Cadence=0;Context={runtime.LastContext is not null};ProductionCycleCreated={periodicCreated};CreatedCycleCount={runtime.CreatedCycleCount}");
         evidence.Add($"SPECIAL POST_MAJOR_WAVE_Created={postCreated};MANUAL_RA_Created={manualCreated}");
@@ -131,9 +131,9 @@ public sealed class DirectorRuntimeHarnessCommand : ICommand
             randomSource: new SeededRandomSource(2005));
         DirectorCycle? onceCycle = runtime.LastContext is null ? null : onceDirector.SelectCycle(runtime.LastContext);
         bool oncePrepared = onceCycle is not null && onceDirector.Advance(EventLifecycleState.Prepared, true);
-        bool onceStarted = onceCycle is not null && onceDirector.Advance(EventLifecycleState.Started, true, actualSpawnAt);
+        bool onceStarted = onceCycle is not null && onceDirector.TryStart(runtime.LastContext!, actualSpawnAt);
         bool onceCommitted = onceCycle?.SelectedSupport is not null
-            && onceDirector.Commit(onceCycle.SelectedSupport, DirectorSlot.Support, actualSpawnAt);
+            && onceDirector.Commit(onceCycle.SelectedSupport, DirectorSlot.Support, actualSpawnAt, runtime.LastContext);
         DateTime onceDueAt = onceDirector.Scheduler.SecondSlotDueAt ?? DateTime.MinValue;
         DateTime earlyEvent2At = onceDueAt.AddSeconds(1);
         bool earlyEvent2 = oncePrepared && onceStarted && onceCommitted && onceDirector.TryBeginSecondSlot(earlyEvent2At);
@@ -189,10 +189,10 @@ public sealed class DirectorRuntimeHarnessCommand : ICommand
         lowRuntime.TryCreateExplicitCycle();
         DirectorCycle? lowCycle = lowDirector.CurrentCycle;
         lowDirector.Advance(EventLifecycleState.Prepared, true);
-        lowDirector.Advance(EventLifecycleState.Started, true, actualSpawnAt);
+        lowDirector.TryStart(lowRuntime.LastContext!, actualSpawnAt);
         if (lowCycle?.SelectedSupport is not null)
         {
-            lowDirector.Commit(lowCycle.SelectedSupport, DirectorSlot.Support, actualSpawnAt);
+            lowDirector.Commit(lowCycle.SelectedSupport, DirectorSlot.Support, actualSpawnAt, lowRuntime.LastContext);
         }
         DateTime lowDueAt = lowDirector.Scheduler.SecondSlotDueAt ?? DateTime.MinValue;
         bool suspended = lowRuntime.ObservePopulation(15);

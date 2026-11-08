@@ -1,5 +1,7 @@
 # Emergency Events - 任务身份矩阵
 
+> 同步说明：本矩阵保留身份分析与研究建议；具体流程、装备和事件状态以 [正式事件卡](EVENT_DESIGN.md) 为准。下方旧的目标物、节点或终端例子仅作为身份审查背景，不应视为现行玩法。
+
 > 2026-11-07 更新：`FOUNDATION_E11_SWEEP` 已从事件目录删除。下文 E11 相关条目及替换测试为历史分析，不表示保留该事件；其他单位和枪械不受影响。
 
 本文件回答“谁来，为什么是它”，用于后续事件内容审查。它不是 MTF 百科，也不是新的事件列表。
@@ -12,7 +14,7 @@
 
 仓库中的设定依据 只说明当前仓库怎样描述单位。EVENT_DESIGN §3.1/§3.2 有“原著定位”表，但本轮没有重查 SCP Wiki；这些条目只能称为“仓库记录”，不能视为本轮确认的原著事实。EVENT_DESIGN 未建立某组织的职责时写明这一点。所有单位的研究状态均为 NOT RESEARCHED（未研究）。
 
-本矩阵中的频率、复杂度、身份分和 SL 分是设计建议或初步审查，不是 M05 配置，也不构成最终 设定契合度、正典准确性 或 47 张事件卡的 KEEP/CUT 裁决。
+本矩阵中的频率、复杂度、身份分和 SL 分是设计建议或初步审查，不是 M05 配置，也不构成最终设定契合度、正典准确性或现行 45 张事件卡的 KEEP/CUT 裁决。
 
 分类：
 - 基金会标准响应：基金会通用设施响应基准。
@@ -633,7 +635,7 @@ DD-01 保留 CBRN 任务配置、暂停 `FOUNDATION_NU7_CBRN` 独立事件。此
 - 范围之外：无差别突袭；把任意敌人定为罪犯；单纯基金会资源争夺。
 - 主要行动：Investigate；次要行动：Identify、Capture、Recover。标志性机制：证据驱动的案件确认和执法门槛，不能只有终端计数。
 - 行动原则：先建立事实再限制目标；避免无证据拘捕；线索失效时重查；证据与目标移交后结束。
-- 部署 / 复杂度：SPECIALIST / COMPLEX。暂定使命身份辨识度：2/5；SCP:SL 整合度：3/5。普通枪手替换测试 YES：当前终端取证/抓捕可以被普通敌对小队模仿，缺案件授权/法律流程的独特交互。
+- 部署 / 复杂度：SPECIALIST / COMPLEX。暂定使命身份辨识度：2/5；SCP:SL 整合度：3/5。普通枪手替换测试 YES：现行区域调查及击杀取证需要进一步审查案件授权与执法特色。
 - Nearest Alternative Beta-1；Why UIU：UIU 应执法取证，Beta-1 是基金会内部反渗透。Custom Scenario Dependency MEDIUM；Can Natural SL Support PARTIAL。研究状态：NOT RESEARCHED（未研究）；R1–R7；额外问题：社区对 UIU 的游戏化是否强调执法、调查还是基金会侧协作？
 
 ### 混沌分裂者 — 组织总体身份
@@ -654,25 +656,24 @@ DD-01 保留 CBRN 任务配置、暂停 `FOUNDATION_NU7_CBRN` 独立事件。此
 
 - 分类：GOI 任务配置 · Chaos Insurgency。仓库中的设定依据：继承 Chaos 组织卡；当前仓库只提供该事件玩法，未建立组织级来源依据。
 - 事件：GOI_CHAOS_ALPHA_ASSAULT。使命身份说明：重型力量打破基金会防线，为人员/目标建立通过路线。
-- 自然部署触发条件：Surface/通道、基金会人员与门 [NATIVE_SL]；目标路线 [EVENT_DERIVED]。自然触发测试：MODERATE。
-- 主要使命：打开并维持一条达成混沌目标的通路。次要玩法动词 任务：压制防守；掩护撤出。
-- 范围之外：原版 Chaos wave 增员；只杀人不打开/控制路线。
-- 主要行动：Interdict；次要行动：Defend、Extract。标志性机制：攻破防线后为具体人员/资源建立路线，而非单纯胜负击杀。
-- 行动原则：优先突破目标路线；避免追击偏离路线；防线反制时集中火力；路线目标完成后撤出。
+- 自然部署触发条件：L3 响应等级和可攻击的基金会力量；Surface/通道、基金会人员与门 [NATIVE_SL]。自然触发测试：MODERATE。
+- 主要行动方向：攻击基金会武装，为 D 级人员打开撤离通道；重装压制、突击清理与医疗支援各有分工。
+- 事件模式：SpawnOnly。成员完成出生和初始装备发放后继续正常回合，没有独立路线目标、强制撤离或胜负判定。
+- 身份审查问题：这类额外刷新与原版 Chaos wave 的区分仍需评估；不能据此增加未在正文批准的任务。
 - 频率 / 复杂度：SPECIALIST / STANDARD；暂定使命身份辨识度：2/5；SCP:SL 整合度：4/5。普通枪手替换测试 YES：若仅“重装刷出并杀基金会”，普通枪手完全可替代。
 - Nearest Alternative Nu-7 Infantry；Why Chaos：其任务服务 Insurgency 的人员/资源通路，而 Nu-7 恢复基金会控制。Custom Scenario Dependency LOW；Can Natural SL Support YES。研究状态：NOT RESEARCHED（未研究）；R1–R7；额外问题：与原版 Chaos wave 相比应多出什么可观察目标？
 
 #### Chaos 任务配置: Sabotage Cell
 
 - 分类：GOI 任务配置 · Chaos Insurgency。仓库中的设定依据：继承 Chaos 组织卡；当前仓库只提供该事件玩法，未建立组织级来源依据。
-- 事件：GOI_CHAOS_SABOTAGE_CELL。使命身份说明：将设备带至具体设施点并安装，使目标设施功能受损。
-- 自然部署触发条件：Generator/Door/Intercom [NATIVE_SL]；设备安装与持有变化 [EVENT_DERIVED]。自然触发测试：MODERATE。
-- 主要使命：让指定设施节点失效。次要玩法动词 任务：保护装置；抢回被夺设备。
-- 范围之外：无后果的占点计时；普通重装突击；目标物不可见/不可抢夺。
-- 主要行动：Sabotage；次要行动：Hold、Recover。标志性机制：装置可以被敌方夺取/拆除，且改变真实设施状态。
-- 行动原则：优先安装在有战略价值的节点；避免将设备留在无关路线；被拆除则重新争夺或撤离；设施改变后结束。
-- 频率 / 复杂度：SPECIALIST / STANDARD；暂定使命身份辨识度：3/5；SCP:SL 整合度：4/5。普通枪手替换测试 PARTIALLY：安装目标可区分，但当前操作可被任一敌对小队复制。
-- Nearest Alternative GOC 设施 Assault；Why Chaos：任务应服务 Insurgency 对设施控制的持续削弱，而非单次核控行动。Custom Scenario Dependency LOW；Can Natural SL Support YES。研究状态：NOT RESEARCHED（未研究）；R1–R7；额外问题：安装结果能否真正改变门/发电机/广播状态并产生反制？
+- 事件：GOI_CHAOS_SABOTAGE_CELL。使命身份说明：成员分别破坏设施门，全员达标后触发地下断电。
+- 自然部署触发条件：可破坏设施门 [NATIVE_SL]；个人破坏进度和断电状态 [EVENT_DERIVED]。自然触发测试：MODERATE。
+- 主要使命：破坏设施并触发断电。次要行动：完成个人指标后单独撤离。
+- 范围之外：普通重装突击；本卡没有安装或争夺破坏装置的目标。
+- 主要行动：Sabotage、Extract。标志性机制：每人破坏两扇不同的门，全员达标后地下断电 90 秒。
+- 行动原则：分别完成个人指标，阻止对手干扰；个人达标后可撤离，断电触发时行动成功。
+- 频率 / 复杂度：SPECIALIST / STANDARD；暂定使命身份辨识度：3/5；SCP:SL 整合度：4/5。普通枪手替换测试 PARTIALLY：个人破门与全队断电目标可区分，但操作也可能被其他敌对小队复制。
+- Nearest Alternative GOC 设施 Assault；Why Chaos：本卡通过破门和地下断电削弱设施功能，而非控制核弹。Custom Scenario Dependency LOW；Can Natural SL Support YES。研究状态：NOT RESEARCHED（未研究）；R1–R7；额外问题：门禁计数和断电恢复能否可靠实现？
 
 ### GRU-P — 合同介入
 
@@ -749,7 +750,7 @@ DD-01 保留 CBRN 任务配置、暂停 `FOUNDATION_NU7_CBRN` 独立事件。此
 - Nu-7 Infantry：当前主要是清区域/守区域，E11 替换测试 YES。Nearest conflict：E11。Next question：规模、分区和战区控制是否改变玩家流程？
 - Nu-7 Heavy Support：当前主要是重武器/区域火力，E11 替换测试 YES。Nearest conflict：Sigma-9/E11。Next question：怎样呈现支援任务而非数值升级？
 - GOC 设施 Assault：Generic Gunmen YES；核控权/交战目标需成为组织特定任务。Nearest conflict：Chaos Alpha。Next question：GOC 与 Chaos 的 Warhead 目标语义有何不同？
-- UIU Investigation：当前可退化成普通小队找终端。Nearest conflict：Beta-1/GOC 评估。Next question：案件、证据和执法权限怎样可操作？
+- UIU Investigation：区域调查与击杀取证仍需体现执法身份。Nearest conflict：Beta-1/GOC 评估。Next question：违法条件、证据和执法权限怎样可操作？
 - Chaos Alpha Assault：若只剩重装杀敌即普通 Chaos wave。Nearest conflict：Nu-7 Infantry。Next question：人员/资源通路是否是实际胜利目标？
 - GRU-P Intervention：合同目标回收可被任意枪手替代。Nearest conflict：Delta-5。Next question：合同、交付方和目标选择的专属关系是什么？
 - 猩红之子仪式：当前守灯笼可通用于任意武装队，组织身份和仪式意义未建立。Nearest conflict：Serpent’s Hand/GOC Thaumaturgy。Next question：组织资料和可感知仪式如何支持其独立身份？
@@ -816,7 +817,7 @@ DD-01 保留 CBRN 任务配置、暂停 `FOUNDATION_NU7_CBRN` 独立事件。此
 - Design 经验：NOT RESEARCHED
 - 置信度：NOT RESEARCHED
 
-下一阶段应先做 MTF 使命身份 矩阵 的 研究，不把本文件的 PROVISIONAL 分数当定论。随后选少量样板卡验证单位身份和玩家流程，再进入 47 张卡内容审计。新单位/新 事件 ID 不在本阶段增加。
+下一阶段应先做 MTF 使命身份矩阵研究，不把本文件的 PROVISIONAL 分数当定论。随后选少量样板卡验证单位身份和玩家流程，再审查现行 45 张事件卡。
 
 职责边界：
 - MISSION_IDENTITY.md：谁来、为什么是它、专业边界和相邻单位差异。

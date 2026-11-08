@@ -1,5 +1,7 @@
 # Emergency Events — Phase 6.1 负责人决策确认
 
+> 2026-11-08 同步说明：本文保存各阶段的批准决定、依据与历史审查。现行事件流程及职位配置见 [正式事件卡](EVENT_DESIGN.md)；旧版 UIU 终端、混沌装置等玩法描述只反映当时方案。DD-02 的暂停开发决定仍然有效，4.4 的新设计不代表自动解除暂停或授权实现。历史上要求保留 47 个 ID 的审计范围不再是现行目录数量；当前目录为 45 个 ID。
+
 > 2026-11-07 负责人决定：删除 `FOUNDATION_E11_SWEEP` 事件。本文中与该事件有关的既有决定、比较和验证记录仅供历史追溯，不再构成事件候选或开发安排；其他决定不变。
 >
 > 2026-11-07 实现更新：已增加未接入生产的参与者预留纯逻辑基础；下文旧状态表保留当时的审查基线，当前能力和仍缺少的服务端接线见[事件包开发规范](../standards/EVENT_PACK_DEVELOPMENT.md#participantlease-与-spawncoordinator)。
@@ -36,7 +38,7 @@
 | GOI_UIU_INVESTIGATION | DESIGN BLOCKED | PARTIAL | DD-02 暂缓独立 事件；不批准具体 任务前提 或 Site-02 权限 |
 | CHAIN_FACILITY_BLACKOUT | GAMEPLAY COMPLETE / RESEARCH REVIEWED | PARTIAL | DD-05 批准 M05 事件配置；slot、并发与资源仲裁仍开放；样板正文未修改 |
 
-Phase 4 汇总了 40 个 研究问题：2 ANSWERED、26 PARTIALLY ANSWERED、2 CONFLICTING EVIDENCE、10 INSUFFICIENT EVIDENCE。证据索引记录 40 条材料；研究档案没有中文玩家体验的可用样本，也没有现代服务器的运营时长、满意度或失败率数据。五张 样板 都没有通过完整 研究门槛。详细材料见 [跨样板综合](../../research/phase4/CROSS_SAMPLE_SYNTHESIS.md)、[证据索引](../../research/phase4/EVIDENCE_INDEX.md) 及各自 [研究档案](../../research)。
+Phase 4 汇总了 40 个 研究问题：2 ANSWERED、26 PARTIALLY ANSWERED、2 CONFLICTING EVIDENCE、10 INSUFFICIENT EVIDENCE。证据索引记录 40 条材料；研究档案没有中文玩家体验的可用样本，也没有现代服务器的运营时长、满意度或失败率数据。五张 样板 都没有通过完整 研究门槛。详细材料见 [跨样板综合](../../FYI/phase4/CROSS_SAMPLE_SYNTHESIS.md)、[证据索引](../../FYI/phase4/EVIDENCE_INDEX.md) 及各自 [研究档案](../../research)。
 
 ### 1.2 Phase 5 风险对照
 
@@ -57,7 +59,7 @@ Phase 4 汇总了 40 个 研究问题：2 ANSWERED、26 PARTIALLY ANSWERED、2 C
 | R11 — E11 的 D-Class 处置口径冲突 | REDUCED + PENDING PROJECT DECISION | OWNER DECISION APPROVED; DESIGN INTEGRATION PARTIAL | DD-03 已批准 E11 不增加规则；正式卡旧表述留待 Phase 7 内容审计，不在本轮修改。 |
 | R12 — 正式胜负及 可选目标 边界 | PENDING PROJECT DECISION + RUNTIME | OWNER DECISION APPROVED; RUNTIME BLOCKED | DD-06 已批准常规 结果 边界；数据契约、Tutorial 生命周期和清理实现仍缺失。 |
 
-本 crosswalk 是状态映射，不会改写 Phase 5 样板 或正式事件卡。来源见 [Phase 5 样板 风险表](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md) 与 [Phase 4 风险 回访](../../research/phase4/CROSS_SAMPLE_SYNTHESIS.md)。
+本 crosswalk 是状态映射，不会改写 Phase 5 样板 或正式事件卡。来源见 [Phase 5 样板 风险表](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md) 与 [Phase 4 风险 回访](../../FYI/phase4/CROSS_SAMPLE_SYNTHESIS.md)。
 
 ### 1.3 当前代码边界
 
@@ -83,10 +85,10 @@ Phase 4 汇总了 40 个 研究问题：2 ANSWERED、26 PARTIALLY ANSWERED、2 C
 `FOUNDATION_NU7_CBRN` 应继续成为一张独立任务卡，改为 Nu-7 的共用任务配置，降为 Rare Scenario，还是暂停当前事件概念？这不决定是否保留 Nu-7 组织或其 CBRN 能力。
 
 **当前状态**\
-Phase 5 将当前 CBRN 卡标为 `RECONCEPT REQUIRED`，并判定当前概念验证失败；Phase 6.1 的独立事件管理状态为 `INDEPENDENT_EVENT_SUSPENDED`：独立使命与 Beta-7 重叠，低人数搬运不足以构成大规模武装行动，重装备不能单独产生身份。Nu-7 父级的设施级武装响应有仓库研究依据；Nu-7 CBRN 作为独立小队任务仍属 项目改编，尚无足够玩家/服务器先例支持。[Nu-7 研究档案](../../research/phase4/NU7_CBRN_RESEARCH.md) · [Beta-7 与 Nu-7 对比](../../research/phase4/CROSS_SAMPLE_SYNTHESIS.md#2-beta-7-vs-nu-7-cbrn-research-comparison) · [使命身份: Nu-7](MISSION_IDENTITY.md)
+Phase 5 将当前 CBRN 卡标为 `RECONCEPT REQUIRED`，并判定当前概念验证失败；Phase 6.1 的独立事件管理状态为 `INDEPENDENT_EVENT_SUSPENDED`：独立使命与 Beta-7 重叠，低人数搬运不足以构成大规模武装行动，重装备不能单独产生身份。Nu-7 父级的设施级武装响应有仓库研究依据；Nu-7 CBRN 作为独立小队任务仍属 项目改编，尚无足够玩家/服务器先例支持。[Nu-7 研究档案](../../FYI/phase4/NU7_CBRN_RESEARCH.md) · [Beta-7 与 Nu-7 对比](../../FYI/phase4/CROSS_SAMPLE_SYNTHESIS.md#2-beta-7-vs-nu-7-cbrn-research-comparison) · [使命身份: Nu-7](MISSION_IDENTITY.md)
 
 **证据依据**\
-`LORE-001` 将 Nu-7 描述为营级武装力量，包含 CBRN 排，并用于大型设施失联、全站突破、敌对渗透或灾难响应；同一资料也把 Beta-7 的生化/化学/放射危害处置写得很广。当前研究给出的 边界 是 `PARTIALLY SUPPORTED`，不是两张独立事件已被证明成立。`SL-005` 支持真实区域、门、电梯、出口和净化时间压力，但不支持预设路线时长。`SL-010` 支持拾取物可移动/丢弃，却没有任务序号、藏匿防护或找回账本。Phase 4 对两人运输玩法和目标频率都为证据不足。[LORE-001 / SL-005 / SL-010](../../research/phase4/EVIDENCE_INDEX.md) · [Nu-7 Q3/Q6/Q8](../../research/phase4/NU7_CBRN_RESEARCH.md#8-research-question-resolution)
+`LORE-001` 将 Nu-7 描述为营级武装力量，包含 CBRN 排，并用于大型设施失联、全站突破、敌对渗透或灾难响应；同一资料也把 Beta-7 的生化/化学/放射危害处置写得很广。当前研究给出的 边界 是 `PARTIALLY SUPPORTED`，不是两张独立事件已被证明成立。`SL-005` 支持真实区域、门、电梯、出口和净化时间压力，但不支持预设路线时长。`SL-010` 支持拾取物可移动/丢弃，却没有任务序号、藏匿防护或找回账本。Phase 4 对两人运输玩法和目标频率都为证据不足。[LORE-001 / SL-005 / SL-010](../../FYI/phase4/EVIDENCE_INDEX.md) · [Nu-7 Q3/Q6/Q8](../../FYI/phase4/NU7_CBRN_RESEARCH.md#8-research-question-resolution)
 
 ### 候选方案与比较
 
@@ -121,10 +123,10 @@ B — 保留 Nu-7 CBRN 作为 Nu-7 体系内的 任务配置；暂停当前独�
 项目是否愿意设定一个明确的 项目改编，说明 UIU 为什么能进入 Site-02、被允许接触哪些信息/物件，以及 Foundation 如何合作或拒绝？若不愿意，该卡应暂停。
 
 **当前状态**\
-`GOI_UIU_INVESTIGATION` 的 Phase 5 状态仍为 `DESIGN BLOCKED`，Phase 6.1 管理状态改为 `DESIGN_DEFERRED`。Phase 5 提出的“一次性、限范围基金会联合调查邀请”是候选 项目改编，不是已批准世界事实。当前没有证据说明 UIU 默认有 Site-02 管辖、搜查、扣押、审讯或拘留权限；Tutorial 自定义阵营的 回合 End 和生命周期也未确认。[UIU 研究档案](../../research/phase4/UIU_INVESTIGATION_RESEARCH.md) · [使命身份: UIU](MISSION_IDENTITY.md)
+`GOI_UIU_INVESTIGATION` 的 Phase 5 状态仍为 `DESIGN BLOCKED`，Phase 6.1 管理状态改为 `DESIGN_DEFERRED`。Phase 5 提出的“一次性、限范围基金会联合调查邀请”是候选 项目改编，不是已批准世界事实。当前没有证据说明 UIU 默认有 Site-02 管辖、搜查、扣押、审讯或拘留权限；Tutorial 自定义阵营的 回合 End 和生命周期也未确认。[UIU 研究档案](../../FYI/phase4/UIU_INVESTIGATION_RESEARCH.md) · [使命身份: UIU](MISSION_IDENTITY.md)
 
 **证据依据**\
-`LORE-002` 支持 UIU 是 FBI 下处理异常/超常案件的机构；`LORE-003..004` 给出个别跨组织合作与管辖案例，不能推出对 Site-02 的普遍授权。`TECH-009` 只是已弃用的 UIU 替代 NTF 刷新插件，不是调查玩法先例。`SL-010..011` 表明物品可转移而 Workstation 是武器配件台，不是原生案件终端。现样板 普通枪手替换测试 为 `PARTIALLY`。[证据索引](../../research/phase4/EVIDENCE_INDEX.md#lore-002-uiu-原始机构身份) · [UIU findings](../../research/phase4/UIU_INVESTIGATION_RESEARCH.md#9-design-findings)
+`LORE-002` 支持 UIU 是 FBI 下处理异常/超常案件的机构；`LORE-003..004` 给出个别跨组织合作与管辖案例，不能推出对 Site-02 的普遍授权。`TECH-009` 只是已弃用的 UIU 替代 NTF 刷新插件，不是调查玩法先例。`SL-010..011` 表明物品可转移而 Workstation 是武器配件台，不是原生案件终端。现样板 普通枪手替换测试 为 `PARTIALLY`。[证据索引](../../FYI/phase4/EVIDENCE_INDEX.md#lore-002-uiu-原始机构身份) · [UIU findings](../../FYI/phase4/UIU_INVESTIGATION_RESEARCH.md#9-design-findings)
 
 ### 候选方案与比较
 
@@ -162,7 +164,7 @@ D-Class 是否属于 `FOUNDATION_E11_SWEEP` 的事件目标？如果需要跨回
 正式卡把“处理 D-Class”列作玩家目标，同时还要求协助 Scientists 撤离，且关系/攻击规则对待救援人员另有说明；Phase 5 样板 讲的是愿意接应的 Foundation personnel，并没有把 Class-D 明确纳入，也没有区分 Scientists、Guards、Foundation personnel 与 Class-D。故当前是文档口径冲突，不能由事件实现者自行补齐。
 
 **证据依据**\
-`LORE-001` 支持 E11 在标准协议失效、多重收容失效时响应，不足以决定其在 EE 中如何处置 D-Class。E11 研究档案 明确把 Q5 归为 `DESIGN DECISION`：来源没有建立一般 D-Class 保管权 职责，服务器政策也可能不同。`SL-004` 可支撑原版 MTF 进入设施、对抗 SCP/敌对威胁并协助疏散的基本回合语境，但不要求 E11 加一个 D-Class 目标。`SL-014` 提醒不能把该目标默认为改写胜负规则。[E11 研究档案 Q5](../../research/phase4/E11_SWEEP_RESEARCH.md#8-research-question-resolution) · [LORE-001 / SL-004 / SL-014](../../research/phase4/EVIDENCE_INDEX.md)
+`LORE-001` 支持 E11 在标准协议失效、多重收容失效时响应，不足以决定其在 EE 中如何处置 D-Class。E11 研究档案 明确把 Q5 归为 `DESIGN DECISION`：来源没有建立一般 D-Class 保管权 职责，服务器政策也可能不同。`SL-004` 可支撑原版 MTF 进入设施、对抗 SCP/敌对威胁并协助疏散的基本回合语境，但不要求 E11 加一个 D-Class 目标。`SL-014` 提醒不能把该目标默认为改写胜负规则。[E11 研究档案 Q5](../../FYI/phase4/E11_SWEEP_RESEARCH.md#8-research-question-resolution) · [LORE-001 / SL-004 / SL-014](../../FYI/phase4/EVIDENCE_INDEX.md)
 
 ### 候选方案与比较
 
@@ -204,7 +206,7 @@ A — `FOUNDATION_E11_SWEEP` 不新增 D-Class 专属处置规则，不改变原
 Phase 5 已规定只有环境危害事实成立时，才可能执行完整 Beta-7 hazard mission；它没有授权 事件包 重算 M04，也没有冻结 Professional Response 的 source 资格。[BioCrisisDetector.cs](../../../Crisis/Detectors/BioCrisisDetector.cs#L18-L32) · [EventEligibilityService.cs](../../../Director/EventEligibilityService.cs#L53-L117) · [Beta-7 样板](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md) · [R04](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md#12-项-risk-的处理状态)
 
 **证据依据**\
-`SL-008/009` 将原版 049/049-2 角色威胁与插件环境危害分开；`LORE-001` 支持 Beta-7 的广泛 CBRN hazard 收容/清理，但不让 Beta-7 变成 049 专属队。Beta-7 Q1/Q7 已答复事实分离；Q2/Q3/Q4/Q6 的到场窗口/互动体验/专业资格仍有未解决部分。`M07` 已有 `Biohazard`、`Contamination`、`Cleanseable` tags 和 Cleanse contract，但 M05 context 没有这些 WorldEffect facts，事件包 也没有公共注册入口。[Beta-7 研究档案](../../research/phase4/BETA7_BIO_RESEARCH.md) · [SL-008/009、LORE-001](../../research/phase4/EVIDENCE_INDEX.md)
+`SL-008/009` 将原版 049/049-2 角色威胁与插件环境危害分开；`LORE-001` 支持 Beta-7 的广泛 CBRN hazard 收容/清理，但不让 Beta-7 变成 049 专属队。Beta-7 Q1/Q7 已答复事实分离；Q2/Q3/Q4/Q6 的到场窗口/互动体验/专业资格仍有未解决部分。`M07` 已有 `Biohazard`、`Contamination`、`Cleanseable` tags 和 Cleanse contract，但 M05 context 没有这些 WorldEffect facts，事件包 也没有公共注册入口。[Beta-7 研究档案](../../FYI/phase4/BETA7_BIO_RESEARCH.md) · [SL-008/009、LORE-001](../../FYI/phase4/EVIDENCE_INDEX.md)
 
 ### 候选方案与比较
 
@@ -250,7 +252,7 @@ C — 以声明式 任务 Eligibility 区分 M04 Crisis BIO、Role Threat、独�
 Phase 5 把 Blackout 改为有界、局部、可忽略的环境事故：不需要专属参与者，不要求全服响应，不把 Generator 当普通供电修复，也不自动成功。研究支持 `Generator=079 recontainment chain`，并记录 SCP-079 已有原生灯光/门控制；社区对黑暗好坏的材料相互冲突且大多版本较旧。当前 M05 没有 `Incident` enum，也没有独立于 Support/NonSupport 的自由调度入口。
 
 **证据依据**\
-`SL-006` 直接确认 Emergency Power Station/Generator 属于 079 收容流程；`SL-007` 说明 079 自身有 blackout/door control；`SL-012` 声明门机制页可能过时。`COMM-006..008` 的黑暗体验正反并存、版本敏感。`TECH-003/004` 只证明旧插件改过灯/门或全局 Blackout，不证明当前安全或好玩。Cross-sample synthesis 推荐“环境 Incident + 可选响应”是设计推论，不是已实现的 M05 类型。[Blackout 研究档案](../../research/phase4/FACILITY_BLACKOUT_RESEARCH.md) · [EventDefinition / enums](../../../Director/EventDefinition.cs#L17-L93) · [M05 事件 #2](../../current/RUNTIME_CONTRACTS.md#m05-director-contract)
+`SL-006` 直接确认 Emergency Power Station/Generator 属于 079 收容流程；`SL-007` 说明 079 自身有 blackout/door control；`SL-012` 声明门机制页可能过时。`COMM-006..008` 的黑暗体验正反并存、版本敏感。`TECH-003/004` 只证明旧插件改过灯/门或全局 Blackout，不证明当前安全或好玩。Cross-sample synthesis 推荐“环境 Incident + 可选响应”是设计推论，不是已实现的 M05 类型。[Blackout 研究档案](../../FYI/phase4/FACILITY_BLACKOUT_RESEARCH.md) · [EventDefinition / enums](../../../Director/EventDefinition.cs#L17-L93) · [M05 事件 #2](../../current/RUNTIME_CONTRACTS.md#m05-director-contract)
 
 ### 候选方案与比较
 
@@ -291,10 +293,10 @@ A — `CHAIN_FACILITY_BLACKOUT` 继续按 M05 事件生命周期管理；设施 
 目标 success/failure、事件 lifecycle、参与者状态和原版 回合 Victory/回合 End 之间，采用什么默认边界？哪些特殊场景若要影响 回合 End/Winner，必须另行批准？
 
 **当前状态**\
-M05 的生命周期包含 `Started/Committed/Failed/RolledBack/Completed` 等 Director 状态；它不是事件 目标 成功/失败 的全套语义。`EventDefinition` 没有 事件 结果 或 Winner 字段。原版 回合 End/Winner 按原生队伍和状态运行；Tutorial 是 unused/custom 用途，其 回合 End、Faction、Winner 边界未由当前 事件包 接口证明。当前 47 卡内容包含胜负/失败描述，不表示 事件包 已可改原版结局。[EventLifecycleState](../../../Director/EventEnums.cs#L48-L62) · [EventDefinition.cs](../../../Director/EventDefinition.cs#L69-L95) · [Tutorial contract](../standards/EVENT_PACK_DEVELOPMENT.md#tutorial-event-participants-and-round-ending) · [SL-013/014](../../research/phase4/EVIDENCE_INDEX.md#sl-013-tutorial-当前不是常规刷新职业)
+M05 的生命周期包含 `Started/Committed/Failed/RolledBack/Completed` 等 Director 状态；它不是事件 目标 成功/失败 的全套语义。`EventDefinition` 没有 事件 结果 或 Winner 字段。原版 回合 End/Winner 按原生队伍和状态运行；Tutorial 是 unused/custom 用途，其 回合 End、Faction、Winner 边界未由当前 事件包 接口证明。当前 47 卡内容包含胜负/失败描述，不表示 事件包 已可改原版结局。[EventLifecycleState](../../../Director/EventEnums.cs#L48-L62) · [EventDefinition.cs](../../../Director/EventDefinition.cs#L69-L95) · [Tutorial contract](../standards/EVENT_PACK_DEVELOPMENT.md#tutorial-event-participants-and-round-ending) · [SL-013/014](../../FYI/phase4/EVIDENCE_INDEX.md#sl-013-tutorial-当前不是常规刷新职业)
 
 **证据依据**\
-`SL-014` 记录原版结束与胜负条件；`SL-013` 说明 Tutorial 不是普通阵营，并且公开材料没有确认自定义阵营如何影响 回合 End。`TECH-007` 是强行改变胜利/核弹的插件实现先例，不是推荐实践。Phase 4 的 E11 Q6 为“不改变原版 respawn/winner”；R12 被归类为 Project + 运行时 决定。[E11 研究档案](../../research/phase4/E11_SWEEP_RESEARCH.md#8-research-question-resolution) · [Cross-样板 R12](../../research/phase4/CROSS_SAMPLE_SYNTHESIS.md#11-initial-12-risk-回访)
+`SL-014` 记录原版结束与胜负条件；`SL-013` 说明 Tutorial 不是普通阵营，并且公开材料没有确认自定义阵营如何影响 回合 End。`TECH-007` 是强行改变胜利/核弹的插件实现先例，不是推荐实践。Phase 4 的 E11 Q6 为“不改变原版 respawn/winner”；R12 被归类为 Project + 运行时 决定。[E11 研究档案](../../FYI/phase4/E11_SWEEP_RESEARCH.md#8-research-question-resolution) · [Cross-样板 R12](../../FYI/phase4/CROSS_SAMPLE_SYNTHESIS.md#11-initial-12-risk-回访)
 
 ### 候选方案与比较
 

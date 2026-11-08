@@ -31,7 +31,7 @@
 
 没有取得目标服务器近期、完整且未剪辑的整局录像，也没有项目服务器回放或行为遥测。本轮不声称做过现场体验或游戏内验证。社区讨论只用于定位争议，不用于计算发生率。所有插件侧建议均需 API 检查、地图核验与真实对局验证。
 
-主要项目基线见 [ARCHITECTURE.md](../../current/ARCHITECTURE.md)、[RUNTIME_CONTRACTS.md](../../current/RUNTIME_CONTRACTS.md)、[Phase 8 研究](../phase8/PHASE9_DESIGN_INPUTS.md) 与 [现有联合设计提案](../../FYI/phase9/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md)。提案文件是既有未批准文档，本轮未修改。
+主要项目基线见 [ARCHITECTURE.md](../../../current/ARCHITECTURE.md)、[RUNTIME_CONTRACTS.md](../../../current/RUNTIME_CONTRACTS.md)、[Phase 8 研究](../../phase8/PHASE9_DESIGN_INPUTS.md) 与 [现有联合设计提案](../PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md)。提案文件是既有未批准文档，本轮未修改。
 
 **边界冲突记录：**既有未批准联合提案曾建议将 Eta-10 光学方案作为优先方向；Phase 9 当前明确要求 Eta-10 继续暂停（包括光学隔离），本轮研究以当前明确边界为准，不沿用该推荐、不重开设计，也未改写既有提案文件。
 

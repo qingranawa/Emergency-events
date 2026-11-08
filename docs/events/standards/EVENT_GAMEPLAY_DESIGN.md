@@ -1,10 +1,10 @@
-# 事件玩法设计规则
+# Emergency Events — 事件玩法设计规则
 
 本规范定义一个事件何时达到可审查、可调研、可映射运行时的设计状态。适用于 Foundation/MTF、GOI、System Incident、目标 事件、Chain Scenario 与 Rare Scenario；若某字段对事件不适用，填写 `N/A` 和理由，不能静默省略。
 
 它审查的是玩家在一局 SCP:SL 中经历的事件。`L3`、`BIO`、`Target=4`、`MTF_SURFACE`、`E11-SR`、`Timer=60`、`WorldEffect` 和 `Cleanup` 属于 运行时规格。参数齐全不等于玩法完整；能被 API 实现也不等于值得加入。
 
-单位使命与“为什么是它”由 [MISSION_IDENTITY](../catalog/MISSION_IDENTITY.md) 定义；本规范回答事件设计如何完整、可玩、可审查。后续样板事件、社区/服务器/原著调研与 47 张事件复审都应同时使用两者。本轮不为现有事件打分或裁决。
+单位使命与“为什么是它”由 [MISSION_IDENTITY](../catalog/MISSION_IDENTITY.md) 定义；本规范回答事件设计如何完整、可玩、可审查。后续样板事件、社区/服务器/原著调研与现行 45 张事件复审都应同时使用两者。本规范不为现有事件打分或裁决。
 
 五张旧版规则验证样板见 [EVENT_GAMEPLAY_SAMPLES](../../FYI/samples/EVENT_GAMEPLAY_SAMPLES.md)，仅供历史参考，不构成现行设计要求。
 
@@ -333,7 +333,7 @@ Gate D 不重新设计玩法。发现 API/字段不能表达需求时，回到�
 | `CUT` | 缺乏 SL 联系、适用的原著联系或玩家玩法价值，且没有可接受的重做方向 |
 | `PENDING` | 证据或审核缺失，尚不能裁决 |
 
-结论 是内容审查结果，不是 M05 `Category`、`Source`、`ProductionReady` 或代码注册标志。多个 结论 都需附理由和审查人/日期；本轮不对 47 张卡作 结论。
+结论 是内容审查结果，不是 M05 `Category`、`Source`、`ProductionReady` 或代码注册标志。多个 结论 都需附理由和审查人/日期；本规范不对现行 45 张卡作结论。
 
 ## 8. 运行时规格 分层模板
 
@@ -385,4 +385,4 @@ Known risks / unresolved contract:
 
 ## 9. 规范维护
 
-事件 Design Rules 只定义设计审查标准。47 张事件的玩家流程由 [EVENT_DESIGN](../catalog/EVENT_DESIGN.md) 管理，逐卡运行时映射由 [EVENT_TECHNICAL_SPEC](../catalog/EVENT_TECHNICAL_SPEC.md) 管理；运行接线、owner 与公共架构由 [EVENT_PACK_DEVELOPMENT](EVENT_PACK_DEVELOPMENT.md)、[ARCHITECTURE](../../current/ARCHITECTURE.md) 和 [RUNTIME_CONTRACTS](../../current/RUNTIME_CONTRACTS.md) 管理。更新规范不得暗中改动既有事件玩法或生产代码。
+事件 Design Rules 只定义设计审查标准。现行 45 张事件的玩家流程由 [EVENT_DESIGN](../catalog/EVENT_DESIGN.md) 管理，逐卡运行时映射由 [EVENT_TECHNICAL_SPEC](../catalog/EVENT_TECHNICAL_SPEC.md) 管理；运行接线、owner 与公共架构由 [EVENT_PACK_DEVELOPMENT](EVENT_PACK_DEVELOPMENT.md)、[ARCHITECTURE](../../current/ARCHITECTURE.md) 和 [RUNTIME_CONTRACTS](../../current/RUNTIME_CONTRACTS.md) 管理。更新规范不得暗中改动既有事件玩法或生产代码。

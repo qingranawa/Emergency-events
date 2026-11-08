@@ -10,6 +10,7 @@
 |---|---|---|
 | 插件现在实现了什么 | [当前文档索引](current/README.md)、[模块索引](current/modules/README.md) | 按模块说明现有行为、配置和验证边界；实际实现仍以源码为准。 |
 | 事件有哪些、怎么玩 | [正式事件目录](events/catalog/EVENT_DESIGN.md) | 汇总现有 45 张事件设计卡；它们还没有注册为生产事件。 |
+| 事件设计进度及待解决问题 | [事件设计续办记录](events/EVENT_DESIGN_HANDOFF.md)、[待解决问题](current/OPEN_BALANCE_ISSUES.md#balance-003事件设计中的规则与地点待明确) | GOI 二次设计已完成，下一阶段开展 MTF 二次设计；及时解决已记录的规则与地点歧义。 |
 | 某个事件如何接入代码 | [事件技术规格](events/catalog/EVENT_TECHNICAL_SPEC.md)、[事件包开发规范](events/standards/EVENT_PACK_DEVELOPMENT.md) | 前者记录逐卡字段，后者说明开发约束与尚缺的运行时契约。 |
 | 已批准什么、还有什么没定 | [负责人决定](events/catalog/EVENT_DESIGN_DECISIONS.md)、[路线图](current/ROADMAP.md)、[未来计划](plans/README.md) | 区分已批准的设计边界、待决问题和未来方向。 |
 | 为什么提出某个设计 | [研究档案](research/README.md)、[FYI 历史资料](FYI/README.md) | 查来源与历史背景；FYI 内容仅供参考，不作为现行设计或实施依据。 |
@@ -19,14 +20,14 @@
 
 | 目录 | 用途 | 文件数 |
 |---|---|---:|
-| `current/` | 当前架构、运行时契约、模块、测试与平衡 | 21 |
+| `current/` | 当前架构、运行时契约、模块、测试与平衡 | 23 |
 | `events/` | 正式事件目录、设计规范和续办记录 | 9 |
 | `plans/` | 未来工作方向 | 1 |
-| `research/` | 研究方法、资料来源、阶段分析和模拟数据 | 34 |
+| `research/` | 研究方法与研究索引 | 2 |
 | `archive/` | 历史设计快照与审计记录 | 4 |
-| `FYI/` | 旧事件草稿与样板，仅供参考 | 20 |
+| `FYI/` | 历史研究、模拟数据、事件草稿与样板，仅供参考 | 52 |
 
-以上加上本索引共 90 个文件，数量为 2026-11-07 的工作区盘点；研究目录中的 CSV 也是文件。历史资料中涉及原有 47 张卡的数字表示当时的范围；E11 事件已从现行目录删除。
+以上加上本索引共 92 个文件，数量为 2026-11-08 的工作区盘点；历史研究中的 CSV 也是文件。历史资料中涉及原有 47 张卡的数字表示当时的范围；E11 和 UIU 生物混合体突袭已从现行目录删除。
 
 ## 快速入口
 
@@ -36,7 +37,7 @@
 | 45 张正式事件卡、DD-01～07、事件设计标准 | [事件文档索引](events/README.md) |
 | M01–M07 模块技术规格 | [模块文档索引](current/modules/README.md) |
 | 未来开发计划 | [未来开发计划](plans/README.md)（待确认） |
-| Phase 1、4、8、9 研究及研究方法 | [研究档案索引](research/README.md) |
+| 研究方法与历史研究 | [研究索引](research/README.md)、[FYI 历史资料](FYI/README.md) |
 | Phase 7 / 7.5 历史审计 | [历史档案索引](archive/README.md) |
 | FYI：Phase 9 历史草稿、提案和审查 | [Phase 9 工作索引](FYI/phase9/README.md) |
 
@@ -54,7 +55,7 @@
 | [current/API_REFERENCE.md](current/API_REFERENCE.md) | 当前公开 API、类型与字段 |
 | [current/TESTING.md](current/TESTING.md) | 验证方法、命令与证据边界 |
 | [current/ROADMAP.md](current/ROADMAP.md) | 待办、延期与待决事项 |
-| [current/OPEN_BALANCE_ISSUES.md](current/OPEN_BALANCE_ISSUES.md) | 待审平衡问题 |
+| [current/OPEN_BALANCE_ISSUES.md](current/OPEN_BALANCE_ISSUES.md) | 待审平衡问题、事件设计与地点歧义 |
 | [current/BALANCE_TELEMETRY.md](current/BALANCE_TELEMETRY.md) | 平衡遥测格式与用途 |
 | [current/O4_PANEL.md](current/O4_PANEL.md) | O4 面板实现与使用说明 |
 | [current/modules/README.md](current/modules/README.md) | M01–M07 模块技术文档索引 |
@@ -81,6 +82,7 @@
 | 文件 | 内容 |
 |---|---|
 | [events/README.md](events/README.md) | 事件设计与决定索引，说明正式卡、技术规格与其他设计材料的权威边界 |
+| [events/EVENT_DESIGN_HANDOFF.md](events/EVENT_DESIGN_HANDOFF.md) | GOI 和 MTF 二次设计进度、续办事项 |
 | [events/catalog/EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) | 45 张正式事件卡、玩法时间线、人数装备及待审边界 |
 | [events/catalog/EVENT_TECHNICAL_SPEC.md](events/catalog/EVENT_TECHNICAL_SPEC.md) | 共通与逐卡技术规格、CASSIE 原文、运行和清理字段 |
 | [events/catalog/EVENT_DESIGN_DECISIONS.md](events/catalog/EVENT_DESIGN_DECISIONS.md) | DD-01～07 负责人批准决定 |
@@ -113,44 +115,44 @@
 | [FYI/phase9/v2/GOI_SERPENTS_HAND_RESCUE.md](FYI/phase9/v2/GOI_SERPENTS_HAND_RESCUE.md) | 蛇之手救援草稿 |
 | [FYI/phase9/v2/SYSTEM_ARI_LIGHTS.md](FYI/phase9/v2/SYSTEM_ARI_LIGHTS.md) | ARI 局部灯光异常提案 |
 
-### 研究方法与阶段资料
+### 研究方法与历史阶段资料
 
 | 文件 | 内容 |
 |---|---|
 | [research/README.md](research/README.md) | 研究档案总索引与阶段边界 |
 | [research/RESEARCH_PROTOCOL.md](research/RESEARCH_PROTOCOL.md) | 来源、证据、冲突与结论记录方法 |
-| [research/phase1/BALANCE_ANALYSIS_PHASE1.md](research/phase1/BALANCE_ANALYSIS_PHASE1.md) | Phase 1 离线平衡模拟分析 |
-| [research/phase1/fdi-fixed-scenarios.csv](research/phase1/fdi-fixed-scenarios.csv) | 固定情境模拟数据 |
-| [research/phase1/fdi-recovery-sweep.csv](research/phase1/fdi-recovery-sweep.csv) | 恢复参数扫描数据 |
-| [research/phase1/distribution-summary.csv](research/phase1/distribution-summary.csv) | 模拟分布汇总数据 |
-| [research/phase4/EVIDENCE_INDEX.md](research/phase4/EVIDENCE_INDEX.md) | Phase 4 证据索引 |
-| [research/phase4/QUERY_LOG.md](research/phase4/QUERY_LOG.md) | Phase 4 查询记录 |
-| [research/phase4/CROSS_SAMPLE_SYNTHESIS.md](research/phase4/CROSS_SAMPLE_SYNTHESIS.md) | 五张样板的跨事件综合分析 |
-| [research/phase4/E11_SWEEP_RESEARCH.md](research/phase4/E11_SWEEP_RESEARCH.md) | E11 清扫研究 |
-| [research/phase4/BETA7_BIO_RESEARCH.md](research/phase4/BETA7_BIO_RESEARCH.md) | Beta-7 生物危害研究 |
-| [research/phase4/NU7_CBRN_RESEARCH.md](research/phase4/NU7_CBRN_RESEARCH.md) | Nu-7 CBRN 研究 |
-| [research/phase4/UIU_INVESTIGATION_RESEARCH.md](research/phase4/UIU_INVESTIGATION_RESEARCH.md) | UIU 调查研究 |
-| [research/phase4/FACILITY_BLACKOUT_RESEARCH.md](research/phase4/FACILITY_BLACKOUT_RESEARCH.md) | 设施黑障研究 |
-| [research/phase8/EVIDENCE_INDEX.md](research/phase8/EVIDENCE_INDEX.md) | Phase 8 证据索引 |
-| [research/phase8/QUERY_LOG.md](research/phase8/QUERY_LOG.md) | Phase 8 查询记录 |
-| [research/phase8/EVENT_RESEARCH_MATRIX.md](research/phase8/EVENT_RESEARCH_MATRIX.md) | 47 张事件的研究矩阵 |
-| [research/phase8/CROSS_EVENT_FINDINGS.md](research/phase8/CROSS_EVENT_FINDINGS.md) | 跨事件研究发现 |
-| [research/phase8/RESEARCH_GAPS.md](research/phase8/RESEARCH_GAPS.md) | 研究缺口与待核实问题 |
-| [research/phase8/PHASE9_DESIGN_INPUTS.md](research/phase8/PHASE9_DESIGN_INPUTS.md) | Phase 8 对 Phase 9 的设计输入 |
-| [research/phase8/MTF_GOI_LORE.md](research/phase8/MTF_GOI_LORE.md) | MTF / GOI 设定资料与来源边界 |
-| [research/phase8/COMMUNITY_SERVER_GAMEPLAY.md](research/phase8/COMMUNITY_SERVER_GAMEPLAY.md) | 社区服务器玩法材料 |
-| [research/phase8/FACILITY_SYSTEM_EVENTS.md](research/phase8/FACILITY_SYSTEM_EVENTS.md) | 设施系统事件研究 |
-| [research/phase8/RARE_HIGH_CONCEPT.md](research/phase8/RARE_HIGH_CONCEPT.md) | 低频高概念事件研究 |
-| [research/phase9/README.md](research/phase9/README.md) | Phase 9 联合研究索引与证据限制 |
-| [research/phase9/SCP_SL_ROUND_LOOP.md](research/phase9/SCP_SL_ROUND_LOOP.md) | SCP:SL 回合与设施流程研究 |
-| [research/phase9/MTF_MISSION_AND_SKILL_RESEARCH.md](research/phase9/MTF_MISSION_AND_SKILL_RESEARCH.md) | MTF 使命与专业技能研究 |
-| [research/phase9/CROSS_GAME_MECHANIC_TRANSLATION.md](research/phase9/CROSS_GAME_MECHANIC_TRANSLATION.md) | 跨游戏机制转译研究 |
-| [research/phase9/LOCKDOWN_RESPONSE_AND_TEMPO.md](research/phase9/LOCKDOWN_RESPONSE_AND_TEMPO.md) | 封锁响应与游戏节奏研究 |
-| [research/phase9/SITE02_RESPONSE_MODEL_AND_PACING.md](research/phase9/SITE02_RESPONSE_MODEL_AND_PACING.md) | Site-02 响应模型与节奏研究 |
-| [research/phase9/GAME_AND_PLUGIN_CASE_STUDIES.md](research/phase9/GAME_AND_PLUGIN_CASE_STUDIES.md) | 游戏与插件案例研究 |
-| [research/phase9/LICENSE_RISK_REGISTER.md](research/phase9/LICENSE_RISK_REGISTER.md) | 许可证风险登记 |
-| [research/phase9/WAVE_INPUTS.md](research/phase9/WAVE_INPUTS.md) | 后续 Wave 研究输入 |
-| [research/phase9/V1_MTF_ROSTER_REVIEW.md](research/phase9/V1_MTF_ROSTER_REVIEW.md) | V1 MTF 阵容精简审查建议；不替负责人批准最终名单 |
+| [FYI/phase1/BALANCE_ANALYSIS_PHASE1.md](FYI/phase1/BALANCE_ANALYSIS_PHASE1.md) | Phase 1 离线平衡模拟分析 |
+| [FYI/phase1/fdi-fixed-scenarios.csv](FYI/phase1/fdi-fixed-scenarios.csv) | 固定情境模拟数据 |
+| [FYI/phase1/fdi-recovery-sweep.csv](FYI/phase1/fdi-recovery-sweep.csv) | 恢复参数扫描数据 |
+| [FYI/phase1/distribution-summary.csv](FYI/phase1/distribution-summary.csv) | 模拟分布汇总数据 |
+| [FYI/phase4/EVIDENCE_INDEX.md](FYI/phase4/EVIDENCE_INDEX.md) | Phase 4 证据索引 |
+| [FYI/phase4/QUERY_LOG.md](FYI/phase4/QUERY_LOG.md) | Phase 4 查询记录 |
+| [FYI/phase4/CROSS_SAMPLE_SYNTHESIS.md](FYI/phase4/CROSS_SAMPLE_SYNTHESIS.md) | 五张样板的跨事件综合分析 |
+| [FYI/phase4/E11_SWEEP_RESEARCH.md](FYI/phase4/E11_SWEEP_RESEARCH.md) | E11 清扫研究 |
+| [FYI/phase4/BETA7_BIO_RESEARCH.md](FYI/phase4/BETA7_BIO_RESEARCH.md) | Beta-7 生物危害研究 |
+| [FYI/phase4/NU7_CBRN_RESEARCH.md](FYI/phase4/NU7_CBRN_RESEARCH.md) | Nu-7 CBRN 研究 |
+| [FYI/phase4/UIU_INVESTIGATION_RESEARCH.md](FYI/phase4/UIU_INVESTIGATION_RESEARCH.md) | UIU 调查研究 |
+| [FYI/phase4/FACILITY_BLACKOUT_RESEARCH.md](FYI/phase4/FACILITY_BLACKOUT_RESEARCH.md) | 设施黑障研究 |
+| [FYI/phase8/EVIDENCE_INDEX.md](FYI/phase8/EVIDENCE_INDEX.md) | Phase 8 证据索引 |
+| [FYI/phase8/QUERY_LOG.md](FYI/phase8/QUERY_LOG.md) | Phase 8 查询记录 |
+| [FYI/phase8/EVENT_RESEARCH_MATRIX.md](FYI/phase8/EVENT_RESEARCH_MATRIX.md) | 47 张事件的研究矩阵 |
+| [FYI/phase8/CROSS_EVENT_FINDINGS.md](FYI/phase8/CROSS_EVENT_FINDINGS.md) | 跨事件研究发现 |
+| [FYI/phase8/RESEARCH_GAPS.md](FYI/phase8/RESEARCH_GAPS.md) | 研究缺口与待核实问题 |
+| [FYI/phase8/PHASE9_DESIGN_INPUTS.md](FYI/phase8/PHASE9_DESIGN_INPUTS.md) | Phase 8 对 Phase 9 的设计输入 |
+| [FYI/phase8/MTF_GOI_LORE.md](FYI/phase8/MTF_GOI_LORE.md) | MTF / GOI 设定资料与来源边界 |
+| [FYI/phase8/COMMUNITY_SERVER_GAMEPLAY.md](FYI/phase8/COMMUNITY_SERVER_GAMEPLAY.md) | 社区服务器玩法材料 |
+| [FYI/phase8/FACILITY_SYSTEM_EVENTS.md](FYI/phase8/FACILITY_SYSTEM_EVENTS.md) | 设施系统事件研究 |
+| [FYI/phase8/RARE_HIGH_CONCEPT.md](FYI/phase8/RARE_HIGH_CONCEPT.md) | 低频高概念事件研究 |
+| [FYI/phase9/research/README.md](FYI/phase9/research/README.md) | Phase 9 联合研究索引与证据限制 |
+| [FYI/phase9/research/SCP_SL_ROUND_LOOP.md](FYI/phase9/research/SCP_SL_ROUND_LOOP.md) | SCP:SL 回合与设施流程研究 |
+| [FYI/phase9/research/MTF_MISSION_AND_SKILL_RESEARCH.md](FYI/phase9/research/MTF_MISSION_AND_SKILL_RESEARCH.md) | MTF 使命与专业技能研究 |
+| [FYI/phase9/research/CROSS_GAME_MECHANIC_TRANSLATION.md](FYI/phase9/research/CROSS_GAME_MECHANIC_TRANSLATION.md) | 跨游戏机制转译研究 |
+| [FYI/phase9/research/LOCKDOWN_RESPONSE_AND_TEMPO.md](FYI/phase9/research/LOCKDOWN_RESPONSE_AND_TEMPO.md) | 封锁响应与游戏节奏研究 |
+| [FYI/phase9/research/SITE02_RESPONSE_MODEL_AND_PACING.md](FYI/phase9/research/SITE02_RESPONSE_MODEL_AND_PACING.md) | Site-02 响应模型与节奏研究 |
+| [FYI/phase9/research/GAME_AND_PLUGIN_CASE_STUDIES.md](FYI/phase9/research/GAME_AND_PLUGIN_CASE_STUDIES.md) | 游戏与插件案例研究 |
+| [FYI/phase9/research/LICENSE_RISK_REGISTER.md](FYI/phase9/research/LICENSE_RISK_REGISTER.md) | 许可证风险登记 |
+| [FYI/phase9/research/WAVE_INPUTS.md](FYI/phase9/research/WAVE_INPUTS.md) | 后续 Wave 研究输入 |
+| [FYI/phase9/research/V1_MTF_ROSTER_REVIEW.md](FYI/phase9/research/V1_MTF_ROSTER_REVIEW.md) | V1 MTF 阵容精简审查建议；不替负责人批准最终名单 |
 
 ### 历史审计与快照
 
@@ -176,14 +178,14 @@
 
 ## Phase 历史位置
 
-- **Phase 1：**历史离线分析与 CSV 位于 [research/phase1](research/phase1/)，数据是当时的模拟分析，不是当前服务器实测。
+- **Phase 1：**历史离线分析与 CSV 位于 [FYI/phase1](FYI/phase1/)，数据是当时的模拟分析，不是当前服务器实测。
 - **Phase 2–3：**当前目录没有独立的阶段历史档案；实现行为记录在现行架构和 API 文档中，不据此补造历史决策。
-- **Phase 4：**事件样板外部研究与证据目录位于 [research/phase4](research/phase4/)，保留原研究问题、证据和置信度。
+- **Phase 4：**事件样板外部研究与证据目录位于 [FYI/phase4](FYI/phase4/)，保留原研究问题、证据和置信度。
 - **Phase 5：**五张研究样板位于 [FYI/samples](FYI/samples/)，作为非最终设计输入，不替换正式卡。
 - **Phase 6.1：**负责人批准的 DD-01～07 保存在[决定记录](events/catalog/EVENT_DESIGN_DECISIONS.md)。
 - **Phase 7 / 7.5：**正式卡内容审计与独立质量复核位于 [archive/phase7](archive/phase7/)，作为历史审查意见保留。
-- **Phase 8：**逐卡研究与后续 Wave 输入位于 [research/phase8](research/phase8/)。
-- **Phase 9：**Wave 候选与审查位于 [FYI/phase9/v2](FYI/phase9/v2/)；共同设计提案与研究之间的关系见 [Phase 9 工作索引](FYI/phase9/README.md)及 [research/phase9](research/phase9/)。
+- **Phase 8：**逐卡研究与后续 Wave 输入位于 [FYI/phase8](FYI/phase8/)。
+- **Phase 9：**Wave 候选与审查位于 [FYI/phase9/v2](FYI/phase9/v2/)；共同设计提案与研究之间的关系见 [Phase 9 工作索引](FYI/phase9/README.md)及 [FYI/phase9/research](FYI/phase9/research/)。
 
 当前没有独立的 Phase 0、2、3 审计或研究档案；其他文档提及的阶段名称保留原有语境，不重建缺失结论。
 
@@ -202,6 +204,6 @@
 | docs/EVENT_RESEARCH_PROTOCOL.md | docs/research/RESEARCH_PROTOCOL.md |
 | docs/event-design-v2/ | docs/FYI/phase9/v2/ |
 | docs/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md | docs/FYI/phase9/PHASE9_JOINT_GAME_DESIGN_PROPOSAL.md |
-| docs/research 下的 Phase 4 研究档案、证据索引、查询日志与综合分析 | docs/research/phase4/ |
-| analysis/BALANCE_ANALYSIS_PHASE1.md 与三个 CSV | docs/research/phase1/ |
+| docs/research 下的 Phase 4 研究档案、证据索引、查询日志与综合分析 | docs/FYI/phase4/ |
+| analysis/BALANCE_ANALYSIS_PHASE1.md 与三个 CSV | docs/FYI/phase1/ |
 | docs/EVENT_CONTENT_AUDIT.md、EVENT_AUDIT_QUALITY_REVIEW.md | docs/archive/phase7/ |

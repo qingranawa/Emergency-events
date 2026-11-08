@@ -500,10 +500,10 @@ SCP-049 使用当前 M07 augmentation；事件处理污染通过公开 WorldEffe
 | GOI_GOC_ASSESSMENT | GOC 评估组侦察 | 目标/Chain | 评估小队 |
 | GOI_GOC_THAMATURGIC_STRIKE | GOC 奇术攻击组 | System/目标 | 奇术小队 |
 | GOI_UIU_INVESTIGATION | FBI 特异事故处调查行动 | 目标 | UIU 小队 |
-| GOI_CHAOS_ALPHA_ASSAULT | 混沌 Alpha 重型突击 | SpawnOnly/目标 | 重装小队 |
+| GOI_CHAOS_ALPHA_ASSAULT | 混沌 Alpha 重型装备队 | SpawnOnly | 重装小队 |
 | GOI_CHAOS_SABOTAGE_CELL | 混沌破坏小组 | 目标 | 破坏小组 |
 | GOI_GRU_P_INTERVENTION | GRU-P 介入行动 | 目标 | 合同小组 |
-| GOI_SCARLET_KING_RITUAL | 猩红之子仪式 | System/目标 | 仪式小组 |
+| GOI_SCARLET_KING_RITUAL | 猩红之子教会 | System/目标 | 仪式小组 |
 | GOI_SERPENTS_HAND_RESCUE | 蛇之手救援 | SpawnOnly | 救援小组 |
 | GOI_GOC_BIO_RECOVERY | GOC 生物样本回收 | 目标 | 回收小组 |
 | FOUNDATION_NU7_CBRN | NU-7 CBRN 代号小组 | SpawnOnly/目标 | CBRN 小组 |
@@ -686,11 +686,11 @@ ProductionReady：YES=0、NO=45、BLOCKED=0。NO 不是 API BLOCKED：所有卡�
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 详见 [EVENT_DESIGN.md 中 GOI_FACILITY_ASSAULT 的人数编制与逐职位装备表](EVENT_DESIGN.md#GOI_FACILITY_ASSAULT)；先按档位确定职位和人数，再按职位发放；战术护甲物品映射及弹药发放方式待核对。 |
 | 阵营关系 | 初始与 Foundation Neutral；与 SCP、Chaos 和其他 GOI Hostile |
-| 攻击关系 | 核弹启动前，Foundation 只能在 HCZ_NUKE 攻击 GOC；Warhead.IsLocked 后允许 Foundation 攻击全部 GOC；4.1、4.2、4.3 三组 GOC 成员之间（包括跨事件成员）禁止互相造成伤害。 |
-| 玩家目标 | 进入 HCZ_NUKE 将弹头切换到 Ready，前往 SURFACE_NUKE 启动阿尔法弹头 |
+| 攻击关系 | 核弹启动前，Foundation 只能在 HCZ_NUKE 攻击 GOC；GOC 核弹启动后允许 Foundation 在任意区域攻击 GOC；GOC 同阵营成员跨事件禁止互伤。首次有效攻击与上述区域限制的关系仍需澄清。 |
+| 玩家目标 | 进入 HCZ_NUKE 将弹头切换至待机，随后自动启动 90 秒 GOC 核弹程序。 |
 | 事件系统 | 监听 Warhead 控制杆、Starting、Stopping、Detonating、Detonated；进入锁定阶段后把成员送到 ESCAPE_SURFACE |
-| 胜利条件 | 核弹进入不可逆锁定阶段，并至少一名 GOC 成员通过插件撤离判定 |
-| 失败条件 | GOC 全灭、启动失败、核弹状态不合法、回合结束或插件禁用 |
+| 胜利条件 | 核弹进入最后 10 秒不可逆锁定阶段，传送并撤离全部存活 GOC 成员，判定行动成功。 |
+| 失败条件 | GOC 全灭或 GOC 核弹被关闭；关闭后禁止本事件再次启动，不影响原版核弹。启动失败、回合结束及插件禁用按中止和清理处理。 |
 | 清理 | 恢复失败转换的角色、位置、物品、称号、伤害过滤、传送和回调 |
 
 Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，可以打开高权限门禁和核弹控制面板。Tutorial 进入逃生区域不自动等同于原版 D-Class/Scientist Escape，撤离结果必须由 事件包 明确处理。
@@ -708,7 +708,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 事件 ID：GOI_GOC_ASSESSMENT
 类型：目标/Chain
 
-响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+响应等级：正文未明确；旧条件待设计复核。
 
 #### 调度器配置摘要
 
@@ -730,39 +730,39 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 状态 | 事实与来源 |
 |---|---|
 | IMPLEMENTED | CrisisAssessment GOI/CON、WarheadDetonated。 |
-| EVENT_DERIVED | 本实例扫描目标/进度与 successor request；现有 M05 不读取该成果谓词。 |
+| EVENT_DERIVED | 本实例三个房间的扫描目标与独立进度。 |
 | VERIFIED | SCP:SL 官方 Wiki 的 Ammunition 页面列明 MTF Captain 配发 160 发 5.56×45mm；用于小组长按 MTF 指挥员标准配弹。 [来源](https://en.scpslgame.com/index.php?title=Ammunition) |
 | VERIFIED | 4.2 Crossvec 职位按 MTF Private 弹药池记为 9×19mm 160 发、5.56×45mm 40 发；MTF-E11-SR 警戒员按 MTF Sergeant 记为 5.56×45mm 120 发、9×19mm 40 发。官方物品列表只有 Light、Combat、Heavy Armor；本卡“战术护甲”本轮按 Combat Armor（战斗护甲）代拟映射。原版闪光弹物品名为 Flashbang Grenade。[MTF 职业装备](https://en.scpslgame.com/index.php/Mobile_Task_Force) [弹药池](https://en.scpslgame.com/index.php?title=Ammunition) [护甲物品](https://en.scpslgame.com/index.php/Items) [Flashbang Grenade](https://en.scpslgame.com/index.php?title=Flashbang_Grenade) |
 
-**备选资格条件：** L3 与刷新条件中的 OR 冲突。方案 A：始终 L3 + qualifying crisis requirement；方案 B：L3 OR qualifying crisis path（含 AnyOf(GOI, CON)）。PENDING CONDITION MODEL，需设计决定；不选择其一。
+**备选资格条件：** 旧稿的 L3 与 GOI/CON 分支曾存在冲突；现行正文未给出具体资格条件，保留为待决定事项。
 
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；Tutorial 回合结束/身份契约 Pending。
 
-**实现切片：** Slice 0: Spawn/Relation；Slice 1: 房间扫描；Slice 2: 后续事件 handoff。
+**实现切片：** Slice 0: Spawn/Relation；Slice 1: 三房间独立计时与记录；后续结果待设计。
 
-**玩法状态：DESIGN BLOCKED。** 旧稿没有统一随队扫描记录器与房间记录器的关系；两目标后可触发后续事件，与三目标完成并撤离才能成功之间的状态关系也未确定。扫描、记录、撤离、情报移交及后续请求必须分别建模，但本规格没有批准它们的转换规则。
+**玩法状态：DESIGN BLOCKED。** 当前正文规定三个房间各停留 180 秒并独立记录进度，尚未规定完成后的胜负、撤离与后续事件规则；旧稿的二目标后续分支不能自动沿用。
 
 #### 逐卡执行字段
 
 | 字段 | 设计 |
 |---|---|
-| 刷新条件 | 已满足本卡 L3 响应等级，或 Director 检测到 GOI/CON Active；核弹未爆炸 |
+| 刷新条件 | 正文仅规定从 Gate A 地表进入；响应等级、危机和核弹限制待设计确认。 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | GOC 评估组（按人口编制表） |
 | 角色模型 | 全员使用 Tutorial（教程）角色模型；官方 Wiki 将其标为未使用角色且属于独立队伍，因此运行时必须明确覆盖为 GOC 事件阵营；尚未接入运行时。[Tutorial 官方资料](https://en.scpslgame.com/index.php?title=Tutorial) |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 详见 [EVENT_DESIGN.md 中 GOI_GOC_ASSESSMENT 的逐职位装备表](EVENT_DESIGN.md#GOI_GOC_ASSESSMENT)；评估员、医疗/记录员和医疗员配发原版 Flashbang Grenade；警戒员不配闪光弹。“战术护甲”本轮按 Combat Armor（战斗护甲）映射。Crossvec 职位为 9×19mm 共 160 发、5.56×45mm 共 40 发；E11-SR 职位为 5.56×45mm 共 120 发、9×19mm 共 40 发，均含枪内弹匣。 |
-| 阵营关系 | 归属 GOC；与 GOC 攻击组、GOC 奇术攻击组同阵营；三组成员之间（包括跨事件成员）不可互相造成伤害。对 Foundation 初始 Neutral；对 SCP 和敌对 GOI Hostile；被 Foundation 先攻击后转 Hostile |
-| 攻击关系 | 未遭攻击前禁止主动伤害 Foundation；Foundation 先攻击后双方转 Hostile；对 SCP、敌对 GOI 和事件指定目标允许伤害；4.1、4.2、4.3 三组 GOC 成员之间（包括跨事件成员）禁止互相造成伤害 |
+| 阵营关系 | 归属 GOC，同阵营跨事件禁止互伤；对 Foundation 初始 Neutral，任一方首次攻击后双方转 Hostile；对 SCP 和敌对 GOI Hostile。 |
+| 攻击关系 | 初始双方互不造成伤害；任一方首次攻击后转为敌对；对 SCP、敌对 GOI 和事件指定目标允许伤害。 |
 | 职位 Badge | 向全体玩家显示，仅显示于玩家名牌；各职位文字与颜色见 [EVENT_DESIGN.md 的 4.2 Badge 表](EVENT_DESIGN.md#GOI_GOC_ASSESSMENT)；运行时未接入 |
-| 目标 | 检查3个随机目标房间，确认 SCP、敌对人员和设施状态 |
-| 系统 | 旧稿列 Workstation、门旁终端或服务器生成的交互对象作为备选；记载单人持续交互 20 秒、其他成员可保护。实际物件与输入方式未选定，20 秒仍是未批准的历史数值 |
-| 后续 | 完成2个目标后，Director 可以选择触发 GOI_FACILITY_ASSAULT、GOI_GOC_THAMATURGIC_STRIKE 或 GOI_GOC_BIO_RECOVERY |
-| 胜利 | 3个目标完成并至少一名成员撤离 |
-| 失败 | 全员死亡、目标房间失效或计时结束 |
+| 目标 | 前往重收容区随机选定的三个不同房间，各停留 180 秒收集记录。 |
+| 系统 | 三个房间分别记录进度并显示 Hint；完成对应房间后恢复该房间灯光并清除其任务状态。 |
+| 后续 | 正文未规定后续事件触发条件；旧稿二目标触发方案仅作历史记录。 |
+| 胜利 | 正文未规定，待设计。 |
+| 失败 | 正文未规定独立失败条件，待设计；回合结束等共通中止规则仍适用。 |
 | 清理 | 删除交互对象、扫描状态、Hint 和后续事件请求 |
 
-该表保留旧规格的二目标后续事件分支和三目标撤离成功条件，不表示两者已协调。未决定的问题包括：两目标完成是否仅产生可选的 successor request、事件是否继续等待第三目标、未启动 successor 时怎样结束、三目标后的撤离和情报交接是否为同一动作，以及记录器丢失或持有人死亡怎样影响已完成记录。不得从 `EVENT_DERIVED` 字段名推导状态机。
+三房间完成后的结局、撤离和是否请求后续事件仍需设计；不得从 `EVENT_DERIVED` 字段名推导状态机。
 
 #### 原卡广播
 
@@ -777,7 +777,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 事件 ID：GOI_GOC_THAMATURGIC_STRIKE
 类型：System/目标
 
-响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+响应等级：正文未规定；仪式建立后立即触发。
 
 #### 调度器配置摘要
 
@@ -786,7 +786,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | DisplayName | GOC 奇术攻击组 |
 | Category | PENDING DESIGN |
 | 来源 | Goi |
-| RequiredResponseLevel | L4 |
+| RequiredResponseLevel | PENDING DESIGN（正文未规定额外响应等级） |
 | RequiredCrisisTags（AND） | [] |
 | IsEnabled | false（未注册；Pending 注册门禁） |
 | Priority / Weight | 均 PENDING DESIGN |
@@ -799,15 +799,14 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 状态 | 事实与来源 |
 |---|---|
 | EVENT_DERIVED | 猩红之子实例建立的 ritual nodes（须先于本卡 Candidate）。 |
-| PENDING_PROVIDER | 其他异常节点的统一来源/有效期。 |
 | VERIFIED | 当前 SCP:SL 官方 Wiki 的 MTF Captain 使用 FR-MG-0；5.56×45mm 弹药池为 160 发，9×19mm 为 40 发。本卡奇术操作员沿用 Captain 标准装备，在其上增加 3-X×1。 [MTF Captain 武器变更](https://en.scpslgame.com/index.php?title=Updates/13.2.0) [FR-MG-0](https://en.scpslgame.com/index.php?title=FR-MG-0) [弹药池](https://en.scpslgame.com/index.php?title=Ammunition) |
 | VERIFIED | 当前 SCP:SL 官方 Wiki 的 MTF Sergeant 配发 MTF-E11-SR；弹药池为 5.56×45mm 120 发、9×19mm 40 发。`Sergeant Keycard` 已改名为 MTF Operative Keycard。本卡警戒员在中士标准装备上额外增加1颗原版高爆手雷。 [MTF 装备](https://en.scpslgame.com/index.php/Mobile_Task_Force) [弹药池](https://en.scpslgame.com/index.php?title=Ammunition) [卡片改名](https://en.scpslgame.com/index.php?title=Updates/13.2.0) |
 | VERIFIED | 当前 SCP:SL 官方 Wiki 的 MTF Private 配发 Crossvec、MTF Operative Keycard、Combat Armor、电台和急救包；弹药池为 9×19mm 160 发、5.56×45mm 40 发。本卡医疗员在列兵标准装备上额外增加两个急救包。 [MTF 装备](https://en.scpslgame.com/index.php/Mobile_Task_Force) [弹药池](https://en.scpslgame.com/index.php?title=Ammunition) |
 | VERIFIED | SCP:SL 官方 Wiki 将 Chaos Rifleman、Repressor、Marauder、Conscript 列为 CI 子类，并分别列出模型色和弹药池；Repressor 装备含混沌叛军接入装置、Logicer、急救包、肾上腺素和重型护甲，Conscript 装备含 AK、接入装置、战斗护甲、急救包及止痛药。本卡对应逐职位装备和弹药见正式事件卡。 [CI 子类和弹药池](https://en.scpslgame.com/index.php/Chaos_Insurgent) [Repressor 装备](https://en.scpslgame.com/index.php?title=Template%3ARepressor) [Conscript 装备](https://en.scpslgame.com/index.php/Template%3AConscript) |
 
-**备选资格条件：** PENDING CONDITION MODEL: AnyOf(ritual node exists, other anomaly node exists)，或未来统一 Node Provider；不能凭空生成满足候选的节点。
+**备选资格条件：** 猩红之子仪式建立后立即触发；事件派生节点来源和立即触发接线待实现。正文未规定其他异常节点可独立触发。
 
-**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与配置接线未定；条件模型 Pending；必要 Provider 待定；Facility Guard 外观与 UIU 事件阵营的运行时映射契约 Pending。
+**ProductionReady：NO** — Priority/Weight 未定；观察者不足时全部刷新的规则与人口下限接线待设计；仪式节点来源与 Tutorial/GOC 阵营映射待实现。
 
 **实现切片：** Slice 0: Spawn/Relation；Slice 1: 节点交互；Slice 2: 灯光/视觉状态与结果。
 
@@ -815,7 +814,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 
 | 字段 | 设计 |
 |---|---|
-| 刷新条件 | 猩红之子仪式或其他异常节点已经建立 |
+| 刷新条件 | 猩红之子仪式建立后立即触发；观察者不足时刷新所有可刷新观察者。 |
 | 刷新地点 | GATE_A_SURFACE，随后前往3个异常节点 |
 | 刷新主体 | GOC 奇术攻击组（按人口编制表） |
 | 事件阵营 | GOC；与 4.1 GOC 攻击组、4.2 GOC 评估组同属一阵营，三组成员之间（包括跨事件成员）不可互相造成伤害。 |
@@ -823,13 +822,12 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 详见 [EVENT_DESIGN.md 中 GOI_GOC_THAMATURGIC_STRIKE 的逐职位装备配置](EVENT_DESIGN.md#GOI_GOC_THAMATURGIC_STRIKE)；按职位发放，不复制第二份装备数据。 |
 | 阵营关系 | 归属 GOC；与 4.1 GOC 攻击组、4.2 GOC 评估组同阵营，三组成员之间（包括跨事件成员）不可互相造成伤害。对正在阻止同一异常的 Foundation Neutral；对仪式参与者和敌对 GOI Hostile |
-| 攻击关系 | 对 Foundation 默认禁止伤害，若 Foundation 先攻击或进入节点封锁范围则转 Hostile；对仪式参与者和敌对 GOI 允许伤害；4.1、4.2、4.3 三组 GOC 成员之间（包括跨事件成员）禁止互相造成伤害 |
+| 攻击关系 | 仪式失败前与 Foundation 互不伤害，仪式失败后双方转为敌对；对仪式参与者和敌对 GOI 允许伤害；GOC 同阵营成员跨事件禁止互伤。 |
 | 职位 Badge | 全体玩家可见；同时显示在玩家名牌和玩家列表；各职位文字、颜色见正式事件卡；运行时未接入 |
-| 目标 | 关闭3个异常节点，切断仪式或异常通道 |
-| 系统 | 节点由 SCP-244-A/B、Workstation 或服务器生成的可交互对象表示；一名成员持续交互25秒，离开范围会暂停进度 |
-| 奇术效果 | 节点激活时可以改变房间灯光、施加短暂失明/减速、播放 Hint 或生成冰雾；每个效果都由事件状态统一清理 |
-| 胜利 | 3个节点关闭，关联仪式或裂隙进入失败状态 |
-| 失败 | 全员死亡、节点全部超时或回合结束 |
+| 目标 | 清除猩红之子仪式的三个节点，阻止仪式完成。 |
+| 系统 | 三处节点分别记录；对应房间已无 SCP-244-A/B 且节点范围内无存活教团成员时，该节点清除。 |
+| 胜利 | 三个节点全部清除，触发仪式失败并撤离存活 GOC 成员。 |
+| 失败 | GOC 全灭或猩红之子仪式成功；回合结束按中止清理。 |
 | 清理 | 删除节点、恢复灯光、清除状态效果、Hint 和阶段回调 |
 
 #### 原卡广播
@@ -845,7 +843,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 事件 ID：GOI_UIU_INVESTIGATION
 类型：目标
 
-响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
 
 #### 调度器配置摘要
 
@@ -854,7 +852,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | DisplayName | FBI 特异事故处调查行动 |
 | Category | PENDING DESIGN |
 | 来源 | Goi |
-| RequiredResponseLevel | L4 |
+| RequiredResponseLevel | L3 |
 | RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
 | IsEnabled | false（未注册；Pending 注册门禁） |
 | Priority / Weight | 均 PENDING DESIGN |
@@ -866,21 +864,23 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 
 | 状态 | 事实与来源 |
 |---|---|
-| EVENT_DERIVED | 本实例终端/证据/目标标记。 |
+| EVENT_DERIVED | 本实例区域调查进度、证据统计与目标标记。 |
 | PENDING_PROVIDER | 可授权调查的违法目标；Badge 名称不是可信资格事实。 |
 | VERIFIED | 调查员和现场员采用 MTF Private 标准装备，弹药池为 9×19mm 160 发、5.56×45mm 40 发；证据员和安全员采用 MTF Sergeant 标准装备，弹药池为 5.56×45mm 120 发、9×19mm 40 发，安全员额外增加急救包×2。UIU 行动指挥官按本卡指定使用 E11-SR（为职位指定的武器配置），其余装备使用 MTF Captain 标准项，弹药池为 5.56×45mm 160 发、9×19mm 40 发；现行 MTF Captain 的标准主武器是 FR-MG-0。 [MTF 装备](https://en.scpslgame.com/index.php/Mobile_Task_Force) [当前弹药池](https://en.scpslgame.com/index.php?title=Ammunition) [Captain 武器变更](https://en.scpslgame.com/index.php?title=Updates/13.2.0) |
 
 **备选资格条件：** PENDING CONDITION MODEL: AnyOf(GOI, SEC)。
 
-**ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending；必要 Provider 待定；Tutorial 回合结束/身份契约 Pending。
+**ProductionReady：NO** — DD-02 仍暂停开发；Priority/Weight、Minimum/AllowDownscale 与条件模型未定；违法条件、角色阵营映射与定向 Badge 接线待设计或实现。
 
-**实现切片：** Slice 0: Spawn/Loadout/Relation；Slice 1: Terminal 目标；Slice 2: Chain Successor。
+**实现切片：** Slice 0: Spawn/Loadout/Relation；Slice 1: 三区域调查与违法标记；Slice 2: 击杀统计、撤离和结果。此为依赖拆分，不构成开发授权。
+
+**待澄清：** 三个区域分别需 180 秒，而整体倒计时为 5 分钟；各区域能否由不同成员并行调查、进度如何累计及违法判定条件须明确，否则无法判断任务能否完成。
 
 #### 逐卡执行字段
 
 | 字段 | 设计 |
 |---|---|
-| 刷新条件 | 已满足本卡 L4 响应等级，且 GOI/SEC Active；可用观察者达到当前人口档位最低人数 |
+| 刷新条件 | 已满足本卡 L3 响应等级，且 GOI/SEC Active；可用观察者达到当前人口档位最低人数 |
 | 刷新地点 | GATE_A_SURFACE |
 | 刷新主体 | UIU（按人口编制表），使用 Facility Guard（保安）角色承载 |
 | 角色模型 | 全员使用 Facility Guard（保安）角色模型；尚未接入运行时。[Facility Guard 官方资料](https://en.scpslgame.com/index.php/Facility_Guard) |
@@ -890,11 +890,11 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 阵营关系 | 归属 UIU；本事件与其他 UIU 阵营事件成员默认不可互相造成伤害。未标记的 Scientist、Class-D 和平民 Neutral；Foundation 武装人员 Neutral；敌对 GOI Hostile |
 | 攻击关系 | UIU 只可主动伤害带有事件违法 Badge 的人类、敌对 GOI 和指定异常目标；对未标记人类禁止主动伤害；遭受攻击时允许自卫；UIU 阵营内部默认禁止友伤，包括跨事件成员 |
 | 职位 Badge | 全体玩家可见，同时显示于玩家名牌和玩家列表；各职位文字、`nickel` 颜色见 [EVENT_DESIGN.md 的 4.4 Badge 表](EVENT_DESIGN.md#GOI_UIU_INVESTIGATION)；运行时未接入 |
-| 目标 | 在 Entrance Zone 完成5个调查终端，每个终端需要一名 UIU 成员持续30秒 |
-| 系统 | 终端使用 Workstation、Intercom 终端或指定房间交互对象；一次只能处理一个终端 |
-| 执法扩展 | 事件开始后的人类对人类击杀可以生成可处决 Badge；SCP、环境、核弹和净化不生成 Badge |
-| 胜利 | 至少完成3个终端，并有一名 UIU 成员到达撤离点 |
-| 失败 | UIU 全灭或调查计时结束 |
+| 目标 | 分别在轻收容区、重收容区和办公区停留 180 秒，完成区域调查；5 分钟内按 E/D/C/B/A 档分别击杀 1/3/4/6/7 名有效违法目标。 |
+| 系统 | 各区域独立计时并显示 Hint；调查完成后标记区域内符合违法条件的成员，标记仅 UIU 成员可见；具体违法判定条件待定义。 |
+| 证据与撤离 | 仅统计 UIU 成员击杀的有效违法目标；达到档位要求后允许撤离，自定义撤离将成员切换为 Spectator。 |
+| 胜利 | 达到证据要求且至少一名 UIU 成员成功撤离。 |
+| 失败 | UIU 全队死亡，或 5 分钟调查计时结束时尚未完成撤离。 |
 | 清理 | 删除终端、Badge、Hint、伤害过滤、证据状态和计时器 |
 
 #### 原卡广播
@@ -908,7 +908,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 <a id="GOI_CHAOS_ALPHA_ASSAULT"></a>
 
 事件 ID：GOI_CHAOS_ALPHA_ASSAULT
-类型：SpawnOnly/目标
+类型：SpawnOnly
 
 响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
 
@@ -932,14 +932,13 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 状态 | 事实与来源 |
 |---|---|
 | IMPLEMENTED | 当前快照 Foundation combatants；“可攻击”还需最终 relation policy。 |
-| EVENT_DERIVED | 若启用可选目标，目标清单由本实例记录。 |
 | VERIFIED | 官方 SCP:SL Wiki 列明 Chaos Rifleman、Repressor、Marauder、Conscript 子类及对应装备、弹药池；Inventory Mechanics 说明背包共 8 格、治疗物品默认上限 3、穿战斗护甲最多携带 3 颗手雷。4.5 医疗员保留征召兵原装（急救包和止痛药共 2 个治疗物品）后再填 3 个急救包，合计 5 个治疗物品；实现时需提高服务器治疗物品上限。爆破员使用掠夺者原装 5 个物品后加入 3-X 和 2 颗原版高爆手雷，合计 8 格，符合战斗护甲的手雷上限。[混沌子类与弹药](https://en.scpslgame.com/index.php/Chaos_Insurgent) [压制者装备](https://en.scpslgame.com/index.php?title=Template%3ARepressor) [征召兵装备](https://en.scpslgame.com/index.php/Template%3AConscript) [背包容量及物品限制](https://en.scpslgame.com/index.php/Disarmer) |
 
-**备选资格条件：** None；SpawnOnly 与可选 目标 分开切片。
+**备选资格条件：** None；正文采用 SpawnOnly。
 
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定。
 
-**实现切片：** Slice 0: 基础 Spawn/Loadout/Relation；Slice 1: 可选目标/结果。
+**实现切片：** Spawn/Loadout/Relation；成功出生后保留参与者关系至相应清理边界。
 
 #### 逐卡执行字段
 
@@ -955,10 +954,10 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 职位 Badge | 全部职位使用 `green`，文字为正式事件卡中列出的职位名；仅 CI 阵营成员可见，仅显示于玩家名牌；运行时未接入 |
 | 阵营关系 | 归属混沌（CI）；与其他 CI 阵营事件同阵营，默认跨事件不可互相造成伤害。对 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile |
 | 攻击关系 | 对 Foundation、MTF、Scientists、SCP 和敌对 GOI 允许主动伤害；对 CI/Class-D 禁止伤害，包括跨事件 CI 成员 |
-| 目标 | 清除 Foundation 现存战斗力量 |
+| 目标 | 无独立任务目标；成员出生后继续正常回合。 |
 | 系统 | 默认无持续系统；刷新完成后结束事件流程 |
-| 胜利 | SpawnOnly 模式无独立胜利；目标 模式下基金会目标清空且至少一名成员撤离 |
-| 失败 | 启动失败或全员死亡 |
+| 胜利 | SpawnOnly 不设置独立胜利判定。 |
+| 失败 | 不设置独立任务失败判定；出生流程失败时终止并清理。 |
 | 清理 | 启动失败时恢复玩家状态；成功后只保留事件关系和回合清理 |
 
 #### 原卡广播
@@ -974,7 +973,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 事件 ID：GOI_CHAOS_SABOTAGE_CELL
 类型：目标
 
-响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+响应等级：正文未规定，待设计确认。
 
 #### 调度器配置摘要
 
@@ -983,7 +982,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | DisplayName | 混沌破坏小组 |
 | Category | PENDING DESIGN |
 | 来源 | Chaos |
-| RequiredResponseLevel | L3 |
+| RequiredResponseLevel | PENDING DESIGN（正文未规定） |
 | RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
 | IsEnabled | false（未注册；Pending 注册门禁） |
 | Priority / Weight | 均 PENDING DESIGN |
@@ -996,21 +995,21 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 状态 | 事实与来源 |
 |---|---|
 | IMPLEMENTED | WarheadDetonated；Door/Generator/Intercom 等真实对象读取。 |
-| EVENT_DERIVED | 本实例破坏装置、目标与进度。 |
+| EVENT_DERIVED | 本实例成员的门禁破坏进度、撤离权限与断电状态。 |
 | VERIFIED | CI 官方 Wiki 提供 Rifleman、Marauder、Repressor、Conscript 四种原版子类与弹药池；本轮职位外观映射为破坏员=Marauder、掩护/通信/撤离员=Rifleman、指挥/撤离员=Repressor，装备改动以正式事件卡为准。[混沌子类与弹药池](https://en.scpslgame.com/index.php/Chaos_Insurgent) [官方弹药资料](https://en.scpslgame.com/index.php?title=Ammunition) |
 
 **备选资格条件：** PENDING CONDITION MODEL: AnyOf(SYS, SEC, GOI)。
 
 **ProductionReady：NO** — Priority/Weight 未定；Minimum/AllowDownscale 与 配置 接线未定；条件模型 Pending。
 
-**实现切片：** Slice 0: Spawn/Relation；Slice 1: 目标装置；Slice 2: 延时破坏与结果。
+**实现切片：** Slice 0: Spawn/Relation；Slice 1: 按成员记录不同门禁破坏；Slice 2: 独立撤离、90 秒地下断电与结果。
 
 #### 逐卡执行字段
 
 | 字段 | 设计 |
 |---|---|
 | 刷新条件 | SYS、SEC 或 GOI 危机，核弹未爆炸 |
-| 刷新地点 | CHAOS_SURFACE |
+| 刷新地点 | Gate A 地表 |
 | 刷新主体 | 混沌破坏小组（按人口编制表） |
 | 事件阵营 | 混沌（CI）；CI 同阵营成员默认跨事件不可互相造成伤害，特殊设计须明确注明。 |
 | 角色模型 | 破坏员使用 Chaos Marauder；掩护员、通信员、撤离员使用 Chaos Rifleman；指挥/撤离员使用 Chaos Repressor。模型映射为本轮事件设计，不等同于自动采用该模型的原版阵营关系。 |
@@ -1018,7 +1017,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 装备 | 逐职位装备与弹药数量见 [EVENT_DESIGN.md 中 GOI_CHAOS_SABOTAGE_CELL 的逐职位装备表](EVENT_DESIGN.md#GOI_CHAOS_SABOTAGE_CELL)；替换枪械按明列弹药量发放，不能继承外观模型原配弹药。 |
 | 职位 Badge | 已确认全部使用 `green`，Badge 文字为对应职位名；仅 CI 阵营成员可见，仅显示于玩家名牌；各职位文字见 [EVENT_DESIGN.md 的 4.6 Badge 表](EVENT_DESIGN.md#GOI_CHAOS_SABOTAGE_CELL)，运行时未接入。 |
 | 阵营关系 | 归属混沌（CI）；与其他 CI 阵营事件同阵营，默认跨事件不可互相造成伤害。对 Class-D Friendly；对 Foundation、MTF、Scientists 和 SCP Hostile |
-| 攻击关系 | 对 Foundation、MTF、Scientists、SCP 和敌对 GOI 允许主动伤害；对 CI/Class-D 禁止伤害，包括跨事件 CI 成员；任何玩家都可以攻击或拆除破坏装置 |
+| 攻击关系 | 对 Foundation、MTF、Scientists、SCP 和敌对 GOI 允许主动伤害；对 CI/Class-D 禁止伤害，包括跨事件 CI 成员。 |
 | 目标 | 每名成员分别破坏两扇不同的可破坏设施门；以门禁实例 ID 去重，电梯门及不可破坏门不计。 |
 | 系统 | 记录成员各自的门禁破坏进度；每名成员达成个人指标后开放单独撤离；全体成员达标后触发地下设施目标区域 90 秒断电。 |
 | 胜利 | 所有小组成员完成个人破坏指标，并启动 90 秒大规模断电。 |
@@ -1083,7 +1082,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 攻击关系 | 可攻击其他敌对阵营及当前合同物持有者；对 GRU-P（含跨事件成员）禁止伤害。合同物被非 GRU-P 拾取时，GRU-P 与持有者所属阵营恢复正常伤害。 |
 | 职位 Badge | `silver_blue`（`#666699`），Badge 文字及只对 GRU-P 成员可见、仅显示于玩家名牌的规则见 [EVENT_DESIGN.md 的 4.7 Badge 表](EVENT_DESIGN.md#GOI_GRU_P_INTERVENTION)；运行时未接入。 |
 | 目标 | 回收本次合同指定的可拾取 SCP 物品（随机抽取当前版本支持的物品，排除 SCP-330），并带回 CHAOS_SURFACE 交货点 |
-| 系统 | 目标只在刷新时抽取一次；目标掉落后参与者看到最后已知位置 |
+| 系统 | 合同物只在刷新时抽取一次，在地下单出口尽头房间生成；被拾取后向全体玩家显示持有者、物品及位置 Hint，刷新成功后启动 15 分钟倒计时。 |
 | 胜利 | GRU-P 成员持合同物到达 CHAOS_SURFACE，交货后销毁目标物并开放成员撤离 |
 | 失败 | 目标被摧毁、全员死亡或合同计时结束 |
 | 清理 | 清除路线关系、目标标记、物品归属和计时器 |
@@ -1094,23 +1093,23 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 <color=red>外部威胁警报。</color><link=" External Threat Alarm "><split>G R U P 单位已进入设施。<link=" G R U P Unit HasEntered "><split>所有人员保持警惕。<link=" All Personnel Stay Alert ">
 ~~~
 
-### 4.8 猩红之子仪式
+### 4.8 猩红之子教会
 
 <a id="GOI_SCARLET_KING_RITUAL"></a>
 
 事件 ID：GOI_SCARLET_KING_RITUAL
 类型：System/目标
 
-响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+响应等级：正文未规定，待设计确认。
 
 #### 调度器配置摘要
 
 | 字段 | 规格 |
 |---|---|
-| DisplayName | 猩红之子仪式 |
+| DisplayName | 猩红之子教会 |
 | Category | PENDING DESIGN |
 | 来源 | Goi |
-| RequiredResponseLevel | L4 |
+| RequiredResponseLevel | PENDING DESIGN（正文未规定） |
 | RequiredCrisisTags（AND） | PENDING CONDITION MODEL |
 | IsEnabled | false（未注册；Pending 注册门禁） |
 | Priority / Weight | 均 PENDING DESIGN |
@@ -1131,6 +1130,8 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 
 **实现切片：** Slice 0: Spawn/Relation；Slice 1: 仪式物与计时；Slice 2: 结果/节点事实发布。
 
+**决定冲突：** 正文要求仪式成功时强制结束回合并判定结果；DD-06 不允许事件直接指定原版胜负或强制结束回合。正文的“阵营获胜”与“陷入僵局”表述也需统一。该冲突解决前不得按该结算流程实现。
+
 #### 逐卡执行字段
 
 | 字段 | 设计 |
@@ -1148,7 +1149,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 目标 | 携带三件 SCP-244-A，分别放置在 SCP-106、SCP-079 与 SCP-096 收容室的指定节点 |
 | 系统 | 三个节点分别追踪容器物品 Serial 和房间位置；三个节点均放置成功后启动 90 秒仪式准备倒计时 |
 | 阶段 | 搬运三件容器 → 分别放置 → 防守 90 秒 → 仪式启动或中断 |
-| 胜利 | 90 秒准备阶段结束且仪式未被中断；仪式启动，猩红之子阵营获胜并按本卡结算回合 |
+| 胜利 | 90 秒准备阶段结束且仪式未被中断时，正文要求仪式成功、立即结束回合；正文同时使用“猩红之子获胜”和“陷入僵局”两种结算表述。强制回合结算与 DD-06 冲突，须先明确结果及是否重开决定，不得直接实现。 |
 | 失败 | 准备阶段内三件 SCP-244-A 均被摧毁，且至少两个节点没有存活的猩红之子成员；仪式失败，本回合不再重启仪式 |
 | 清理 | 删除仪式状态、计时器、目标标记、效果和容器归属 |
 
@@ -1165,7 +1166,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 事件 ID：GOI_SERPENTS_HAND_RESCUE
 类型：SpawnOnly
 
-响应等级：L3（要求 D-LRC FinalLevel ≥ L3）。
+响应等级：正文未规定，待设计确认。
 
 #### 调度器配置摘要
 
@@ -1174,7 +1175,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | DisplayName | 蛇之手救援行动 |
 | Category | PENDING DESIGN |
 | 来源 | Goi |
-| RequiredResponseLevel | L3 |
+| RequiredResponseLevel | PENDING DESIGN（正文未规定） |
 | RequiredCrisisTags（AND） | [] |
 | IsEnabled | false（未注册；Pending 注册门禁） |
 | Priority / Weight | 均 PENDING DESIGN |
@@ -1207,8 +1208,8 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | 角色模型 | 全员 Tutorial（教程）外观；运行时将事件关系覆盖为蛇之手阵营。[官方模型资料](https://en.scpslgame.com/index.php?title=Tutorial) |
 | 人员数量 | TargetPersonnel 见上表；最终人数消费 M05 ResolvedEventPopulation，Minimum/AllowDownscale 见 Header，不由 executor 重算。 |
 | 装备 | 详见 [EVENT_DESIGN.md 中 GOI_SERPENTS_HAND_RESCUE 的“人数、装备与独有技能”表](EVENT_DESIGN.md#GOI_SERPENTS_HAND_RESCUE)；按 Target 对应人数档读取，不复制第二份装备数据。 |
-| 阵营关系 | 对选定 SCP Friendly；对 Foundation、MTF、UIU Hostile；对 Chaos 初始双向伤害降低 50%，不主动攻击且不阻拦救援时维持中立。 |
-| 攻击关系 | 对选定 SCP 和携带救援物品的成员禁止伤害；对 Foundation、MTF、UIU 允许主动伤害；遭受 Chaos 攻击或 Chaos 阻拦救援时，蛇之手与相关 Chaos 成员转为 Hostile；蛇之手内部（含跨事件）禁止友伤。 |
+| 阵营关系 | 对选定 SCP Friendly；对 Foundation、MTF、UIU Hostile；对 Chaos 保持中立且双向伤害降低 50%。 |
+| 攻击关系 | 对选定 SCP 双向禁止伤害；对 Foundation、MTF、UIU 允许主动伤害；与 Chaos 双向伤害降低 50%；蛇之手内部（含跨事件）禁止友伤。 |
 | 职位 Badge | `purple`（`#8137CE`），Badge 文字及仅蛇之手成员可见、仅显示于玩家名牌的规则见 [EVENT_DESIGN.md 的 4.9 Badge 表](EVENT_DESIGN.md#GOI_SERPENTS_HAND_RESCUE)；运行时未接入。 |
 | 目标 | 选定一名存活 SCP，为其提供支援；目标可跟随蛇之手共同作战，也可自行行动 |
 | 系统 | 启动时随机选择一名存活 SCP（排除 SCP-049-2），记录身份并向蛇之手成员 Hint 显示类型及当前位置；目标死亡或离场后停止追踪，不重新选择 |
@@ -1229,7 +1230,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 事件 ID：GOI_GOC_BIO_RECOVERY
 类型：目标
 
-响应等级：L4（要求 D-LRC FinalLevel ≥ L4）。
+响应等级：正文未规定，待设计确认。
 
 #### 调度器配置摘要
 
@@ -1238,7 +1239,7 @@ Chaos Insurgency Access Device 使用游戏中的混沌分裂者设备权限，�
 | DisplayName | GOC 生物样本回收 |
 | Category | PENDING DESIGN |
 | 来源 | Goi |
-| RequiredResponseLevel | L4 |
+| RequiredResponseLevel | PENDING DESIGN（正文未规定） |
 | RequiredCrisisTags（AND） | [BIO] |
 | IsEnabled | false（未注册；Pending 注册门禁） |
 | Priority / Weight | 均 PENDING DESIGN |

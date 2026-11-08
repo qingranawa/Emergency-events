@@ -1,4 +1,4 @@
-# 事件包开发
+# Emergency Events — 事件包开发
 
 ## 当前边界与权威来源
 
@@ -109,7 +109,7 @@ M05 第一事件与 事件 #2 NonSupport 可能同时活动；两个事件永远
 <a id="tutorial-event-participants-and-round-ending"></a>
 ## Tutorial 事件参与者与回合结束
 
-当前状态： `PENDING DESIGN`。Tutorial 可承载 GOC/UIU/GOI，但原版 回合摘要 不知道这些身份就是 active fighter；不能假设它们必然阻止 回合 End，或计入事件期望的原版赢家。
+当前状态： `PENDING DESIGN`。Tutorial 可承载自定义 GOI；现行 4.4 UIU 使用 Facility Guard 模型，4.1–4.3 和 4.7–4.10 的具体模型见正式事件卡。原版回合摘要不一定按事件身份识别 active fighter；不能假设自定义阵营必然阻止回合结束，或计入事件期望的原版赢家。
 
 未来必须显式决定：哪些 active participant 可以阻止 回合 End、哪些仅附加单位、目标 进行中是否阻塞、完成/失败/离开如何释放、核爆后如何处理。任何依赖 Tutorial 活到目标完成的卡，在这项契约未定时 ProductionReady 不能 YES。本轮不实现 RoundEnding hook。
 

@@ -51,12 +51,12 @@ public sealed class AbilityBindingService : IDisposable
 
     public void Bind(Player player, long roundId, IEnumerable<ActiveAbilitySlot> availableSlots, Action<Player, long, ActiveAbilitySlot> onPressed)
     {
-        if (disposed) return;
+        AbilitySlotSettings.RequireAvailable(!disposed);
         ActiveAbilitySlot[] slots = availableSlots.Distinct().OrderBy(slot => slot).ToArray();
         edges.Bind(player.Id, roundId, slots);
         bindings.Remove(player.Id);
         if (slots.Length > 0) bindings[player.Id] = new PlayerBindings(player, roundId, slots, onPressed);
-        RefreshClient(player);
+        AbilitySlotSettings.RequireAvailable(RefreshClient(player));
         Log.Debug($"[EmergencyEvents][M07][AbilityBindingRegistered] Player={player.Id};RoundId={roundId};Slots={slots.Length}");
     }
 
@@ -90,9 +90,9 @@ public sealed class AbilityBindingService : IDisposable
         }
     }
 
-    public void RefreshClient(Player player)
+    public bool RefreshClient(Player player)
     {
-        if (disposed || !player.IsConnected) return;
+        if (disposed || !player.IsConnected) return false;
         try
         {
             // Explicit send is a complete client list. Preserve every other plugin definition.
@@ -101,10 +101,12 @@ public sealed class AbilityBindingService : IDisposable
             if (bindings.TryGetValue(player.Id, out PlayerBindings? binding))
                 settings = settings.Concat(new ServerSpecificSettingBase[] { header.Base }).Concat(binding.Slots.Select(slot => definitions[slot].Base));
             ServerSpecificSettingsSync.SendToPlayer(player.ReferenceHub, settings.ToArray());
+            return true;
         }
         catch (Exception exception)
         {
             Log.Warn($"[EmergencyEvents][M07][AbilityBindingUnavailable] Player={player.Id};Reason={exception.GetType().Name}");
+            return false;
         }
     }
 

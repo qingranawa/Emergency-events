@@ -65,11 +65,13 @@ public sealed class SharedPlayerHudService
         PlayerHudChannel channel,
         string text,
         int priority,
-        double? durationSeconds = null)
+        double? durationSeconds = null,
+        string? compactText = null,
+        bool reserveWarningLine = false)
     {
         if (DiagnosticsEnabled()) observations.Record(true,playerId,"LastPublish",$"At={Now:0.###};Owner={owner};Key={key};Channel={channel}");
         double? expiresAt = durationSeconds.HasValue ? Now + Math.Max(0d, durationSeconds.Value) : null;
-        composer.Upsert(playerId, new HudFragment(owner, key, channel, text, priority, expiresAt));
+        composer.Upsert(playerId, new HudFragment(owner, key, channel, text, priority, expiresAt, compactText, reserveWarningLine));
         Player? player = FindPlayer(playerId);
         if (player is not null && player.IsConnected)
         {

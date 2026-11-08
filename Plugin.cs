@@ -393,6 +393,9 @@ public sealed partial class Plugin : Plugin<Config>
     private void OnPlayerLeft(LeftEventArgs _)
     {
         roleVariantRuntimeManager?.HandlePlayerLeft(_.Player.Id);
+        o4PanelService?.HandlePlayerLeft(_.Player);
+        sharedHudService?.Clear(_.Player.Id, "M07");
+        sharedHudService?.Clear(_.Player.Id, "M06.O4");
         SchedulePopulationEvaluation();
         facilityDisorderManager?.HandlePlayerLeft();
     }

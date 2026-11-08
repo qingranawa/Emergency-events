@@ -13,6 +13,8 @@ namespace EmergencyEvents.Director;
 public sealed class EventDirectorRuntimeManager
 {
     private readonly int minimumPlayers;
+    private long latestEvaluationId = long.MinValue;
+    private DateTime? latestEvaluationTimestamp;
 
     public EventDirectorRuntimeManager(EventDirector director, int minimumPlayers)
     {
@@ -41,6 +43,15 @@ public sealed class EventDirectorRuntimeManager
             return false;
         }
 
+        if (RoundId != roundId)
+        {
+            if (RoundId != 0L) Director.CleanupRound();
+            LastContext = null;
+            Director.ResetRuntimeContext();
+            latestEvaluationId = long.MinValue;
+            latestEvaluationTimestamp = null;
+        }
+
         RoundId = roundId;
         IsActive = true;
         IsSuspended = false;
@@ -62,6 +73,17 @@ public sealed class EventDirectorRuntimeManager
         }
 
         ObservedEvaluationCount++;
+        if (completedEvent.Snapshot.RoundId != RoundId
+            || completedEvent.EvaluationId <= latestEvaluationId
+            || (latestEvaluationTimestamp.HasValue && completedEvent.Snapshot.Timestamp < latestEvaluationTimestamp.Value))
+        {
+            return false;
+        }
+
+        latestEvaluationId = completedEvent.EvaluationId;
+        latestEvaluationTimestamp = completedEvent.Snapshot.Timestamp;
+        LastContext = null;
+        Director.SetRuntimeContext(null);
         if (!completedEvent.Result.IsValid
             || completedEvent.Result.RoundId != RoundId
             || completedEvent.Snapshot.RoundId != RoundId
@@ -100,6 +122,7 @@ public sealed class EventDirectorRuntimeManager
             hasO4Selector,
             facilityDisorder?.DisorderBand ?? FacilityDisorderBand.LOW);
         LastContext = context;
+        Director.SetRuntimeContext(context);
 
         return false;
     }
@@ -147,6 +170,8 @@ public sealed class EventDirectorRuntimeManager
         ObservedEvaluationCount = 0;
         CreatedCycleCount = 0;
         LastContext = null;
+        latestEvaluationId = long.MinValue;
+        latestEvaluationTimestamp = null;
         Director.CleanupRound();
     }
 }

@@ -13,6 +13,8 @@ public sealed class DirectorCycle
         CycleId = cycleId;
         RoundId = roundId;
         ScheduledAt = scheduledAt;
+        LatestContextAt = scheduledAt;
+        SlotSelectedAt = scheduledAt;
         State = EventLifecycleState.Scheduled;
     }
 
@@ -21,6 +23,10 @@ public sealed class DirectorCycle
     public long RoundId { get; }
 
     public DateTime ScheduledAt { get; }
+
+    internal DateTime LatestContextAt { get; set; }
+
+    internal DateTime SlotSelectedAt { get; set; }
 
     public EventLifecycleState State { get; internal set; }
 
@@ -35,6 +41,12 @@ public sealed class DirectorCycle
     public bool IsAwaitingO4Selection => !string.IsNullOrWhiteSpace(PendingO4SelectionSessionId);
 
     public DateTime? ActualFirstSlotStartedAt { get; internal set; }
+
+    internal DateTime? CurrentSlotStartedAt { get; set; }
+
+    internal DateTime? FirstSlotCommittedAt { get; set; }
+
+    internal DateTime? CurrentSlotCommittedAt { get; set; }
 
     public DateTime? SecondSlotDueAt { get; internal set; }
 

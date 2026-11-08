@@ -23,7 +23,8 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
     private readonly O4PanelRenderer renderer;
     private readonly O4VoteService voteService;
     private readonly SharedPlayerHudService? hudService;
-    private readonly Dictionary<int, string> roundLocalO4Ids = new Dictionary<int, string>();
+    private readonly O4ConnectionIdentities roundLocalO4Ids = new O4ConnectionIdentities(MaxRoundLocalO4Ids);
+    private readonly HashSet<int> displayedPlayers = new HashSet<int>();
     private CoroutineHandle refreshHandle;
     private CoroutineHandle selectionTimeoutHandle;
     private bool hasRefreshHandle;
@@ -32,7 +33,6 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
     private bool isSuspended;
     private bool isUnavailable;
     private DateTime? firstEvaluationAt;
-    private int nextRoundLocalO4Number = 1;
     private long roundId;
     private O4PanelViewModel? currentModel;
     private O4SelectionRequest? activeRequest;
@@ -143,14 +143,11 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
             return false;
         }
 
-        if (!roundLocalO4Ids.TryGetValue(player.Id, out string? localO4Id))
+        string? localO4Id = GetOrAssignLocalId(player);
+        if (localO4Id is null)
         {
-            localO4Id = GetOrAssignLocalId(player.Id);
-            if (localO4Id is null)
-            {
-                response = "O4 局内编号已达到上限。";
-                return false;
-            }
+            response = "O4 局内编号已达到上限。";
+            return false;
         }
 
         O4VoteSession? session = voteService.ActiveSession;
@@ -267,8 +264,8 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         activeRequest = null;
         activeCompletion = null;
         roundLocalO4Ids.Clear();
+        displayedPlayers.Clear();
         hudService?.ClearOwner("M06.O4");
-        nextRoundLocalO4Number = 1;
         if (hadState)
         {
             LogInfo("O4_PANEL_STOPPED", $"Reason={reason};RoundStateCleared=true");
@@ -368,7 +365,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
                 continue;
             }
 
-            string? localId = GetOrAssignLocalId(player.Id);
+            string? localId = GetOrAssignLocalId(player);
             if (localId is not null)
             {
                 snapshots.Add(new O4PlayerSnapshot(localId, true, ResolveRole(player)));
@@ -378,23 +375,16 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         return snapshots;
     }
 
-    private string? GetOrAssignLocalId(int playerId)
+    public void HandlePlayerLeft(Player player)
     {
-        if (roundLocalO4Ids.TryGetValue(playerId, out string? existing))
+        if (player is not null)
         {
-            return existing;
+            roundLocalO4Ids.Remove(player.ReferenceHub, player.Id);
         }
-
-        if (nextRoundLocalO4Number > MaxRoundLocalO4Ids)
-        {
-            return null;
-        }
-
-        string localId = $"O4-{nextRoundLocalO4Number:00}";
-        nextRoundLocalO4Number++;
-        roundLocalO4Ids[playerId] = localId;
-        return localId;
     }
+
+    private string? GetOrAssignLocalId(Player player)
+        => roundLocalO4Ids.GetOrAssign(player.ReferenceHub, player.Id);
 
     private static O4RoleState ResolveRole(Player player)
     {
@@ -410,7 +400,6 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
 
     private void ShowToEligible(string text, IReadOnlyList<O4PlayerSnapshot> currentO4)
     {
-        hudService?.ClearOwner("M06.O4");
         if (hudService is null)
         {
             LogWarn("O4_PANEL_HUD_UNAVAILABLE", $"RoundId={roundId};Reason=SharedHudServiceNotConfigured");
@@ -418,15 +407,17 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         }
 
         HashSet<string> eligibleIds = new HashSet<string>(currentO4.Select(player => player.RoundLocalO4Id), StringComparer.Ordinal);
+        HashSet<int> currentPlayers = new HashSet<int>();
         foreach (Player player in Player.Enumerable)
         {
             if (!eligibilityProvider.IsEligible(player)
-                || !roundLocalO4Ids.TryGetValue(player.Id, out string? localId)
+                || !roundLocalO4Ids.TryGet(player.ReferenceHub, out string? localId)
                 || !eligibleIds.Contains(localId))
             {
                 continue;
             }
 
+            currentPlayers.Add(player.Id);
             hudService.Publish(
                 player.Id,
                 "M06.O4",
@@ -436,6 +427,10 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
                 priority: 20,
                 durationSeconds: config.HintDurationSeconds);
         }
+        foreach (int stale in displayedPlayers.Where(id => !currentPlayers.Contains(id)).ToArray())
+            hudService.Clear(stale, "M06.O4");
+        displayedPlayers.Clear();
+        displayedPlayers.UnionWith(currentPlayers);
     }
 
     private void StopRefresh()

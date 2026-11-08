@@ -1,4 +1,4 @@
-# M07 Badge 可见性矩阵
+# Emergency Events — M07 Badge 可见性矩阵
 
 由现有角色定义和 VariantBadgePolicy 生成；友方与敌方按目标实际阵营判定，Maynard 使用 SCP 覆盖阵营。玩家列表字段仅代表定义配置，并非客户端已验证能力。
 

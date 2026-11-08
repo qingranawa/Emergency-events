@@ -1,8 +1,8 @@
-# CASSIE 广播资产核查记录
+# Emergency Events — CASSIE 广播资产核查记录
 
-核查日期：2026-10-11。本记录只核对文档内容完整性，不表示广播通过词库验证、事件已实现或服务器已验证。
+原始核查日期：2026-10-11；当前目录状态更新：2026-11-08。本记录只核对文档内容完整性，不表示广播通过词库验证、事件已实现或服务器已验证。
 
-整理前基准为 `b0b0360cb9ebb71805c474c13b68fb994ec66713`（`b0df3da^`）的 `docs/EVENT_DESIGN.md`。对照当前技术规格、[整理前归档](../../archive/event-design/EVENT_DESIGN_PRE_TIMELINE_20261011.md)、Git 历史和可用本地备份，47 份事件专属广播均已迁移到技术规格的“原卡广播”小节；中文显示文本、语音词串与 `<color>`、`<link>`、`<split>` 格式控制符逐份一致。Gameplay 卡保留对应 Event ID 的直达链接。
+整理前基准为 `b0b0360cb9ebb71805c474c13b68fb994ec66713`（`b0df3da^`）的 `docs/EVENT_DESIGN.md`。对照当前技术规格、[整理前归档](../../archive/event-design/EVENT_DESIGN_PRE_TIMELINE_20261011.md)、Git 历史和可用本地备份，原始 47 份事件专属广播均有记录。`CHAIN_UIU_BIOHYBRID_RAID` 已于 2026-11-08 按负责人要求从现行事件目录移除；其广播文本保留在本审计的历史小节。现行技术规格包含其余活动卡的广播；中文显示文本、语音词串与 `<color>`、`<link>`、`<split>` 格式控制符按原始资产记录。
 
 本次恢复的是 Nu-7 CBRN 卡遗漏的 **NATO_A～NATO_Z 呼号映射表，共 26 条**。表格已按原稿逐行恢复到[呼号映射](EVENT_TECHNICAL_SPEC.md#foundation-nu7-cbrn-callsign-map)，`VoiceToken` 与 `DisplayCallsign` 的共通规则继续集中在技术规格 §2.2。人员入场广播的既有时机仍为角色与装备成功后播放一次，见技术规格 §7.1；系统广播保留各卡原有触发事实。未发现无法恢复的历史广播原文。
 
@@ -24,7 +24,7 @@
 | `GOI_SCARLET_KING_RITUAL` | 猩红之子仪式 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#GOI_SCARLET_KING_RITUAL) |
 | `GOI_SERPENTS_HAND_RESCUE` | 蛇之手救援行动 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#GOI_SERPENTS_HAND_RESCUE) |
 | `GOI_GOC_BIO_RECOVERY` | GOC 生物样本回收 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#GOI_GOC_BIO_RECOVERY) |
-| `CHAIN_UIU_BIOHYBRID_RAID` | UIU 生物混合体突袭 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#CHAIN_UIU_BIOHYBRID_RAID) |
+| `CHAIN_UIU_BIOHYBRID_RAID` | UIU 生物混合体突袭 | 2026-11-08 已移出现行事件目录；仅保留广播历史 | [历史广播记录](#CHAIN_UIU_BIOHYBRID_RAID_HISTORY) |
 | `FOUNDATION_NU7_CBRN` | NU-7“落锤” CBRN 代号作战小组 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#FOUNDATION_NU7_CBRN) |
 | `FOUNDATION_ALPHA1_COMMAND` | Alpha-1“红右手”指挥安全行动 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#FOUNDATION_ALPHA1_COMMAND) |
 | `FOUNDATION_BETA7_BIO` | Beta-7“疯帽商”生物危机响应 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#FOUNDATION_BETA7_BIO) |
@@ -61,3 +61,13 @@
 | `SYSTEM_DEADMAN_SWITCH` | 核弹死手协议 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#SYSTEM_DEADMAN_SWITCH) |
 | `CHAIN_RANDOM_CHAMBERS` | 随机房间行动 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#CHAIN_RANDOM_CHAMBERS) |
 | `CHAIN_FACILITY_BLACKOUT` | 设施黑障扩散 | 原文完整保留，已迁移 | [专属广播](EVENT_TECHNICAL_SPEC.md#CHAIN_FACILITY_BLACKOUT) |
+
+## 已移出目录事件的广播历史
+
+<a id="CHAIN_UIU_BIOHYBRID_RAID_HISTORY"></a>
+
+以下内容仅作为历史广播资产保留；`CHAIN_UIU_BIOHYBRID_RAID` 已从当前事件目录和技术规格移除，不可由此历史记录恢复为候选事件。
+
+~~~text
+<color=#FF7F50>联邦调查局特异事故处</color>已进入设施。<link=" Attention All Personnel . The F B I Anomaly Unit HasEntered "><split>检测到生物危害。<link=" Biological Hazard Detected "><split>立即报告异常位置。<link=" Immediately Report Anomaly Location ">
+~~~

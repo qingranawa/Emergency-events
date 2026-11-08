@@ -1,4 +1,4 @@
-# 平衡遥测
+# Emergency Events — 平衡遥测
 
 Balance Telemetry 是只读平衡数据收集器，不参与 D-LRC、FDI、Crisis、Respawn 或 事件 Director 决策。它从正式 Evaluation、CrisisAssessment、FDI settlement 和 主要 Wave 事实生成单行 JSONL 记录，SchemaVersion 当前为 1。
 

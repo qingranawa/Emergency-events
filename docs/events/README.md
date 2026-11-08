@@ -6,7 +6,7 @@
 
 | 内容 | 唯一权威来源 | 状态 |
 |---|---|---|
-| 46 个正式 Event ID 与玩家运行时间线 | [catalog/EVENT_DESIGN.md](catalog/EVENT_DESIGN.md) | 正式玩法入口；逐卡明确可复述流程、缺口与暂缓状态，事件包尚未因此自动注册或达到生产就绪状态。 |
+| 45 个正式 Event ID 与玩家运行时间线 | [catalog/EVENT_DESIGN.md](catalog/EVENT_DESIGN.md) | 正式玩法入口；逐卡明确可复述流程、缺口与暂缓状态，事件包尚未因此自动注册或达到生产就绪状态。 |
 | 共通与逐卡技术字段 | [catalog/EVENT_TECHNICAL_SPEC.md](catalog/EVENT_TECHNICAL_SPEC.md) | Director、事实、人口契约、执行字段、广播与清理规范；技术字段不能代替玩法时间线。 |
 | DD-01～07 | [catalog/EVENT_DESIGN_DECISIONS.md](catalog/EVENT_DESIGN_DECISIONS.md) | 负责人已批准的唯一决定记录；批准方向不代表实现完成。 |
 | 使命身份与部署理由矩阵 | [catalog/MISSION_IDENTITY.md](catalog/MISSION_IDENTITY.md) | 项目工作矩阵；未研究条目仍标为未研究，不是 SCP 正典。 |

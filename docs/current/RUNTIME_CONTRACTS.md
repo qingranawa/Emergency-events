@@ -1,4 +1,4 @@
-# 运行时契约
+# Emergency Events — 运行时契约
 
 本文档记录模块在真实回合中的状态边界、失败行为和可观测事实。除非明确标为 PROVISIONAL 或 PENDING DESIGN，否则这些规则是当前实现契约。
 

@@ -1,4 +1,4 @@
-# Emergency Events 研究协议
+# Emergency Events — 研究协议
 
 ## 1. 目的与边界
 

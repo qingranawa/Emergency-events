@@ -1,4 +1,4 @@
-# Hint 渲染样例
+# Emergency Events — Hint 渲染样例
 
 由 `dotnet run --project Evaluation.Tests -- --hud-samples` 调用实际格式化器生成。以下保留 Rich Text 原文；最终位置、颜色和换行须在服务器客户端确认。
 

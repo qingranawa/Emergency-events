@@ -1,4 +1,4 @@
-# M06 — O4 指挥面板
+# Emergency Events — M06 — O4 指挥面板
 
 ## 目的与边界
 

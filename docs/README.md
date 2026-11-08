@@ -4,12 +4,12 @@
 
 ## 先看哪里
 
-不需要从头读完所有文件。先按要解决的问题选择入口，需要查证具体细节时再查下面的完整目录。
+按要解决的问题选择入口，需要查证具体细节时再查下面的完整目录。
 
 | 想了解什么 | 建议先看 | 文件的作用 |
 |---|---|---|
 | 插件现在实现了什么 | [当前文档索引](current/README.md)、[模块索引](current/modules/README.md) | 按模块说明现有行为、配置和验证边界；实际实现仍以源码为准。 |
-| 事件有哪些、怎么玩 | [正式事件目录](events/catalog/EVENT_DESIGN.md) | 汇总现有 46 张事件设计卡；它们还没有注册为生产事件。 |
+| 事件有哪些、怎么玩 | [正式事件目录](events/catalog/EVENT_DESIGN.md) | 汇总现有 45 张事件设计卡；它们还没有注册为生产事件。 |
 | 某个事件如何接入代码 | [事件技术规格](events/catalog/EVENT_TECHNICAL_SPEC.md)、[事件包开发规范](events/standards/EVENT_PACK_DEVELOPMENT.md) | 前者记录逐卡字段，后者说明开发约束与尚缺的运行时契约。 |
 | 已批准什么、还有什么没定 | [负责人决定](events/catalog/EVENT_DESIGN_DECISIONS.md)、[路线图](current/ROADMAP.md)、[未来计划](plans/README.md) | 区分已批准的设计边界、待决问题和未来方向。 |
 | 为什么提出某个设计 | [研究档案](research/README.md)、[FYI 历史资料](FYI/README.md) | 查来源与历史背景；FYI 内容仅供参考，不作为现行设计或实施依据。 |
@@ -33,7 +33,7 @@
 | 要查找的内容 | 入口 |
 |---|---|
 | 当前 M01–M07 架构、模块契约、API、验证方法与待决事项 | [现行文档索引](current/README.md) |
-| 46 张正式事件卡、DD-01～07、事件设计标准 | [事件文档索引](events/README.md) |
+| 45 张正式事件卡、DD-01～07、事件设计标准 | [事件文档索引](events/README.md) |
 | M01–M07 模块技术规格 | [模块文档索引](current/modules/README.md) |
 | 未来开发计划 | [未来开发计划](plans/README.md)（待确认） |
 | Phase 1、4、8、9 研究及研究方法 | [研究档案索引](research/README.md) |
@@ -81,7 +81,7 @@
 | 文件 | 内容 |
 |---|---|
 | [events/README.md](events/README.md) | 事件设计与决定索引，说明正式卡、技术规格与其他设计材料的权威边界 |
-| [events/catalog/EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) | 46 张正式事件卡、玩法时间线、人数装备及待审边界 |
+| [events/catalog/EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) | 45 张正式事件卡、玩法时间线、人数装备及待审边界 |
 | [events/catalog/EVENT_TECHNICAL_SPEC.md](events/catalog/EVENT_TECHNICAL_SPEC.md) | 共通与逐卡技术规格、CASSIE 原文、运行和清理字段 |
 | [events/catalog/EVENT_DESIGN_DECISIONS.md](events/catalog/EVENT_DESIGN_DECISIONS.md) | DD-01～07 负责人批准决定 |
 | [events/catalog/MISSION_IDENTITY.md](events/catalog/MISSION_IDENTITY.md) | MTF / GOI 使命身份与部署理由工作矩阵 |
@@ -168,7 +168,7 @@
 1. **实际实现情况：**以当前源码与测试为准。文档不能证明尚未接线或未验证的能力已经存在。
 2. **模块行为、状态所有权与失败边界：**[RUNTIME_CONTRACTS.md](current/RUNTIME_CONTRACTS.md) 是规范性契约；[ARCHITECTURE.md](current/ARCHITECTURE.md) 提供系统总览；[API_REFERENCE.md](current/API_REFERENCE.md) 记录公开接口与字段。
 3. **负责人批准内容：**[EVENT_DESIGN_DECISIONS.md](events/catalog/EVENT_DESIGN_DECISIONS.md) 是 DD-01～07 的唯一决定记录。批准的是方向与边界，不代表实现已经完成。
-4. **正式事件卡内容：**[EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) 是 46 个正式 Event ID 与玩家运行时间线的唯一目录；[EVENT_TECHNICAL_SPEC.md](events/catalog/EVENT_TECHNICAL_SPEC.md) 集中保存共通与逐卡技术字段。二者都不能覆盖已批准决定或运行时契约。
+4. **正式事件卡内容：**[EVENT_DESIGN.md](events/catalog/EVENT_DESIGN.md) 是 45 个正式 Event ID 与玩家运行时间线的唯一目录；[EVENT_TECHNICAL_SPEC.md](events/catalog/EVENT_TECHNICAL_SPEC.md) 集中保存共通与逐卡技术字段。二者都不能覆盖已批准决定或运行时契约。
 5. **新事件的审查、研究与接线：**分别遵循[玩法设计规范](events/standards/EVENT_GAMEPLAY_DESIGN.md)、[事件包开发规范](events/standards/EVENT_PACK_DEVELOPMENT.md)和[研究协议](research/RESEARCH_PROTOCOL.md)。
 6. **使命身份、平衡与待办事项：**[MISSION_IDENTITY.md](events/catalog/MISSION_IDENTITY.md) 是带有未研究标记的项目工作矩阵，不是 SCP 正典或已批准阵容。[ROADMAP.md](current/ROADMAP.md)记录待决和延期事项；审计、样板与研究文件都不是决定来源。
 

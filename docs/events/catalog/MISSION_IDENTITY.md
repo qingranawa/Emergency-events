@@ -624,7 +624,8 @@ DD-01 保留 CBRN 任务配置、暂停 `FOUNDATION_NU7_CBRN` 独立事件。此
 
 ### UIU — FBI 特异事故处
 
-- 分类：GOI / External Law Enforcement。事件：GOI_UIU_INVESTIGATION、CHAIN_UIU_BIOHYBRID_RAID。
+- 分类：GOI / External Law Enforcement。现行事件：GOI_UIU_INVESTIGATION。
+- 历史事件：`CHAIN_UIU_BIOHYBRID_RAID` 于 2026-11-08 按负责人要求移出现行目录；仅保留历史身份与广播审计记录，不作为当前事件候选。
 - 仓库中的设定依据：事件名和目标由仓库卡片建立；未找到充分的组织级行为资料，本轮不作原著结论。
 - 使命身份说明：围绕可调查案件、执法证据与案件移交行动；UIU身份必须落在取证、身份确认、执法权限，而不是普通三终端搜集队。
 - 自然部署触发条件：Intercom、房间、Pickup/记录载体 [NATIVE_SL]；案件辖权与证据状态 [EVENT_DERIVED/PENDING_PROVIDER]。自然触发测试：WEAK。

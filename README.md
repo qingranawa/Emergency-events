@@ -8,7 +8,7 @@ Emergency Events 是为 **SCP: Secret Laboratory** 与 EXILED 构建的服务端
 - **事件选择（M05–M06）**：包含声明式 Event Director 和 O4 投票面板框架。当前生产 `EventDefinition` 表为空，自动事件周期未接通，正式事件卡尚未注册为可运行事件。
 - **角色能力（M07）**：实现开局角色变体、技能、Badge/HUD 与部分 SCP 增强；若干能力仍受游戏 API 限制或需要隔离服验证。
 
-仓库中的 46 张正式事件卡属于设计规格。M08 Spawn Presentation 目前仅列入未来计划。开发状态、各模块的验证范围和待决事项以文档索引为准。
+仓库中的 45 张正式事件卡属于设计规格。M08 Spawn Presentation 目前仅列入未来计划。开发状态、各模块的验证范围和待决事项以文档索引为准。
 
 ## 从这里开始
 

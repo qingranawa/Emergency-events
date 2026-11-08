@@ -1,4 +1,4 @@
-# 待解决的平衡问题
+# Emergency Events — 待解决的平衡问题
 
 ## BALANCE-001：D-LRC 评估与当前场上局面略有不合理
 

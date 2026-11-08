@@ -1,0 +1,16 @@
+name: Notify website of main updates
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch website sync
+        env:
+          GH_TOKEN: ${{ secrets.WEB_SYNC_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN"
+          gh api --method POST repos/qingranawa/emergency-events-web/dispatches -f event_type=plugin-main-updated

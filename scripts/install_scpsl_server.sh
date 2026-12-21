@@ -10,7 +10,21 @@ curl -fsSL --retry 3 --retry-delay 2 \
   -o "$archive"
 tar -xzf "$archive" -C "$steamcmd_path"
 steamcmd="$steamcmd_path/linux64/steamcmd"
-[[ -x "$steamcmd" ]] || { echo "Valve SteamCMD Linux client not found after extraction" >&2; exit 1; }
+bootstrap="$steamcmd_path/steamcmd.sh"
+[[ -x "$bootstrap" ]] || { echo "Valve SteamCMD Linux bootstrap script not found after extraction" >&2; exit 1; }
+for attempt in 1 2 3; do
+  set +e
+  "$bootstrap" +quit
+  bootstrap_result=$?
+  set -e
+  [[ -x "$steamcmd" ]] && break
+  if [[ "$bootstrap_result" != 0 && "$bootstrap_result" != 42 ]]; then
+    echo "Valve SteamCMD bootstrap failed with exit code $bootstrap_result" >&2
+    exit "$bootstrap_result"
+  fi
+  if [[ "$attempt" != 3 ]]; then sleep 5; fi
+done
+[[ -x "$steamcmd" ]] || { echo "Valve SteamCMD did not install its Linux 64-bit client" >&2; exit 1; }
 
 preflight_log="$RUNNER_TEMP/scpsl-app-info.log"
 preflight_result=1

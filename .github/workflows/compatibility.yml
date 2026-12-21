@@ -26,3 +26,5 @@ jobs:
         run: dotnet list EmergencyEvents.csproj package --vulnerable --include-transitive
       - name: Report declared baseline for human API review
         run: python3 scripts/validate_scpsl_compatibility.py --report
+      - name: Check the latest official EXILED release without changing the dependency
+        run: python3 scripts/check_upstream_exiled.py

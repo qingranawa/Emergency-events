@@ -124,4 +124,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" artifacts/release/EmergencyEvents-*.zip artifacts/release/SHA256SUMS artifacts/release/emergency-events.cdx.json artifacts/release/BUILD-INFO.txt --verify-tag --title "$TAG" --generate-notes
+        run: gh release create "$TAG" artifacts/release/EmergencyEvents-*.zip artifacts/release/SHA256SUMS artifacts/release/emergency-events.cdx.json artifacts/release/BUILD-INFO.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes

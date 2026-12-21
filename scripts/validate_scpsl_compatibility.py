@@ -46,9 +46,9 @@ def main() -> None:
                 fail(f"Game/server reference {item.attrib.get('Include')} must not be copied to release output")
     print(f"Declared baseline: .NET Framework {target}, {assembly} {version}, EXILED {packages['ExMod.Exiled']}")
     if args.report:
-        print("Game version: not declared/verified by this repository; requires private server assemblies and a runtime smoke test.")
+        print("Game baseline: SCP:SL 14.2.7 is recorded by the publicized game assembly in the pinned EXILED package; CI also smokes the current public dedicated-server build.")
         print("EXILED API: compile-time package baseline only; no historical public API baseline is available for break detection.")
-        print("New SCP:SL and EXILED releases remain unverified until reviewed against server assemblies.")
+        print("New upstream versions are evaluated against the current public server by scheduled smoke CI; a pass applies to that build only and never upgrades the pinned production dependency.")
 
 if __name__ == "__main__":
     main()

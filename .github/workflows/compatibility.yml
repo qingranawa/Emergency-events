@@ -14,17 +14,34 @@ concurrency:
 
 jobs:
   review-upstream:
-    name: Review SCP:SL and EXILED upstream versions
+    name: Review SCP:SL and EXILED upstream versions with server smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 8.0.x
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - name: Audit the locked dependency graph, including low-severity advisories
+        run: dotnet restore EmergencyEvents.csproj --locked-mode -p:NuGetAuditLevel=low -warnaserror
       - name: Check dependency advisories
         run: dotnet list EmergencyEvents.csproj package --vulnerable --include-transitive
       - name: Report declared baseline for human API review
         run: python3 scripts/validate_scpsl_compatibility.py --report
       - name: Check the latest official EXILED release without changing the dependency
         run: python3 scripts/check_upstream_exiled.py
+      - name: Install the current official SCP:SL server build
+        run: scripts/install_scpsl_server.sh "$RUNNER_TEMP/scpsl-server"
+      - name: Compile current source against the latest official EXILED API
+        run: scripts/compile_latest_exiled_api.sh
+      - name: Run the pinned EXILED plugin smoke against the current server build
+        run: scripts/scpsl-server-smoke.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: compatibility-server-smoke-log
+          path: artifacts/scpsl-server.log
+          if-no-files-found: ignore
+          retention-days: 7

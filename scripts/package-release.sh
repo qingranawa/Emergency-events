@@ -8,7 +8,7 @@ rm -rf "$output"
 mkdir -p "$output/package"
 [[ -s "$assembly" ]] || { echo "Release assembly missing: $assembly" >&2; exit 1; }
 cp "$assembly" "$output/package/EmergencyEvents.dll"
-dotnet run --project scripts/AssemblyValidation/AssemblyValidation.csproj -c Release -- "$assembly" "$version"
+scripts/validate_assembly.sh "$assembly" "$version"
 cat > "$output/package/README.txt" <<'EOF'
 EmergencyEvents SCP:SL plugin
 

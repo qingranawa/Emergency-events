@@ -24,7 +24,10 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 8.0.x
-      - run: dotnet restore EmergencyEvents.csproj --locked-mode
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - name: Restore with low-severity vulnerability audit as errors
+        run: dotnet restore EmergencyEvents.csproj --locked-mode -p:NuGetAuditLevel=low -warnaserror
       - name: NuGet vulnerability audit
         run: dotnet list EmergencyEvents.csproj package --vulnerable --include-transitive
 
@@ -41,6 +44,8 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 8.0.x
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
       - name: Restore test harness
         run: dotnet restore Evaluation.Tests/Evaluation.Tests.csproj --locked-mode
       - name: Build test harness
@@ -62,20 +67,50 @@ jobs:
           if-no-files-found: error
 
   plugin-build:
-    name: SCP:SL plugin Release build (private server references)
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.SCPSL_SERVER_RUNNER_ENABLED == 'true'
-    runs-on: [self-hosted, linux, scpsl-test]
-    timeout-minutes: 25
-    env:
-      SCPSL_SERVER_PATH: ${{ vars.SCPSL_SERVER_PATH }}
+    name: ${{ matrix.os }} · plugin Release build against official SCP:SL server
+    if: github.event_name != 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 8.0.x
-      - name: Restore with lock file and audit dependencies
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - name: Install official SCP:SL Linux dedicated server with Valve SteamCMD
+        if: runner.os == 'Linux'
+        shell: bash
+        run: scripts/install_scpsl_server.sh "$RUNNER_TEMP/scpsl-server"
+      - name: Install official SCP:SL Windows dedicated server with Valve SteamCMD
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/install_scpsl_server.ps1 -ServerPath "$env:RUNNER_TEMP/scpsl-server"
+      - name: Restore locked plugin dependencies
         run: dotnet restore EmergencyEvents.csproj --locked-mode
-      - name: NuGet vulnerability audit
-        run: dotnet list EmergencyEvents.csproj package --vulnerable --include-transitive
-      - name: Compiler diagnostics, nullable analysis, and Release build
+      - name: Build plugin against official Windows server assemblies
+        if: runner.os == 'Windows'
+        run: dotnet build EmergencyEvents.csproj -c Release --no-restore -warnaserror
+      - name: Validate Windows plugin assembly metadata
+        if: runner.os == 'Windows'
+        shell: bash
+        run: scripts/validate_assembly.sh bin/Release/net48/EmergencyEvents.dll
+      - name: Build and start Linux dedicated server, then verify plugin load
+        if: runner.os == 'Linux'
         run: scripts/scpsl-server-smoke.sh
+      - name: Validate Linux plugin assembly metadata
+        if: runner.os == 'Linux'
+        shell: bash
+        run: scripts/validate_assembly.sh bin/Release/net48/EmergencyEvents.dll
+      - name: Upload Linux dedicated-server log
+        if: always() && matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: scpsl-server-smoke-log
+          path: artifacts/scpsl-server.log
+          if-no-files-found: ignore
+          retention-days: 7

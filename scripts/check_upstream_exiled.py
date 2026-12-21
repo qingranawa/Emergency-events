@@ -42,7 +42,7 @@ summary = (
     f"- Latest official release: [{latest_tag}]({release.get('html_url', '')})\n"
     f"- Published: {release.get('published_at', 'unknown')}\n"
     f"- Assessment: {status}\n"
-    "- SCP:SL game version/API compatibility remains unverified without authorized server assemblies.\n"
+    "- The compatibility workflow separately installs the current official SCP:SL server build and runs a bounded real plugin-load smoke with the pinned EXILED runtime. This assesses the current build only and does not promote it as a production dependency.\n"
 )
 summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
 if summary_path:

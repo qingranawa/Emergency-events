@@ -12,24 +12,39 @@ tar -xzf "$archive" -C "$steamcmd_path"
 steamcmd="$steamcmd_path/linux64/steamcmd"
 [[ -x "$steamcmd" ]] || { echo "Valve SteamCMD Linux client not found after extraction" >&2; exit 1; }
 
-attempt=1
-while :; do
+preflight_log="$RUNNER_TEMP/scpsl-app-info.log"
+preflight_result=1
+for attempt in 1 2 3; do
   set +e
-  "$steamcmd" +force_install_dir "$server_path" +login anonymous +app_update 996560 validate +quit
-  result=$?
+  "$steamcmd" +login anonymous +app_info_update 1 +app_info_print 996560 +quit > "$preflight_log" 2>&1
+  preflight_result=$?
   set -e
-  if [[ "$result" == 42 && "$attempt" == 1 ]]; then
-    attempt=2
-    continue
-  fi
-  [[ "$result" == 0 ]] || { echo "SteamCMD failed with exit code $result" >&2; exit "$result"; }
-  break
+  [[ "$preflight_result" == 0 ]] && break
+  sleep 5
 done
+[[ "$preflight_result" == 0 ]] || { echo "SteamCMD could not fetch public app metadata (exit $preflight_result)" >&2; tail -n 80 "$preflight_log" >&2 || true; exit "$preflight_result"; }
 
 managed="$server_path/SCPSL_Data/Managed"
-for assembly in Assembly-CSharp.dll UnityEngine.CoreModule.dll MEC.dll; do
-  [[ -s "$managed/$assembly" ]] || { echo "Official SCP:SL server assembly is missing: $managed/$assembly" >&2; exit 1; }
+install_log="$RUNNER_TEMP/scpsl-install.log"
+server_ready() {
+  [[ -s "$server_path/LocalAdmin" ]] || return 1
+  for assembly in Assembly-CSharp.dll UnityEngine.CoreModule.dll MEC.dll; do
+    [[ -s "$managed/$assembly" ]] || return 1
+  done
+}
+ready=false
+for attempt in 1 2 3; do
+  set +e
+  "$steamcmd" +force_install_dir "$server_path" +login anonymous +app_update 996560 validate +quit 2>&1 | tee "$install_log"
+  result=${PIPESTATUS[0]}
+  set -e
+  if server_ready; then
+    ready=true
+    break
+  fi
+  if [[ "$attempt" != 3 ]]; then sleep 5; fi
 done
+[[ "$ready" == true ]] || { echo "Official SCP:SL app 996560 did not install the server files (last SteamCMD exit $result)" >&2; tail -n 120 "$install_log" >&2 || true; exit 1; }
 mkdir -p "$server_path/.steam/sdk64"
 cp "$steamcmd_path/linux64/steamclient.so" "$server_path/.steam/sdk64/steamclient.so"
 printf 'SL_REFERENCES=%s\n' "$managed" >> "${GITHUB_ENV:?GITHUB_ENV is required}"

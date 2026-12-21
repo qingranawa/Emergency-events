@@ -44,8 +44,6 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 8.0.x
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
       - name: Restore test harness
         run: dotnet restore Evaluation.Tests/Evaluation.Tests.csproj --locked-mode
       - name: Build test harness
@@ -89,7 +87,7 @@ jobs:
       - name: Install official SCP:SL Windows dedicated server with Valve SteamCMD
         if: runner.os == 'Windows'
         shell: pwsh
-        run: scripts/install_scpsl_server.ps1 -ServerPath "$env:RUNNER_TEMP/scpsl-server"
+        run: ./scripts/install_scpsl_server.ps1 -ServerPath "$env:RUNNER_TEMP/scpsl-server"
       - name: Restore locked plugin dependencies
         run: dotnet restore EmergencyEvents.csproj --locked-mode
       - name: Build plugin against official Windows server assemblies

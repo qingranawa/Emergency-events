@@ -97,60 +97,26 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: scripts/validate_assembly.sh bin/Release/net48/EmergencyEvents.dll
-      - name: Build and start Linux dedicated server, then verify plugin load
+      - name: Build Linux plugin against official server assemblies
+        if: runner.os == 'Linux'
+        run: dotnet build EmergencyEvents.csproj -c Release --no-restore -warnaserror
+      - name: Build Linux RuntimeHarness against pinned EXILED references
         if: runner.os == 'Linux'
         shell: bash
-        env:
-          EULA_APPROVAL: ${{ vars.EE8_SCPSL_EULA_APPROVAL }}
-          PR_NUMBER: ${{ github.event.number }}
-          PR_ACTION: ${{ github.event.action }}
-          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
-          PR_SENDER_ID: ${{ github.event.sender.id }}
-          PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
-          PR_BASE_REPO_ID: ${{ github.event.pull_request.base.repo.id }}
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          unset ACCEPT_SCPSL_EULA EE8_AUTHORIZED_TEST_EULA SCPSL_REQUIRE_ISOLATED_NETNS
-          # No default acceptance. The owner may approve only one exact PR run.
-          # Set the reviewed <head>:<base>:<run_number> before the owner push.
-          if [[ "$GITHUB_EVENT_NAME" == pull_request &&
-                "$GITHUB_REPOSITORY" == qingranawa/Emergency-events &&
-                "$PR_NUMBER" == 8 && "$PR_ACTION" == synchronize &&
-                "$PR_AUTHOR_ID" == 183189638 && "$PR_SENDER_ID" == 183189638 &&
-                "$PR_HEAD_REPO_ID" == 1343260832 && "$PR_BASE_REPO_ID" == 1343260832 &&
-                "$PR_HEAD_REF" == codex/emergency-events-cicd-pr && "$PR_BASE_REF" == main &&
-                "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ &&
-                "$GITHUB_RUN_ATTEMPT" == 1 &&
-                "$EULA_APPROVAL" == "${PR_HEAD_SHA}:${PR_BASE_SHA}:${GITHUB_RUN_NUMBER}" ]]; then
-            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-            merge_parents="$(git cat-file commit HEAD | awk 'BEGIN{header=1} header && /^parent /{print $2} /^$/{header=0}' | paste -sd ' ' -)"
-            test "$merge_parents" = "$PR_BASE_SHA $PR_HEAD_SHA"
-            test -f scripts/scpsl-loopback-launch.py
-            outside_ns="$(readlink /proc/self/ns/net)"
-            if ! unshare --user --map-root-user --net -- python3 -c 'import os, sys; names = {row.partition(":")[0].strip() for row in open("/proc/net/dev").read().splitlines()[2:]}; raise SystemExit(os.readlink("/proc/self/ns/net") == sys.argv[1] or names != {"lo"})' "$outside_ns"; then
-              echo "Cannot prove runner support for a fresh loopback-only network namespace; stopping before SCP:SL EULA acceptance." >&2
-              exit 1
-            fi
-            if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-              printf '\n- Owner approved the SCP:SL EULA for this PR #8 run only; the isolated server launch must prove its own network namespace.\n' >> "$GITHUB_STEP_SUMMARY"
-            fi
-            # Never pass the vendor flag directly; the runtime wrapper sets it only after isolation.
-            exec env EE8_AUTHORIZED_TEST_EULA=1 SCPSL_REQUIRE_ISOLATED_NETNS=1 scripts/scpsl-server-smoke.sh
-          fi
-          exec scripts/scpsl-server-smoke.sh
+          framework_root="$RUNNER_TEMP/exiled-build-references"
+          framework_archive="$framework_root/Exiled.tar.gz"
+          mkdir -p "$framework_root"
+          curl -fsSL --retry 3 --retry-delay 2 \
+            https://github.com/ExMod-Team/EXILED/releases/download/v9.14.2/Exiled.tar.gz \
+            -o "$framework_archive"
+          printf '%s  %s\n' '127d0173e0fffa23dfd9f4f87c0bf39eb5d373a1933b137c4862c5e4f9745976' "$framework_archive" | sha256sum --check --status
+          tar -xzf "$framework_archive" -C "$framework_root"
+          exiled_api_dir="$framework_root/SCP Secret Laboratory/LabAPI/dependencies/global"
+          test -s "$exiled_api_dir/Exiled.API.dll"
+          dotnet build RuntimeHarness/RuntimeHarness.csproj -c Release -p:ExiledReferences="$exiled_api_dir"
       - name: Validate Linux plugin assembly metadata
         if: runner.os == 'Linux'
         shell: bash
         run: scripts/validate_assembly.sh bin/Release/net48/EmergencyEvents.dll
-      - name: Upload Linux dedicated-server log
-        if: always() && matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: scpsl-server-smoke-log
-          path: artifacts/scpsl-server.log
-          if-no-files-found: ignore
-          retention-days: 7

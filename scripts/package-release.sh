@@ -37,5 +37,5 @@ fi
 dotnet tool install CycloneDX --version 6.3.2 --tool-path .tools >/dev/null
 .tools/dotnet-CycloneDX EmergencyEvents.csproj -o "$output" -fn emergency-events.cdx.json
 [[ -s "$output/emergency-events.cdx.json" ]] || { echo "SBOM generation failed" >&2; exit 1; }
-printf 'tag=%s\ncommit=%s\n' "$tag" "${GITHUB_SHA:-unknown}" > "$output/BUILD-INFO.txt"
+printf 'tag=%s\ncommit=%s\n' "$tag" "${RELEASE_SOURCE_SHA:-${GITHUB_SHA:-unknown}}" > "$output/BUILD-INFO.txt"
 echo "Package, SHA-256 manifest, and CycloneDX SBOM created in $output."

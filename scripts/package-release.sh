@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 tag="${1:?expected release tag}"
+version="${tag#v}"
 output="artifacts/release"
 assembly="bin/Release/net48/EmergencyEvents.dll"
 rm -rf "$output"

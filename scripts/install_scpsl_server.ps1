@@ -41,7 +41,8 @@ function Find-ServerInstallation([string]$Root) {
     $requiredFiles = @(
         (Join-Path $managedPath 'Assembly-CSharp-firstpass.dll'),
         (Join-Path $managedPath 'UnityEngine.CoreModule.dll'),
-        (Join-Path $managedPath 'MEC.dll')
+        (Join-Path $managedPath 'UnityEngine.PhysicsModule.dll'),
+        (Join-Path $managedPath 'Mirror.dll')
     )
     $missingFiles = @($requiredFiles | Where-Object { -not (Test-Path $_) })
     if ($missingFiles.Count -ne 0) {
@@ -68,7 +69,7 @@ for ($attempt = 1; $attempt -le 3; $attempt++) {
 if (-not $installed) {
     Write-Output "Official SCP:SL app 996560 did not install the required Managed assemblies under $installRoot (last SteamCMD exit $result)."
     Get-ChildItem -LiteralPath $installRoot -File -Recurse -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -like 'Assembly-CSharp*.dll' -or $_.Name -in @('UnityEngine.CoreModule.dll', 'MEC.dll', 'LocalAdmin.exe') } |
+        Where-Object { $_.Name -like 'Assembly-CSharp*.dll' -or $_.Name -in @('UnityEngine.CoreModule.dll', 'UnityEngine.PhysicsModule.dll', 'Mirror.dll', 'MEC.dll', 'LocalAdmin.exe') } |
         Select-Object -ExpandProperty FullName |
         Write-Output
     throw 'SteamCMD installation layout did not contain the required official server files.'

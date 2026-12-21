@@ -33,7 +33,7 @@ if find "$output/package" -type f | grep -Ei '\.(pdb|deps\.json|runtimeconfig\.j
   exit 1
 fi
 (cd "$output/package" && zip -q -r "../EmergencyEvents-${tag}.zip" .)
-sha256sum "$output/EmergencyEvents-${tag}.zip" > "$output/SHA256SUMS"
+(cd "$output" && sha256sum "EmergencyEvents-${tag}.zip" > SHA256SUMS)
 dotnet tool install CycloneDX --version 6.3.2 --tool-path .tools >/dev/null
 .tools/dotnet-CycloneDX EmergencyEvents.csproj -o "$output" -fn emergency-events.cdx.json
 [[ -s "$output/emergency-events.cdx.json" ]] || { echo "SBOM generation failed" >&2; exit 1; }

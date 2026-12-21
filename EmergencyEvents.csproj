@@ -40,10 +40,6 @@
       <HintPath>$(SL_REFERENCES)\Mirror.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <Reference Include="MEC" Condition="'$(SL_REFERENCES)' != ''">
-      <HintPath>$(SL_REFERENCES)\MEC.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
     <Reference Include="Assembly-CSharp-firstpass" Condition="'$(SL_REFERENCES)' != ''">
       <HintPath>$(SL_REFERENCES)\Assembly-CSharp-firstpass.dll</HintPath>
       <Private>false</Private>

@@ -48,7 +48,7 @@ server_ready() {
   [[ "${managed##*/}" == Managed && "$(basename "$(dirname "$managed")")" == *_Data ]] || return 1
   server_path="$(dirname "$(dirname "$managed")")"
   [[ -x "$server_path/LocalAdmin" ]] || return 1
-  for assembly in Assembly-CSharp-firstpass.dll UnityEngine.CoreModule.dll MEC.dll; do
+  for assembly in Assembly-CSharp-firstpass.dll UnityEngine.CoreModule.dll UnityEngine.PhysicsModule.dll Mirror.dll; do
     [[ -s "$managed/$assembly" ]] || return 1
   done
 }
@@ -66,7 +66,7 @@ for attempt in 1 2 3; do
 done
 if [[ "$ready" != true ]]; then
   echo "Official SCP:SL app 996560 did not install the required Managed assemblies under $install_root (last SteamCMD exit $result)" >&2
-  find "$install_root" -type f \( -name 'Assembly-CSharp*.dll' -o -name 'UnityEngine.CoreModule.dll' -o -name 'MEC.dll' -o -name 'LocalAdmin' \) -print >&2 || true
+  find "$install_root" -type f \( -name 'Assembly-CSharp*.dll' -o -name 'UnityEngine.CoreModule.dll' -o -name 'UnityEngine.PhysicsModule.dll' -o -name 'Mirror.dll' -o -name 'MEC.dll' -o -name 'LocalAdmin' \) -print >&2 || true
   tail -n 120 "$install_log" >&2 || true
   exit 1
 fi

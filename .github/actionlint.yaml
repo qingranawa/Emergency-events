@@ -1,0 +1,7 @@
+self-hosted-runner:
+  labels:
+    - scpsl-test
+    - scpsl-release
+config-variables:
+  - SCPSL_SERVER_RUNNER_ENABLED
+  - SCPSL_SERVER_PATH

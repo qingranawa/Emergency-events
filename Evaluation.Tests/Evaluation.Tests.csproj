@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <LangVersion>12.0</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- This linked-source test harness targets net8; plugin analyzers are applied on the plugin project. -->
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

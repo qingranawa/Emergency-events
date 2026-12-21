@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-and-package:
+    name: Validate and package verified source
+    runs-on: [self-hosted, linux, scpsl-release]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - name: Validate workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        with:
+          languages: csharp
+          build-mode: manual
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Require version tag to match project and plugin metadata
+        shell: bash
+        run: scripts/validate_release_version.sh "${GITHUB_REF_NAME}"
+      - name: Install private SCP:SL reference paths
+        shell: bash
+        env:
+          SCPSL_SERVER_PATH: ${{ vars.SCPSL_SERVER_PATH }}
+        run: |
+          test -d "$SCPSL_SERVER_PATH/SCPSL_Data/Managed"
+          echo "SCPSL_SERVER_PATH=$SCPSL_SERVER_PATH" >> "$GITHUB_ENV"
+      - run: dotnet restore EmergencyEvents.csproj --locked-mode
+      - run: dotnet list EmergencyEvents.csproj package --vulnerable --include-transitive
+      - name: Build plugin against local game and EXILED APIs
+        run: scripts/scpsl-server-smoke.sh
+      - run: dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj -c Release
+      - uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3
+      - name: Package and validate release files
+        run: scripts/package-release.sh "${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: EmergencyEvents-${{ github.ref_name }}
+          path: artifacts/release/
+          if-no-files-found: error
+
+  publish:
+    name: Create GitHub Release
+    needs: validate-and-package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: EmergencyEvents-${{ github.ref_name }}
+          path: artifacts/release
+      - name: Publish validated artifact for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" artifacts/release/EmergencyEvents-*.zip artifacts/release/SHA256SUMS artifacts/release/emergency-events.cdx.json artifacts/release/BUILD-INFO.txt --verify-tag --title "$TAG" --generate-notes

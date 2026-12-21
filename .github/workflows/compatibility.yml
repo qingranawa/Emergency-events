@@ -1,0 +1,28 @@
+name: Compatibility Watch
+
+on:
+  schedule:
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compatibility-watch
+  cancel-in-progress: true
+
+jobs:
+  review-upstream:
+    name: Review SCP:SL and EXILED upstream versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Check dependency advisories
+        run: dotnet list EmergencyEvents.csproj package --vulnerable --include-transitive
+      - name: Report declared baseline for human API review
+        run: python3 scripts/validate_scpsl_compatibility.py --report

@@ -13,6 +13,8 @@ TestResults/
 server-live.log
 .test-server/
 .test-tools/
+.tools/
+artifacts/
 
 /.superpowers/
 /docs/superpowers/

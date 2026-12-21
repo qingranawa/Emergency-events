@@ -1,0 +1,81 @@
+name: .NET CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dotnet-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    name: NuGet dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore EmergencyEvents.csproj --locked-mode
+      - name: NuGet vulnerability audit
+        run: dotnet list EmergencyEvents.csproj package --vulnerable --include-transitive
+
+  build-and-test:
+    name: ${{ matrix.os }} · restore, diagnostics, build, tests
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore test harness
+        run: dotnet restore Evaluation.Tests/Evaluation.Tests.csproj --locked-mode
+      - name: Build test harness
+        run: dotnet build Evaluation.Tests/Evaluation.Tests.csproj -c Release --no-restore -warnaserror
+      - name: Run real unit tests
+        run: dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj -c Release --no-build
+      - name: Generate coverage report
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          dotnet tool install dotnet-coverage --version 18.12.0 --tool-path .tools
+          mkdir -p artifacts/coverage
+          .tools/dotnet-coverage collect 'dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj -c Release --no-build' -f cobertura -o artifacts/coverage/coverage.cobertura.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: unit-test-coverage
+          path: artifacts/coverage/coverage.cobertura.xml
+          if-no-files-found: error
+
+  plugin-build:
+    name: SCP:SL plugin Release build (private server references)
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.SCPSL_SERVER_RUNNER_ENABLED == 'true'
+    runs-on: [self-hosted, linux, scpsl-test]
+    timeout-minutes: 25
+    env:
+      SCPSL_SERVER_PATH: ${{ vars.SCPSL_SERVER_PATH }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore with lock file and audit dependencies
+        run: dotnet restore EmergencyEvents.csproj --locked-mode
+      - name: NuGet vulnerability audit
+        run: dotnet list EmergencyEvents.csproj package --vulnerable --include-transitive
+      - name: Compiler diagnostics, nullable analysis, and Release build
+        run: scripts/scpsl-server-smoke.sh

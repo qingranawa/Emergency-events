@@ -7,15 +7,16 @@
     <AssemblyName>EmergencyEvents.RuntimeHarness</AssemblyName>
     <RootNamespace>EmergencyEvents.RuntimeHarness</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ExiledReferences Condition="'$(ExiledReferences)' == '' and '$(ScpSlServerPath)' != ''">$(ScpSlServerPath)\AppData\SCP Secret Laboratory\LabAPI\dependencies\global</ExiledReferences>
   </PropertyGroup>
 
   <ItemGroup>
     <Reference Include="CommandSystem.Core">
-      <HintPath>..\.test-server\SCPSL_Data\Managed\CommandSystem.Core.dll</HintPath>
+      <HintPath>$(SL_REFERENCES)\CommandSystem.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Assembly-CSharp">
-      <HintPath>..\.test-server\SCPSL_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <HintPath>$(SL_REFERENCES)\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="EmergencyEvents">
@@ -23,7 +24,7 @@
       <Private>false</Private>
     </Reference>
     <Reference Include="Exiled.API">
-      <HintPath>..\.test-server\AppData\SCP Secret Laboratory\LabAPI\dependencies\global\Exiled.API.dll</HintPath>
+      <HintPath>$(ExiledReferences)\Exiled.API.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

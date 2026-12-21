@@ -40,7 +40,7 @@
       <Private>false</Private>
     </Reference>
     <Reference Include="LabApi">
-      <HintPath>$(ExiledReferences)\LabApi.dll</HintPath>
+      <HintPath>$(NuGetPackageRoot)exmod.exiled/9.14.2/lib/net48/LabApi.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="EmergencyEvents">

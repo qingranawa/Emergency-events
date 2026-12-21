@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 $steamRoot = Join-Path $env:RUNNER_TEMP 'steamcmd'
 $archive = Join-Path $env:RUNNER_TEMP 'steamcmd.zip'
 New-Item -ItemType Directory -Force -Path $ServerPath, $steamRoot | Out-Null
+$installRoot = $ServerPath
 Invoke-WebRequest -Uri 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $archive
 Expand-Archive -Path $archive -DestinationPath $steamRoot -Force
 $steamcmd = Join-Path $steamRoot 'steamcmd.exe'
@@ -30,27 +31,43 @@ $steamArgs = @(
     '+@sSteamCmdForcePlatformType', 'windows',
     '+app_update', '996560', 'validate', '+quit'
 )
-$managed = Join-Path $ServerPath 'SCPSL_Data/Managed'
-$requiredFiles = @(
-    (Join-Path $managed 'Assembly-CSharp.dll'),
-    (Join-Path $managed 'UnityEngine.CoreModule.dll'),
-    (Join-Path $managed 'MEC.dll')
-)
+function Find-ServerInstallation([string]$Root) {
+    $assembly = Get-ChildItem -LiteralPath $Root -Filter 'Assembly-CSharp.dll' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -eq $assembly -or $assembly.Directory.Name -ne 'Managed' -or $assembly.Directory.Parent.Name -ne 'SCPSL_Data') {
+        return $null
+    }
+    $managedPath = $assembly.Directory.FullName
+    $serverDirectory = Split-Path -Parent (Split-Path -Parent $managedPath)
+    $requiredFiles = @(
+        (Join-Path $managedPath 'Assembly-CSharp.dll'),
+        (Join-Path $managedPath 'UnityEngine.CoreModule.dll'),
+        (Join-Path $managedPath 'MEC.dll')
+    )
+    $missingFiles = @($requiredFiles | Where-Object { -not (Test-Path $_) })
+    if ($missingFiles.Count -ne 0) {
+        return $null
+    }
+    return [pscustomobject]@{ ServerPath = $serverDirectory; ManagedPath = $managedPath }
+}
+$managed = $null
+$serverPath = $null
 $installed = $false
 for ($attempt = 1; $attempt -le 3; $attempt++) {
     $installOutput = & $steamcmd @steamArgs 2>&1
     $result = $LASTEXITCODE
     $installOutput | Write-Output
-    $missingFiles = @($requiredFiles | Where-Object { -not (Test-Path $_) })
-    if ($missingFiles.Count -eq 0) {
+    $serverInstallation = Find-ServerInstallation $installRoot
+    if ($null -ne $serverInstallation) {
+        $serverPath = $serverInstallation.ServerPath
+        $managed = $serverInstallation.ManagedPath
         $installed = $true
         break
     }
     if ($attempt -lt 3) { Start-Sleep -Seconds 5 }
 }
-if (-not $installed) { throw "Official SCP:SL app 996560 did not install required server files (last SteamCMD exit $result)." }
+if (-not $installed) { throw "Official SCP:SL app 996560 did not install required server assemblies under $installRoot (last SteamCMD exit $result)." }
 Add-Content -Path $env:GITHUB_ENV -Value "SL_REFERENCES=$managed"
 if ($env:GITHUB_STEP_SUMMARY) {
     Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '- Official SteamCMD SCP:SL app 996560 installed in the Windows runner; managed API references remained local to the job.'
 }
-Add-Content -Path $env:GITHUB_ENV -Value "SCPSL_SERVER_PATH=$ServerPath"
+Add-Content -Path $env:GITHUB_ENV -Value "SCPSL_SERVER_PATH=$serverPath"

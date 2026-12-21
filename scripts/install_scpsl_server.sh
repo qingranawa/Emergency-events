@@ -2,6 +2,7 @@
 set -euo pipefail
 
 server_path="${1:?usage: install_scpsl_server.sh <install-path>}"
+install_root="$server_path"
 steamcmd_path="${RUNNER_TEMP:?RUNNER_TEMP is required}/steamcmd"
 archive="${RUNNER_TEMP}/steamcmd_linux.tar.gz"
 mkdir -p "$server_path" "$steamcmd_path"
@@ -38,10 +39,15 @@ for attempt in 1 2 3; do
 done
 [[ "$preflight_result" == 0 ]] || { echo "SteamCMD could not fetch public app metadata (exit $preflight_result)" >&2; tail -n 80 "$preflight_log" >&2 || true; exit "$preflight_result"; }
 
-managed="$server_path/SCPSL_Data/Managed"
+managed=''
 install_log="$RUNNER_TEMP/scpsl-install.log"
 server_ready() {
-  [[ -s "$server_path/LocalAdmin" ]] || return 1
+  assembly="$(find "$install_root" -type f -name Assembly-CSharp.dll -print -quit)"
+  [[ -n "$assembly" ]] || return 1
+  managed="${assembly%/*}"
+  [[ "$managed" == */SCPSL_Data/Managed ]] || return 1
+  server_path="${managed%/SCPSL_Data/Managed}"
+  [[ -x "$server_path/LocalAdmin" ]] || return 1
   for assembly in Assembly-CSharp.dll UnityEngine.CoreModule.dll MEC.dll; do
     [[ -s "$managed/$assembly" ]] || return 1
   done

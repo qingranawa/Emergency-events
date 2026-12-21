@@ -2,7 +2,7 @@
 set -euo pipefail
 
 server_path="${SCPSL_SERVER_PATH:?SCPSL_SERVER_PATH must point at the job-local official SCP:SL server install}"
-managed="$server_path/SCPSL_Data/Managed"
+managed="${SL_REFERENCES:-$server_path/SCPSL_Data/Managed}"
 exiled_version="9.14.2"
 exiled_sha256="127d0173e0fffa23dfd9f4f87c0bf39eb5d373a1933b137c4862c5e4f9745976"
 run_root="${RUNNER_TEMP:?RUNNER_TEMP is required}/scpsl-smoke"

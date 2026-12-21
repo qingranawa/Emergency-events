@@ -32,14 +32,14 @@ $steamArgs = @(
     '+app_update', '996560', 'validate', '+quit'
 )
 function Find-ServerInstallation([string]$Root) {
-    $assembly = Get-ChildItem -LiteralPath $Root -Filter 'Assembly-CSharp.dll' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($null -eq $assembly -or $assembly.Directory.Name -ne 'Managed' -or $assembly.Directory.Parent.Name -ne 'SCPSL_Data') {
+    $assembly = Get-ChildItem -LiteralPath $Root -Filter 'UnityEngine.CoreModule.dll' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -eq $assembly -or $assembly.Directory.Name -ne 'Managed' -or $assembly.Directory.Parent.Name -notlike '*_Data') {
         return $null
     }
     $managedPath = $assembly.Directory.FullName
     $serverDirectory = Split-Path -Parent (Split-Path -Parent $managedPath)
     $requiredFiles = @(
-        (Join-Path $managedPath 'Assembly-CSharp.dll'),
+        (Join-Path $managedPath 'Assembly-CSharp-firstpass.dll'),
         (Join-Path $managedPath 'UnityEngine.CoreModule.dll'),
         (Join-Path $managedPath 'MEC.dll')
     )
@@ -65,7 +65,14 @@ for ($attempt = 1; $attempt -le 3; $attempt++) {
     }
     if ($attempt -lt 3) { Start-Sleep -Seconds 5 }
 }
-if (-not $installed) { throw "Official SCP:SL app 996560 did not install required server assemblies under $installRoot (last SteamCMD exit $result)." }
+if (-not $installed) {
+    Write-Output "Official SCP:SL app 996560 did not install the required Managed assemblies under $installRoot (last SteamCMD exit $result)."
+    Get-ChildItem -LiteralPath $installRoot -File -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like 'Assembly-CSharp*.dll' -or $_.Name -in @('UnityEngine.CoreModule.dll', 'MEC.dll', 'LocalAdmin.exe') } |
+        Select-Object -ExpandProperty FullName |
+        Write-Output
+    throw 'SteamCMD installation layout did not contain the required official server files.'
+}
 Add-Content -Path $env:GITHUB_ENV -Value "SL_REFERENCES=$managed"
 if ($env:GITHUB_STEP_SUMMARY) {
     Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '- Official SteamCMD SCP:SL app 996560 installed in the Windows runner; managed API references remained local to the job.'

@@ -42,13 +42,13 @@ done
 managed=''
 install_log="$RUNNER_TEMP/scpsl-install.log"
 server_ready() {
-  assembly="$(find "$install_root" -type f -name Assembly-CSharp.dll -print -quit)"
+  assembly="$(find "$install_root" -type f -name UnityEngine.CoreModule.dll -print -quit)"
   [[ -n "$assembly" ]] || return 1
   managed="${assembly%/*}"
-  [[ "$managed" == */SCPSL_Data/Managed ]] || return 1
-  server_path="${managed%/SCPSL_Data/Managed}"
+  [[ "${managed##*/}" == Managed && "$(basename "$(dirname "$managed")")" == *_Data ]] || return 1
+  server_path="$(dirname "$(dirname "$managed")")"
   [[ -x "$server_path/LocalAdmin" ]] || return 1
-  for assembly in Assembly-CSharp.dll UnityEngine.CoreModule.dll MEC.dll; do
+  for assembly in Assembly-CSharp-firstpass.dll UnityEngine.CoreModule.dll MEC.dll; do
     [[ -s "$managed/$assembly" ]] || return 1
   done
 }
@@ -64,7 +64,12 @@ for attempt in 1 2 3; do
   fi
   if [[ "$attempt" != 3 ]]; then sleep 5; fi
 done
-[[ "$ready" == true ]] || { echo "Official SCP:SL app 996560 did not install the server files (last SteamCMD exit $result)" >&2; tail -n 120 "$install_log" >&2 || true; exit 1; }
+if [[ "$ready" != true ]]; then
+  echo "Official SCP:SL app 996560 did not install the required Managed assemblies under $install_root (last SteamCMD exit $result)" >&2
+  find "$install_root" -type f \( -name 'Assembly-CSharp*.dll' -o -name 'UnityEngine.CoreModule.dll' -o -name 'MEC.dll' -o -name 'LocalAdmin' \) -print >&2 || true
+  tail -n 120 "$install_log" >&2 || true
+  exit 1
+fi
 mkdir -p "$server_path/.steam/sdk64"
 cp "$steamcmd_path/linux64/steamclient.so" "$server_path/.steam/sdk64/steamclient.so"
 printf 'SL_REFERENCES=%s\n' "$managed" >> "${GITHUB_ENV:?GITHUB_ENV is required}"

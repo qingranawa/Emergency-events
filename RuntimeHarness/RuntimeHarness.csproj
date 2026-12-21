@@ -23,6 +23,26 @@
       <HintPath>$(NuGetPackageRoot)exmod.exiled/9.14.2/lib/net48/Assembly-CSharp-Publicized.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Assembly-CSharp-firstpass">
+      <HintPath>$(SL_REFERENCES)\Assembly-CSharp-firstpass.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(SL_REFERENCES)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(SL_REFERENCES)\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mirror">
+      <HintPath>$(SL_REFERENCES)\Mirror.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="LabApi">
+      <HintPath>$(ExiledReferences)\LabApi.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="EmergencyEvents">
       <HintPath>..\bin\Release\net48\EmergencyEvents.dll</HintPath>
       <Private>false</Private>

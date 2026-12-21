@@ -32,7 +32,6 @@ $steamArgs = @(
 )
 $managed = Join-Path $ServerPath 'SCPSL_Data/Managed'
 $requiredFiles = @(
-    (Join-Path $ServerPath 'LocalAdmin'),
     (Join-Path $managed 'Assembly-CSharp.dll'),
     (Join-Path $managed 'UnityEngine.CoreModule.dll'),
     (Join-Path $managed 'MEC.dll')

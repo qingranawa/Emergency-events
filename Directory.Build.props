@@ -1,5 +1,9 @@
 <Project>
   <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>8.0</AnalysisLevel>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CA1822;CA1825;CA1854;CA1859;CA1861</WarningsNotAsErrors>
     <ScpSlServerPath Condition="'$(ScpSlServerPath)' == '' and '$(SCPSL_SERVER_PATH)' != ''">$(SCPSL_SERVER_PATH)</ScpSlServerPath>
     <SL_REFERENCES Condition="'$(SL_REFERENCES)' == '' and '$(ScpSlServerPath)' != ''">$(ScpSlServerPath)\SCPSL_Data\Managed</SL_REFERENCES>
     <SL_REFERENCES Condition="'$(SL_REFERENCES)' == '' and Exists('$(MSBuildThisFileDirectory).test-server\SCPSL_Data\Managed')">$(MSBuildThisFileDirectory).test-server\SCPSL_Data\Managed</SL_REFERENCES>

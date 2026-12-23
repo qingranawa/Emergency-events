@@ -1,0 +1,193 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-source:
+    name: Verify exact release source before build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify version-tag source commit is already on main
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          source_sha="$(git rev-parse --verify "${GITHUB_SHA}^{commit}")"
+          test "$(git rev-parse HEAD)" = "$source_sha"
+          git merge-base --is-ancestor "$source_sha" refs/remotes/origin/main || {
+            echo "Release tag must point to a commit already reachable from main." >&2
+            exit 1
+          }
+          printf 'sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
+
+  validate-and-package:
+    name: Validate and package verified source
+    needs: verify-source
+    outputs:
+      release_artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.verify-source.outputs.source_sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - name: Validate workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        with:
+          languages: csharp
+          build-mode: manual
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - name: Require version tag to match project and plugin metadata
+        shell: bash
+        run: scripts/validate_release_version.sh "${GITHUB_REF_NAME}"
+      - name: Install official SCP:SL Linux dedicated server with Valve SteamCMD
+        run: scripts/install_scpsl_server.sh "$RUNNER_TEMP/scpsl-server"
+      - name: Restore with low-severity vulnerability audit as errors
+        run: dotnet restore EmergencyEvents.csproj --locked-mode -p:NuGetAuditLevel=low -warnaserror
+      - run: dotnet list EmergencyEvents.csproj package --vulnerable --include-transitive
+      - name: Start official dedicated server and verify plugin load
+        run: scripts/scpsl-server-smoke.sh
+      - name: Restore test harness in locked mode
+        run: dotnet restore Evaluation.Tests/Evaluation.Tests.csproj --locked-mode
+      - name: Build release test harness
+        run: dotnet build Evaluation.Tests/Evaluation.Tests.csproj -c Release --no-restore -warnaserror
+      - name: Run unit tests
+        run: dotnet run --project Evaluation.Tests/Evaluation.Tests.csproj -c Release --no-build
+      - uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3
+      - name: Package release files
+        env:
+          RELEASE_SOURCE_SHA: ${{ needs.verify-source.outputs.source_sha }}
+        run: scripts/package-release.sh "${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
+        with:
+          name: EmergencyEvents-${{ github.ref_name }}
+          path: |
+            artifacts/release/EmergencyEvents-${{ github.ref_name }}.zip
+            artifacts/release/SHA256SUMS
+            artifacts/release/emergency-events.cdx.json
+            artifacts/release/BUILD-INFO.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: scpsl-server-smoke-log-${{ github.ref_name }}
+          path: artifacts/scpsl-server.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  windows-plugin-validation:
+    name: Validate Windows plugin build against official SCP:SL server
+    needs: verify-source
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.verify-source.outputs.source_sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - name: Install official SCP:SL Windows dedicated server with Valve SteamCMD
+        shell: pwsh
+        run: ./scripts/install_scpsl_server.ps1 -ServerPath "$env:RUNNER_TEMP/scpsl-server"
+      - name: Restore locked plugin dependencies with audit
+        run: dotnet restore EmergencyEvents.csproj --locked-mode -p:NuGetAuditLevel=low -warnaserror
+      - name: Build plugin in Release mode
+        run: dotnet build EmergencyEvents.csproj -c Release --no-restore -warnaserror
+      - name: Validate plugin assembly metadata
+        shell: bash
+        run: scripts/validate_assembly.sh bin/Release/net48/EmergencyEvents.dll
+
+  verify-artifacts:
+    name: Verify uploaded release contents and source binding
+    needs: [verify-source, validate-and-package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.verify-source.outputs.source_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.validate-and-package.outputs.release_artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/release-verify
+      - name: Verify exact asset set, checksum, archive members and commit
+        env:
+          RELEASE_SOURCE_SHA: ${{ needs.verify-source.outputs.source_sha }}
+        run: python3 scripts/verify_release_artifacts.py "$RUNNER_TEMP/release-verify" "$GITHUB_REF_NAME" "$RELEASE_SOURCE_SHA"
+
+  publish:
+    name: Create GitHub Release
+    needs: [verify-source, validate-and-package, windows-plugin-validation, verify-artifacts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.validate-and-package.outputs.release_artifact_id }}
+          merge-multiple: true
+          path: artifacts/release
+      - name: Publish validated artifact for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          RELEASE_SOURCE_SHA: ${{ needs.verify-source.outputs.source_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          current_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$TAG" --jq .sha)"
+          if [[ "$current_sha" != "$RELEASE_SOURCE_SHA" ]]; then
+            echo "The remote tag no longer resolves to the verified source commit." >&2
+            exit 1
+          fi
+          gh release create "$TAG" "artifacts/release/EmergencyEvents-${TAG}.zip" artifacts/release/SHA256SUMS artifacts/release/emergency-events.cdx.json artifacts/release/BUILD-INFO.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes

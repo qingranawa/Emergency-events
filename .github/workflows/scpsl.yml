@@ -1,0 +1,29 @@
+name: SCP:SL Plugin Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scpsl-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  declared-compatibility:
+    name: Declared SCP:SL and EXILED compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Validate framework and plugin version declarations
+        run: python3 scripts/validate_scpsl_compatibility.py
+      - name: Validate plugin packaging references are host supplied
+        run: python3 scripts/validate_scpsl_compatibility.py --references
+      - name: Check event subscription and cleanup symmetry
+        run: python3 scripts/validate_plugin_lifecycle.py

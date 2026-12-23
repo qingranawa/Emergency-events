@@ -412,6 +412,7 @@ public sealed class O4PanelRuntimeService : IO4EventSelector
         {
             if (!eligibilityProvider.IsEligible(player)
                 || !roundLocalO4Ids.TryGet(player.ReferenceHub, out string? localId)
+                || localId is null
                 || !eligibleIds.Contains(localId))
             {
                 continue;
